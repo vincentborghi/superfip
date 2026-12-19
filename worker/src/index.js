@@ -9,6 +9,9 @@ const CANDIDATE_MODELS = [
   "gemini-2.5-flash",
   "gemini-2.0-flash"
 ];
+const MODEL_CACHE_TTL_MS = 10 * 60 * 1000;
+let cachedDiscoveredModels = [];
+let cachedDiscoveredModelsAt = 0;
 
 const CLASSIFY_CACHE_TTL_SEC = 7 * 24 * 60 * 60;
 const TRANSLATE_CACHE_TTL_SEC = 30 * 24 * 60 * 60;
@@ -124,51 +127,153 @@ async function writeToCache(cacheKey, payload, ttlSec, ctx) {
   }
 }
 
-async function callGeminiJson(apiKey, promptText, maxOutputTokens, timeoutMs) {
-  for (const cleanModel of CANDIDATE_MODELS) {
-    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + cleanModel + ":generateContent?key=" + encodeURIComponent(apiKey);
-    const generationConfig = {
-      responseMimeType: "application/json",
-      temperature: 0.1,
-      maxOutputTokens
-    };
-    if (cleanModel.includes("2.5") && cleanModel.includes("flash")) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
-    }
+function scrubSecret(text, secret) {
+  const safe = String(text || "").slice(0, 160);
+  if (!secret || secret.length < 6) return safe;
+  return safe.split(secret).join("[REDACTED]");
+}
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: promptText }] }],
-          generationConfig
-        })
-      });
-      if (!resp.ok) {
-        if (resp.status === 401 || resp.status === 403) {
-          return { error: "upstream_auth", status: resp.status };
-        }
-        continue;
-      }
-      const json = await resp.json();
-      const rawText = json && json.candidates && json.candidates[0] &&
-        json.candidates[0].content && json.candidates[0].content.parts &&
-        json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
-      if (!rawText) continue;
-      const cleaned = String(rawText).replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
-      const parsed = JSON.parse(cleaned);
-      return { parsed, model: cleanModel };
-    } catch (_err) {
-      // Try next candidate model
-    } finally {
-      clearTimeout(timer);
-    }
+async function discoverGeminiModels(cleanKey) {
+  const now = Date.now();
+  if (cachedDiscoveredModels.length > 0 && now - cachedDiscoveredModelsAt < MODEL_CACHE_TTL_MS) {
+    return cachedDiscoveredModels;
   }
-  return { error: "upstream_failed", status: 502 };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+      method: "GET",
+      headers: { "x-goog-api-key": cleanKey },
+      signal: controller.signal
+    });
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    const models = Array.isArray(data && data.models) ? data.models : [];
+    const filtered = models
+      .filter((m) => {
+        const name = String((m && m.name) || "").toLowerCase();
+        const methods = Array.isArray(m && m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        const excluded = name.includes("tts") || name.includes("embedding") || name.includes("imagen") || name.includes("aqa") || name.includes("robotics");
+        return methods.includes("generateContent") && !excluded;
+      })
+      .map((m) => String(m.name).replace(/^models\//, "").trim())
+      .filter(Boolean);
+    filtered.sort((a, b) => {
+      const score = (n) => (n.includes("flash-lite") ? 0 : (n.includes("flash") ? 1 : 2));
+      return score(a) - score(b);
+    });
+    if (filtered.length > 0) {
+      cachedDiscoveredModels = filtered;
+      cachedDiscoveredModelsAt = now;
+    }
+    return filtered;
+  } catch (_err) {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGeminiSingleModel(cleanKey, cleanModel, promptText, maxOutputTokens, timeoutMs) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + cleanModel + ":generateContent";
+  const generationConfig = {
+    responseMimeType: "application/json",
+    temperature: 0.1,
+    maxOutputTokens
+  };
+  if (cleanModel.includes("2.5") && cleanModel.includes("flash")) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": cleanKey
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: promptText }] }],
+        generationConfig
+      })
+    });
+    if (!resp.ok) {
+      let upstreamCode = "";
+      let upstreamMessage = "";
+      try {
+        const errJson = await resp.json();
+        const errObj = errJson && errJson.error ? errJson.error : {};
+        upstreamCode = String(errObj.status || errObj.code || "");
+        upstreamMessage = scrubSecret(errObj.message || "", cleanKey);
+      } catch (_parseErr) {
+        try {
+          upstreamMessage = scrubSecret(await resp.text(), cleanKey);
+        } catch (_txtErr) {
+          upstreamMessage = "";
+        }
+      }
+      return {
+        error: resp.status === 401 || resp.status === 403 ? "upstream_auth" : "upstream_failed",
+        status: resp.status,
+        upstreamStatus: resp.status,
+        upstreamCode,
+        upstreamMessage
+      };
+    }
+    const json = await resp.json();
+    const rawText = json && json.candidates && json.candidates[0] &&
+      json.candidates[0].content && json.candidates[0].content.parts &&
+      json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+    if (!rawText) {
+      return { error: "empty_response", upstreamStatus: resp.status, upstreamCode: "EMPTY_CANDIDATE", upstreamMessage: "Model returned no text" };
+    }
+    const cleaned = String(rawText).replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+    const parsed = JSON.parse(cleaned);
+    return { parsed, model: cleanModel };
+  } catch (err) {
+    return {
+      error: "upstream_failed",
+      upstreamStatus: 0,
+      upstreamCode: err && err.name === "AbortError" ? "TIMEOUT" : "FETCH_OR_PARSE",
+      upstreamMessage: scrubSecret(err && err.message ? err.message : String(err || ""), cleanKey)
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGeminiJson(apiKey, promptText, maxOutputTokens, timeoutMs) {
+  const cleanKey = String(apiKey || "").trim();
+  const tried = new Set();
+  let lastFailure = null;
+
+  for (const cleanModel of CANDIDATE_MODELS) {
+    tried.add(cleanModel);
+    const res = await callGeminiSingleModel(cleanKey, cleanModel, promptText, maxOutputTokens, timeoutMs);
+    if (!res.error) return res;
+    lastFailure = res;
+    if (res.error === "upstream_auth") return res;
+  }
+
+  const discovered = await discoverGeminiModels(cleanKey);
+  const extras = discovered.filter((m) => !tried.has(m)).slice(0, 3);
+  for (const cleanModel of extras) {
+    const res = await callGeminiSingleModel(cleanKey, cleanModel, promptText, maxOutputTokens, timeoutMs);
+    if (!res.error) return res;
+    lastFailure = res;
+    if (res.error === "upstream_auth") return res;
+  }
+
+  return {
+    error: "upstream_failed",
+    status: 502,
+    upstreamStatus: lastFailure ? lastFailure.upstreamStatus : 0,
+    upstreamCode: lastFailure ? lastFailure.upstreamCode : "",
+    upstreamMessage: lastFailure ? lastFailure.upstreamMessage : ""
+  };
 }
 
 async function handleClassify(request, env, ctx, corsHeaders) {
@@ -225,9 +330,13 @@ async function handleClassify(request, env, ctx, corsHeaders) {
     "isChanson=true for French chanson, variete francaise, or lyric-focused French songs."
   ].filter(Boolean).join("\n");
 
-  const ai = await callGeminiJson(env.GEMINI_API_KEY, prompt, 64, 9000);
+  const ai = await callGeminiJson(env.GEMINI_API_KEY, prompt, 128, 9000);
   if (ai.error || !ai.parsed || typeof ai.parsed !== "object") {
-    return jsonResponse({ error: ai.error || "upstream_failed" }, ai.status || 502, corsHeaders);
+    const errPayload = { error: ai.error || "upstream_failed" };
+    if (ai.upstreamStatus !== undefined) errPayload.upstreamStatus = ai.upstreamStatus;
+    if (ai.upstreamCode) errPayload.upstreamCode = ai.upstreamCode;
+    if (ai.upstreamMessage) errPayload.upstreamMessage = ai.upstreamMessage;
+    return jsonResponse(errPayload, ai.status || 502, corsHeaders);
   }
 
   const payload = {
@@ -310,7 +419,11 @@ async function handleTranslate(request, env, ctx, corsHeaders) {
   const maxTokens = Math.min(4096, Math.max(512, lines.length * 40));
   const ai = await callGeminiJson(env.GEMINI_API_KEY, prompt, maxTokens, 20000);
   if (ai.error || !Array.isArray(ai.parsed) || Math.abs(ai.parsed.length - lines.length) > 2) {
-    return jsonResponse({ error: ai.error || "upstream_failed" }, ai.status || 502, corsHeaders);
+    const errPayload = { error: ai.error || "upstream_failed" };
+    if (ai.upstreamStatus !== undefined) errPayload.upstreamStatus = ai.upstreamStatus;
+    if (ai.upstreamCode) errPayload.upstreamCode = ai.upstreamCode;
+    if (ai.upstreamMessage) errPayload.upstreamMessage = ai.upstreamMessage;
+    return jsonResponse(errPayload, ai.status || 502, corsHeaders);
   }
 
   const aligned = ai.parsed.slice(0, lines.length).map((s) => String(s === null || s === undefined ? "" : s));
