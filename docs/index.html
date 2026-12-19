@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SuperFIP</title>
+  <link rel="icon" type="image/png" href="./icons/icon32.png">
+  <link rel="stylesheet" href="./vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body class="bg-light">
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-white shadow-sm">
+      <div class="d-flex align-items-center gap-2">
+        <img src="./icons/icon32.png" alt="Logo" width="22" height="22">
+        <h1 class="h6 mb-0 fw-bold text-primary">SuperFIP</h1>
+        <span class="header-brand-divider" id="header-gui-style-divider" aria-hidden="true"></span>
+        <button id="btn-toggle-gui-tuner" type="button" class="gui-style-trigger-btn" title="Customize FIP Live graphic appearance: colors, themes, borders, fonts and synth FX" aria-expanded="false" aria-controls="gui-tuner-panel">
+          <span class="gui-style-dots" aria-hidden="true">
+            <span class="gui-style-dot dot-a"></span>
+            <span class="gui-style-dot dot-b"></span>
+            <span class="gui-style-dot dot-c"></span>
+          </span>
+          <span>GUI Style</span>
+          <span class="gui-style-caret" aria-hidden="true">&#9662;</span>
+        </button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button id="btn-open-parameters" class="btn btn-sm btn-outline-secondary py-0 px-2 d-flex align-items-center gap-1" title="AI &amp; App Settings" aria-label="Settings">
+          <span style="font-size: 1rem; line-height: 1;">&#9881;</span>
+          <span class="small d-none d-sm-inline">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="nav nav-pills nav-fill px-2 py-2 bg-white border-bottom small" id="nav-tabs" role="tablist">
+      <button class="nav-link active py-1" id="tab-fip-btn" data-bs-toggle="pill" data-bs-target="#tab-fip" type="button" role="tab">
+        FIP Live
+      </button>
+      <button class="nav-link py-1" id="tab-library-btn" data-bs-toggle="pill" data-bs-target="#tab-library" type="button" role="tab">
+        Library <span id="library-count-badge" class="badge bg-secondary ms-1">0</span>
+      </button>
+    </nav>
+
+    <!-- Live GUI Synth Tuner Rack (collapsible, non-blocking) -->
+    <section id="gui-tuner-panel" class="gui-tuner-rack d-none" aria-label="GUI Synth Tuner">
+      <div class="tuner-rack-header">
+        <div class="tuner-brand">
+          <span class="tuner-power-led" aria-hidden="true"></span>
+          <span class="tuner-brand-title">GUI STYLE SYNTH</span>
+          <span class="tuner-brand-sub">LIVE</span>
+        </div>
+        <div class="tuner-rack-actions">
+          <button type="button" id="tuner-random-btn" class="tuner-action-btn tuner-action-surprise" title="Generate a random visual style">Surprise</button>
+          <button type="button" id="tuner-reset-btn" class="tuner-action-btn" title="Restore default Classic style">Reset</button>
+          <button type="button" id="tuner-close-btn" class="tuner-action-btn tuner-action-close" title="Close tuner" aria-label="Close tuner">&times;</button>
+        </div>
+      </div>
+
+      <div class="tuner-row">
+        <div class="tuner-row-label">PRESETS</div>
+        <div id="tuner-presets-grid" class="tuner-presets-grid" role="group" aria-label="Theme presets"></div>
+      </div>
+
+      <div class="tuner-row tuner-row-favorites">
+        <div class="tuner-row-label">FAVORITES</div>
+        <div class="tuner-favorites-body">
+          <div id="tuner-favorites-grid" class="tuner-favorites-grid" role="group" aria-label="Saved favorite GUI styles"></div>
+          <div class="tuner-fav-save-box">
+            <input type="text" id="tuner-fav-name-input" class="tuner-fav-input" maxlength="24" placeholder="Favorite name..." aria-label="Favorite style name">
+            <button type="button" id="tuner-fav-save-btn" class="tuner-fav-save-btn" title="Save current GUI Style as a favorite preset">&#9733; Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tuner-row tuner-row-colors">
+        <div class="tuner-colors-group">
+          <label class="tuner-color-chip" for="tuner-color-bg" title="Background color (replaces white)">
+            <input type="color" id="tuner-color-bg" value="#edf2f7">
+            <span>BG</span>
+          </label>
+          <label class="tuner-color-chip" for="tuner-color-surface" title="Card and panel surface color">
+            <input type="color" id="tuner-color-surface" value="#ffffff">
+            <span>Cards</span>
+          </label>
+          <label class="tuner-color-chip" for="tuner-color-accent" title="Accent and active button color">
+            <input type="color" id="tuner-color-accent" value="#4f46e5">
+            <span>Accent</span>
+          </label>
+          <label class="tuner-color-chip" for="tuner-color-text" title="Main text color">
+            <input type="color" id="tuner-color-text" value="#1e293b">
+            <span>Text</span>
+          </label>
+          <label class="tuner-color-chip" for="tuner-color-border" title="Section border color">
+            <input type="color" id="tuner-color-border" value="#b8c4d4">
+            <span>Borders</span>
+          </label>
+        </div>
+        <div class="tuner-font-group">
+          <label class="tuner-row-label" for="tuner-font-select">FONT</label>
+          <select id="tuner-font-select" class="tuner-font-select" aria-label="Font family">
+            <option value="system">System Sans</option>
+            <option value="serif">Editorial Serif</option>
+            <option value="mono">Studio Mono</option>
+            <option value="rounded">Soft Rounded</option>
+            <option value="geometric">Geometric</option>
+            <option value="poster">Poster Display</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tuner-rack-modules">
+        <div class="tuner-module">
+          <div class="tuner-module-label">MIXER <span class="tuner-hint">faders + quick reset</span></div>
+          <div class="tuner-mixer-row">
+            <div class="mixer-channel">
+              <span class="mixer-val" id="fader-val-borderWidth">2px</span>
+              <div class="mixer-fader-wrap">
+                <input type="range" class="mixer-fader" data-fader="borderWidth" min="1" max="5" step="0.5" value="2" data-default="2" aria-label="Section border thickness">
+              </div>
+              <span class="mixer-label">FILETS</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="borderWidth" title="Reset FILETS to default (2px)" aria-label="Reset FILETS">&#8634;</button>
+            </div>
+            <div class="mixer-channel">
+              <span class="mixer-val" id="fader-val-radius">10px</span>
+              <div class="mixer-fader-wrap">
+                <input type="range" class="mixer-fader" data-fader="radius" min="0" max="24" step="1" value="10" data-default="10" aria-label="Corner roundness">
+              </div>
+              <span class="mixer-label">CORNERS</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="radius" title="Reset CORNERS to default (10px)" aria-label="Reset CORNERS">&#8634;</button>
+            </div>
+            <div class="mixer-channel">
+              <span class="mixer-val" id="fader-val-hue">0&deg;</span>
+              <div class="mixer-fader-wrap">
+                <input type="range" class="mixer-fader" data-fader="hue" min="0" max="360" step="5" value="0" data-default="0" aria-label="Global hue shift">
+              </div>
+              <span class="mixer-label">HUE</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="hue" title="Reset HUE to default (0 deg)" aria-label="Reset HUE">&#8634;</button>
+            </div>
+            <div class="mixer-channel">
+              <span class="mixer-val" id="fader-val-saturation">100%</span>
+              <div class="mixer-fader-wrap">
+                <input type="range" class="mixer-fader" data-fader="saturation" min="0" max="240" step="5" value="100" data-default="100" aria-label="Color saturation">
+              </div>
+              <span class="mixer-label">JUICE</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="saturation" title="Reset JUICE to default (100%)" aria-label="Reset JUICE">&#8634;</button>
+            </div>
+            <div class="mixer-channel">
+              <span class="mixer-val" id="fader-val-warp">0</span>
+              <div class="mixer-fader-wrap">
+                <input type="range" class="mixer-fader" data-fader="warp" min="0" max="10" step="1" value="0" data-default="0" aria-label="Playful card warp tilt">
+              </div>
+              <span class="mixer-label">WARP</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="warp" title="Reset WARP to default (0)" aria-label="Reset WARP">&#8634;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tuner-module tuner-module-fx">
+          <div class="tuner-module-label">CRAZY FX</div>
+          <div class="tuner-pads-grid">
+            <button type="button" class="synth-pad" data-fx="crt" aria-pressed="false" title="CRT scanlines and phosphor glow">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">CRT</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="boing" aria-pressed="false" title="Elastic jelly wobble burst plus bouncy hover and click physics">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">BOING</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="disco" aria-pressed="false" title="Animated rainbow trim and accent pulse">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">DISCO</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="grid" aria-pressed="false" title="Blueprint synth grid backdrop">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">GRID</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="pop3d" aria-pressed="false" title="Chunky arcade hard drop shadows">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">3D POP</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="neon" aria-pressed="false" title="Electric neon glow on borders, titles and active buttons">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">NEON</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="glitch" aria-pressed="false" title="Cyberpunk chromatic glitch split and jitter">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">GLITCH</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="matrix" aria-pressed="false" title="Animated digital rain backdrop">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">MATRIX</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="wave" aria-pressed="false" title="Gentle floating wave motion on cards">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">WAVE</span>
+            </button>
+            <button type="button" class="synth-pad" data-fx="invert" aria-pressed="false" title="Invert interface colors (photo negative)">
+              <span class="synth-pad-led"></span>
+              <span class="synth-pad-text">INVERT</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab Contents -->
+    <main class="tab-content p-3 overflow-auto main-view">
+      
+
+      <!-- ==================== TAB 2: FIP LIVE ==================== -->
+      <section class="tab-pane fade show active" id="tab-fip" role="tabpanel">
+        <!-- Card 1: Vintage K7 Deck & Now Playing -->
+        <div class="card fip-card fip-deck-card mb-3">
+          <div class="fip-cassette-stripe"></div>
+          <div class="card-body p-3">
+            <!-- Tuner Block -->
+            <div class="fip-tuner-section pb-3 border-bottom fip-divider">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="fip-label fip-deck-title">&#128251; FIP Deck</span>
+                  <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website">FIP Web &#8599;</a>
+                  <span class="fip-peek-hint-label">&middot; Hover station to peek</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
+                    <span class="fip-safety-cross" aria-hidden="true">&#10010;</span>
+                    <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
+                      <input class="form-check-input mt-0" type="checkbox" role="switch" id="fip-antirap-toggle" style="cursor: pointer;">
+                      <label class="form-check-label small" for="fip-antirap-toggle">
+                        Anti-Rap First Aid
+                      </label>
+                    </div>
+                    <div class="fip-safety-tooltip" role="tooltip">
+                      <strong>Anti-Rap Safety</strong><br>
+                      Checks genre on all 12 FIP stations while playing. If rap is detected, switches to the next safe station.<br>
+                      If 2+ stations play rap, drafts an email to FIP. On 12/12 (<strong>STRIKE!</strong>), pauses audio.
+                    </div>
+                  </div>
+                  <div class="fip-transport-bar" role="group" aria-label="Playback controls">
+                    <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" aria-label="Play">
+                      <span class="fip-key-icon">&#9654;</span><span class="fip-key-label">Play</span>
+                    </button>
+                    <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" aria-label="Refresh">
+                      <span class="fip-key-icon">&#8635;</span>
+                    </button>
+                    <audio id="fip-audio-element" preload="none"></audio>
+                  </div>
+                </div>
+              </div>
+              <div class="fip-tuner-deck">
+                <div id="fip-station-selector" class="fip-station-grid" role="radiogroup" aria-label="FIP Stations">
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-fip" value="fip" checked>
+                    <label class="fip-station-btn active" for="fip-radio-fip" data-station="fip">
+                      <span class="fip-led"></span><span>Direct</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-nouveautes" value="fip_nouveautes">
+                    <label class="fip-station-btn" for="fip-radio-nouveautes" data-station="fip_nouveautes">
+                      <span class="fip-led"></span><span>Nouveautes</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-cultes" value="fip_cultes">
+                    <label class="fip-station-btn" for="fip-radio-cultes" data-station="fip_cultes">
+                      <span class="fip-led"></span><span>Cultes</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-sacre" value="fip_sacre_francais">
+                    <label class="fip-station-btn" for="fip-radio-sacre" data-station="fip_sacre_francais">
+                      <span class="fip-led"></span><span>Sacre Francais</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-jazz" value="fip_jazz">
+                    <label class="fip-station-btn" for="fip-radio-jazz" data-station="fip_jazz">
+                      <span class="fip-led"></span><span>Jazz</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-monde" value="fip_monde">
+                    <label class="fip-station-btn" for="fip-radio-monde" data-station="fip_monde">
+                      <span class="fip-led"></span><span>Monde</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-latines" value="fip_latines">
+                    <label class="fip-station-btn" for="fip-radio-latines" data-station="fip_latines">
+                      <span class="fip-led"></span><span>Latines</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-rock" value="fip_rock">
+                    <label class="fip-station-btn" for="fip-radio-rock" data-station="fip_rock">
+                      <span class="fip-led"></span><span>Rock</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-reggae" value="fip_reggae">
+                    <label class="fip-station-btn" for="fip-radio-reggae" data-station="fip_reggae">
+                      <span class="fip-led"></span><span>Reggae</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-groove" value="fip_groove">
+                    <label class="fip-station-btn" for="fip-radio-groove" data-station="fip_groove">
+                      <span class="fip-led"></span><span>Groove</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-pop" value="fip_pop">
+                    <label class="fip-station-btn" for="fip-radio-pop" data-station="fip_pop">
+                      <span class="fip-led"></span><span>Pop</span>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-metal" value="fip_metal">
+                    <label class="fip-station-btn" for="fip-radio-metal" data-station="fip_metal">
+                      <span class="fip-led"></span><span>Metal</span>
+                    </label>
+                  </div>
+                </div>
+                <div id="fip-station-peek" class="fip-station-peek d-none" role="status" aria-live="polite" aria-hidden="true">
+                  <img id="fip-peek-cover" class="fip-peek-cover" src="./icons/icon48.png" alt="Station cover" width="52" height="52">
+                  <div class="fip-peek-body min-w-0">
+                    <div class="fip-peek-top">
+                      <span class="fip-peek-station-badge">
+                        <span class="fip-peek-dot" aria-hidden="true"></span>
+                        <span id="fip-peek-station">FIP</span>
+                      </span>
+                      <span id="fip-peek-cta" class="fip-peek-cta">Click to switch</span>
+                    </div>
+                    <div id="fip-peek-title" class="fip-peek-title">Loading...</div>
+                    <div id="fip-peek-artist" class="fip-peek-artist"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Anti-Rap Alert Banner -->
+            <div id="fip-antirap-alert" class="alert alert-warning py-2 px-2 mt-3 mb-0 small d-none" role="alert">
+              <div class="d-flex align-items-start justify-content-between gap-2">
+                <div class="d-flex align-items-start gap-2">
+                  <span id="fip-antirap-emoji" class="fs-5 lh-1 flex-shrink-0">🤢</span>
+                  <span id="fip-antirap-message"></span>
+                </div>
+                <button type="button" id="fip-antirap-dismiss-btn" class="btn-close btn-sm flex-shrink-0" aria-label="Close" style="font-size: 0.65rem;"></button>
+              </div>
+              <div id="fip-antirap-email-wrap" class="mt-2 pt-2 border-top d-none">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small fw-bold" style="font-size: 0.72rem;">&#9993; Ready-to-send complaint email to FIP</span>
+                  <button type="button" id="fip-antirap-copy-email-btn" class="btn btn-sm fip-btn py-0 px-2" style="font-size: 0.7rem;">
+                    Copy email
+                  </button>
+                </div>
+                <textarea id="fip-antirap-email-text" class="form-control form-control-sm" rows="6" readonly style="font-size: 0.72rem; line-height: 1.4; user-select: text;"></textarea>
+              </div>
+              <div class="mt-2 d-flex flex-wrap justify-content-end gap-1">
+                <div id="fip-antirap-preview-btns" class="d-inline-flex flex-wrap gap-1"></div>
+                <button type="button" id="fip-antirap-params-btn" class="btn btn-sm fip-btn fip-btn-primary d-none" style="font-size: 0.72rem;">
+                  &#9881; Open Parameters
+                </button>
+                <button type="button" id="fip-antirap-whitelist-btn" class="btn btn-sm fip-btn d-none" style="font-size: 0.72rem;">
+                  Not rap (whitelist &amp; revert)
+                </button>
+              </div>
+            </div>
+
+            <!-- Now Playing Window -->
+            <div class="fip-now-playing-section pt-3">
+              <div id="fip-loading" class="text-center py-3 d-none">
+                <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+                <p class="small text-muted mt-2 mb-0" id="fip-loading-text">Fetching live track...</p>
+              </div>
+
+              <div id="fip-content" class="d-flex gap-3 align-items-start">
+                <img id="fip-cover" src="./icons/icon48.png" alt="Cover" class="fip-cover-img flex-shrink-0" width="76" height="76" style="object-fit: cover;">
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+                    <h2 id="fip-title" class="fip-track-title mb-0 text-truncate">Loading track...</h2>
+                    <span id="fip-genre-badge" class="badge fip-genre-pill bg-light text-secondary border fw-normal d-none"></span>
+                  </div>
+                  <div id="fip-artist" class="fip-track-artist text-truncate mb-1">Artist Name</div>
+                  <div id="fip-album" class="fip-track-album text-truncate">Album / Year</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick external search links -->
+            <div class="mt-3 pt-2 border-top fip-divider d-flex flex-wrap align-items-center gap-1" id="fip-links-container">
+              <span class="fip-search-label me-1">Search:</span>
+              <a id="fip-link-yt" href="#" target="_blank" class="fip-chip-link">YouTube</a>
+              <a id="fip-link-discogs" href="#" target="_blank" class="fip-chip-link">Discogs</a>
+              <a id="fip-link-spotify" href="#" target="_blank" class="fip-chip-link">Spotify</a>
+              <a id="fip-link-wiki" href="#" target="_blank" class="fip-chip-link">Wikipedia</a>
+              <a id="fip-link-bandcamp" href="#" target="_blank" class="fip-chip-link">Bandcamp</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Lyrics (always visible header, collapsible body) -->
+        <div class="card fip-card mb-3" id="fip-lyrics-card">
+          <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2" id="fip-lyrics-header">
+            <div class="d-flex align-items-center gap-2">
+              <h3 class="fip-section-title mb-0">&#9835; Lyrics</h3>
+              <span id="fip-lyrics-mode-badge" class="badge fip-status-badge d-none"></span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <div class="d-inline-flex align-items-center gap-1" title="When to automatically search lyrics (0 tokens)">
+                <label class="fip-inline-label mb-0" for="fip-lyrics-mode-select">Auto:</label>
+                <select id="fip-lyrics-mode-select" class="form-select form-select-sm fip-compact-select">
+                  <option value="chanson" selected>Chanson only</option>
+                  <option value="always">Always</option>
+                </select>
+              </div>
+              <button type="button" id="fip-lyrics-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-lyrics-collapse-body" title="Show or hide lyrics">&#9662;</button>
+            </div>
+          </div>
+          <div id="fip-lyrics-collapse-body" class="card-body p-2 px-3 d-none">
+            <div id="fip-lyrics-toolbar" class="fip-lyrics-toolbar d-none">
+              <div class="fip-lyrics-controls-left">
+                <div class="d-inline-flex align-items-center gap-1 d-none" id="fip-lyrics-sync-controls" title="Adjust lyrics timing relative to radio stream">
+                  <span class="fip-inline-label me-1">Sync:</span>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-minus3" title="Delay lyrics by 3 seconds" style="font-size: 0.69rem;">-3s</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-minus" title="Delay lyrics by 1 second" style="font-size: 0.69rem;">-1s</button>
+                  <button type="button" class="fip-sync-reset-btn" id="fip-lyrics-offset-label" title="Click to reset sync offset to 0s">0s</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus" title="Advance lyrics by 1 second" style="font-size: 0.69rem;">+1s</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" style="font-size: 0.69rem;">+3s</button>
+                </div>
+                <div class="form-check form-switch fip-switch-item d-none" id="fip-lyrics-autoscroll-wrap">
+                  <label class="form-check-label small text-secondary" for="fip-lyrics-autoscroll-toggle" style="font-size: 0.73rem;">Auto-scroll</label>
+                  <input class="form-check-input" type="checkbox" role="switch" id="fip-lyrics-autoscroll-toggle" checked>
+                </div>
+                <div class="form-check form-switch fip-switch-item d-none" id="fip-lyrics-translate-wrap" title="Translate lyrics side-by-side (1 cached Gemini call per song)">
+                  <label class="form-check-label small text-secondary" id="fip-lyrics-translate-label" for="fip-lyrics-translate-toggle" style="font-size: 0.73rem;">EN&rarr;FR</label>
+                  <input class="form-check-input" type="checkbox" role="switch" id="fip-lyrics-translate-toggle">
+                </div>
+              </div>
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" id="fip-lyrics-pin-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Duplicate these lyrics into a separate pinned window (main Lyrics stays synced)" style="font-size: 0.71rem;">
+                  &#128204; Pin Copy
+                </button>
+                <button type="button" id="fip-lyrics-popout-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Open live-synced lyrics in a side window" style="font-size: 0.71rem;">
+                  &#x29C9; Pop out
+                </button>
+              </div>
+            </div>
+            <div id="fip-lyrics-body" class="fip-lyrics-box p-2 small"></div>
+          </div>
+        </div>
+
+        <!-- Card 3: Save to Music Library (visible by default, collapsible) -->
+        <div class="card fip-card" id="fip-save-card">
+          <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex justify-content-between align-items-center gap-2" id="fip-save-header">
+            <div class="d-flex align-items-center gap-2">
+              <h3 class="fip-section-title mb-0">&#9733; Save to Music Library</h3>
+              <span id="fip-save-alert" class="fip-saved-pill d-none">Saved to Library!</span>
+            </div>
+            <button type="button" id="fip-save-collapse-btn" class="fip-chevron-btn" aria-expanded="true" aria-controls="fip-save-card-body" title="Collapse or expand Save to Music Library">&#9662;</button>
+          </div>
+          <div id="fip-save-card-body" class="card-body p-3">
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-sm-5 d-flex align-items-center gap-2">
+                <label class="fip-field-label mb-0 flex-shrink-0">Rating</label>
+                <div class="star-rating d-inline-flex gap-1" id="fip-star-rating" data-rating="0">
+                  <span class="star-item" data-val="1">&#9733;</span>
+                  <span class="star-item" data-val="2">&#9733;</span>
+                  <span class="star-item" data-val="3">&#9733;</span>
+                  <span class="star-item" data-val="4">&#9733;</span>
+                  <span class="star-item" data-val="5">&#9733;</span>
+                </div>
+              </div>
+              <div class="col-sm-7 d-flex align-items-center gap-2">
+                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-tags">Tags</label>
+                <input type="text" class="form-control form-control-sm" id="fip-input-tags" placeholder="e.g. jazz, funk, chill">
+              </div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-sm-5 d-flex align-items-center gap-2">
+                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-genre">Genre</label>
+                <input type="text" class="form-control form-control-sm" id="fip-input-genre" placeholder="Auto-detected...">
+              </div>
+              <div class="col-sm-7 d-flex align-items-center gap-2">
+                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-notes">Notes</label>
+                <input type="text" class="form-control form-control-sm" id="fip-input-notes" placeholder="Optional notes...">
+              </div>
+            </div>
+            <div class="d-flex justify-content-end mt-2">
+              <button id="fip-save-library-btn" class="btn fip-btn fip-btn-primary px-3 py-1">
+                &#43; Add to Library
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ==================== TAB 2: GLOBAL MUSIC LIBRARY ==================== -->
+      <section class="tab-pane fade" id="tab-library" role="tabpanel">
+        <!-- Top Toolbar -->
+        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+          <button class="btn btn-sm btn-primary" id="library-manual-add-btn">
+            + Add Track
+          </button>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+              Data
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end small">
+              <li><button class="dropdown-item" id="export-json-btn">Export JSON</button></li>
+              <li><button class="dropdown-item" id="export-csv-btn">Export CSV</button></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><label class="dropdown-item mb-0 cursor-pointer" for="import-json-input">Import JSON...</label></li>
+            </ul>
+            <input type="file" id="import-json-input" accept=".json" class="d-none">
+          </div>
+        </div>
+
+        <!-- Filter / Search Bar -->
+        <div class="card shadow-sm mb-3">
+          <div class="card-body p-2">
+            <div class="mb-2">
+              <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag...">
+            </div>
+            <div class="row g-1">
+              <div class="col-4">
+                <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin">
+                  <option value="">All Origins</option>
+                  <option value="FIP">FIP</option>
+                  <option value="Manual">Manual</option>
+                  <option value="Web Selection">Web</option>
+                  <option value="Spotify">Spotify</option>
+                  <option value="Radio">Radio</option>
+                </select>
+              </div>
+              <div class="col-4">
+                <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating">
+                  <option value="0">All Stars</option>
+                  <option value="1">★ 1+</option>
+                  <option value="2">★ 2+</option>
+                  <option value="3">★ 3+</option>
+                  <option value="4">★ 4+</option>
+                  <option value="5">★ 5 only</option>
+                </select>
+              </div>
+              <div class="col-4">
+                <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag">
+                  <option value="">All Tags</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Track List Container -->
+        <div id="library-tracks-container" class="d-flex flex-column gap-2">
+          <!-- Dynamically populated -->
+        </div>
+        <div id="library-empty-msg" class="text-center py-4 text-muted small d-none">
+          No tracks saved yet or no match for search criteria.
+        </div>
+      </section>
+
+        </main>
+
+    <!-- Modal for Manual Add / Edit Track -->
+    <div class="modal fade" id="trackModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-bold" id="trackModalLabel">Track Details</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-3">
+            <input type="hidden" id="modal-track-id">
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-title">Title *</label>
+              <div class="col-sm-9">
+                <input type="text" id="modal-track-title" class="form-control form-control-sm" required>
+              </div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-artist">Artist *</label>
+              <div class="col-sm-9">
+                <input type="text" id="modal-track-artist" class="form-control form-control-sm" required>
+              </div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-album">Album</label>
+              <div class="col-sm-4">
+                <input type="text" id="modal-track-album" class="form-control form-control-sm">
+              </div>
+              <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end" for="modal-track-year">Year</label>
+              <div class="col-sm-3">
+                <input type="text" id="modal-track-year" class="form-control form-control-sm">
+              </div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-origin">Origin</label>
+              <div class="col-sm-4">
+                <input type="text" id="modal-track-origin" class="form-control form-control-sm" placeholder="e.g. FIP, Manual, Vinyl, Spotify">
+              </div>
+              <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end">Rating</label>
+              <div class="col-sm-3">
+                <div class="star-rating d-flex gap-1 pt-1" id="modal-star-rating" data-rating="0">
+                  <span class="star-item" data-val="1">&#9733;</span>
+                  <span class="star-item" data-val="2">&#9733;</span>
+                  <span class="star-item" data-val="3">&#9733;</span>
+                  <span class="star-item" data-val="4">&#9733;</span>
+                  <span class="star-item" data-val="5">&#9733;</span>
+                </div>
+              </div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-tags">Tags</label>
+              <div class="col-sm-9">
+                <input type="text" id="modal-track-tags" class="form-control form-control-sm" placeholder="jazz, 70s, favorite">
+              </div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-notes">Notes</label>
+              <div class="col-sm-9">
+                <textarea id="modal-track-notes" class="form-control form-control-sm" rows="2" placeholder="Heard on radio, recommended by..."></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer py-2">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="modal-track-save-btn">Save Track</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Modal: Settings -->
+    <div class="modal fade" id="parametersModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-bold">&#9881; Settings</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-semibold text-dark">AI Features (Anti-Rap &amp; Lyrics Translation)</span>
+              <span id="gemini-status-badge" class="badge bg-secondary" style="font-size: 0.68rem;">Optional</span>
+            </div>
+            <div class="row g-2 align-items-center mb-1">
+              <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="gemini-api-key-input">Personal Gemini Key</label>
+              <div class="col-sm-8">
+                <div class="input-group input-group-sm">
+                  <input type="password" id="gemini-api-key-input" class="form-control form-control-sm" placeholder="Optional: AIzaSy... (stored locally)">
+                  <button type="button" class="btn btn-outline-primary" id="gemini-save-key-btn">Save</button>
+                </div>
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-sm-8 offset-sm-4 d-flex justify-content-between align-items-center">
+                <span id="gemini-key-saved-msg" class="small text-success d-none">Saved!</span>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="small text-muted" style="font-size:0.72rem;">Get free API key on Google AI Studio &rarr;</a>
+              </div>
+            </div>
+            <div class="row g-2 align-items-center mb-1 pt-2 border-top">
+              <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="ai-proxy-url-input">Shared Proxy URL</label>
+              <div class="col-sm-8">
+                <div class="input-group input-group-sm">
+                  <input type="url" id="ai-proxy-url-input" class="form-control form-control-sm" placeholder="https://superfip-ai-proxy.<you>.workers.dev">
+                  <button type="button" class="btn btn-outline-secondary" id="ai-proxy-save-btn">Save</button>
+                </div>
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-sm-8 offset-sm-4">
+                <span id="ai-proxy-saved-msg" class="small text-success d-none">Saved!</span>
+                <div id="ai-proxy-effective-note" class="small text-muted" style="font-size: 0.70rem;"></div>
+              </div>
+            </div>
+            <div class="small text-muted border-top pt-2 mt-2">
+              Radio streaming (12 FIP stations, HLS Hi-Fi), Hover Peek, synced lyrics, GUI Style Synth, and your local Library work with <strong>no key or proxy</strong>.
+              If a personal Gemini key is set, it is used directly from your browser; otherwise the shared Cloudflare Worker proxy is used when configured.
+            </div>
+            <div class="border-top pt-3 mt-3 d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="small fw-semibold text-dark">FIP Live GUI Style</div>
+                <div class="small text-muted" style="font-size: 0.72rem;">Live colors, presets, thick borders, mixer faders and wild FX (FIP Live only).</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="params-open-tuner-btn">Open in FIP Live</button>
+            </div>
+          </div>
+          <div class="modal-footer py-2">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="./vendor/bootstrap.bundle.min.js"></script>
+  <script src="./vendor/hls.light.min.js"></script>
+  <script src="./config.js"></script>
+  <script src="./web-compat.js"></script>
+  <script src="./theme-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
