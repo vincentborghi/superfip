@@ -222,12 +222,9 @@
                 <div class="d-flex align-items-center flex-wrap gap-2">
                   <span class="fip-label fip-deck-title">&#128251; <span id="fip-active-station-name">FIP Direct</span></span>
                   <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website">FIP Web &#8599;</a>
-                  <button type="button" id="fip-preview-all-btn" class="btn btn-sm fip-btn fip-preview-all-btn py-0 px-2" title="Preview live tracks across all 12 FIP stations">
-                    &#8862; Preview All
-                  </button>
                   <span class="fip-peek-hint-label">&middot; Hover station to peek</span>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
                   <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
                     <span class="fip-safety-cross" aria-hidden="true">&#10010;</span>
                     <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
@@ -237,10 +234,16 @@
                       </label>
                     </div>
                     <div class="fip-safety-tooltip" role="tooltip">
-                      <strong>Anti-Rap Safety</strong><br>
-                      Checks genre on all 12 FIP stations while playing. If rap is detected, switches to the next safe station.<br>
-                      If 2+ stations play rap, drafts an email to FIP. On 12/12 (<strong>STRIKE!</strong>), pauses audio.
+                      <strong>Anti-Rap Safety &amp; Strike Scope</strong><br>
+                      Monitors the <strong>5 core FIP stations</strong>: Direct, Nouveautes, Sacre Francais, Cultes, and Monde.<br>
+                      <strong>2/5</strong> Double Bonus &middot; <strong>3/5</strong> Triple &middot; <strong>4/5</strong> Quadruple &middot; <strong>5/5 STRIKE!</strong> (pauses audio).
                     </div>
+                  </div>
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <button type="button" id="fip-strike-help-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="How Anti-Rap Bonus &amp; Strike work" aria-label="Strike rules help">?</button>
+                    <button type="button" id="fip-strike-history-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="View Bonus &amp; Strike history and FIP emails">
+                      &#127923; <span id="fip-strike-history-count">0</span>
+                    </button>
                   </div>
                   <div class="fip-transport-bar" role="group" aria-label="Playback controls">
                     <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" aria-label="Play">
@@ -254,6 +257,7 @@
                 </div>
               </div>
               <div class="fip-tuner-deck">
+                <div class="fip-tuner-deck-row">
                 <div id="fip-station-selector" class="fip-station-grid" role="radiogroup" aria-label="FIP Stations">
                   <div>
                     <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-fip" value="fip" checked>
@@ -327,6 +331,11 @@
                       <span class="fip-led"></span><span>Metal</span>
                     </label>
                   </div>
+                </div>
+                <button type="button" id="fip-preview-all-btn" class="fip-preview-all-side-btn" title="Preview live tracks across all 12 FIP stations">
+                  <span class="fip-preview-all-icon" aria-hidden="true">&#8862;</span>
+                  <span class="fip-preview-all-label">Preview<br>All</span>
+                </button>
                 </div>
                 <div id="fip-station-peek" class="fip-station-peek d-none" role="status" aria-live="polite" aria-hidden="true">
                   <img id="fip-peek-cover" class="fip-peek-cover" src="./icons/superfip-logo.svg" alt="Station cover" width="52" height="52">
@@ -439,6 +448,14 @@
                   <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus" title="Advance lyrics by 1 second" style="font-size: 0.69rem;">+1s</button>
                   <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" style="font-size: 0.69rem;">+3s</button>
                 </div>
+                <div class="d-inline-flex align-items-center gap-1 d-none" id="fip-lyrics-speed-controls" title="Adjust lyrics scroll speed or click lines as they are sung to auto-calibrate">
+                  <span class="fip-inline-label me-1">Speed:</span>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-speed-minus" title="Slow down lyrics by 2%" style="font-size: 0.69rem;">-2%</button>
+                  <button type="button" class="fip-sync-reset-btn" id="fip-lyrics-speed-label" title="Click to reset speed to 100% and clear calibration points">100%</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-speed-plus" title="Speed up lyrics by 2%" style="font-size: 0.69rem;">+2%</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1 fip-tap-sync-btn" id="fip-lyrics-tap-btn" title="Tap-to-sync: click lines as they are sung to calibrate offset and speed" style="font-size: 0.69rem;">&#127919; Tap line</button>
+                  <span id="fip-lyrics-tap-status" class="badge bg-light text-secondary border fw-normal d-none" style="font-size: 0.63rem;">0 pts</span>
+                </div>
                 <div class="form-check form-switch fip-switch-item d-none" id="fip-lyrics-autoscroll-wrap">
                   <label class="form-check-label small text-secondary" for="fip-lyrics-autoscroll-toggle" style="font-size: 0.73rem;">Auto-scroll</label>
                   <input class="form-check-input" type="checkbox" role="switch" id="fip-lyrics-autoscroll-toggle" checked>
@@ -448,7 +465,10 @@
                   <input class="form-check-input" type="checkbox" role="switch" id="fip-lyrics-translate-toggle">
                 </div>
               </div>
-              <div class="d-inline-flex align-items-center gap-1">
+              <div class="d-inline-flex align-items-center gap-1 flex-wrap">
+                <button type="button" id="fip-lyrics-alt-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Find alternate lyrics versions from LRCLIB &amp; lyrics.ovh (0 tokens)" style="font-size: 0.71rem;">
+                  &#8635; Alt lyrics
+                </button>
                 <button type="button" id="fip-lyrics-pin-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Duplicate these lyrics into a separate pinned window (main Lyrics stays synced)" style="font-size: 0.71rem;">
                   &#128204; Pin Copy
                 </button>
@@ -457,6 +477,7 @@
                 </button>
               </div>
             </div>
+            <div id="fip-lyrics-alt-panel" class="fip-lyrics-alt-panel d-none"></div>
             <div id="fip-lyrics-body" class="fip-lyrics-box p-2 small"></div>
           </div>
         </div>
@@ -824,6 +845,73 @@
               <label class="form-check-label small superfip-modal-muted" for="startup-prefer-preview-toggle" style="cursor: pointer;">Show all 12 stations mosaic on startup</label>
             </div>
             <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Dismiss</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Strike Rules Help -->
+    <div class="modal fade" id="strikeHelpModal" tabindex="-1" aria-labelledby="strikeHelpModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content superfip-overlay-modal">
+          <div class="fip-cassette-stripe"></div>
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-bold mb-0" id="strikeHelpModalTitle">&#127923; How Anti-Rap Bonus &amp; Strike Work</h5>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+          </div>
+          <div class="modal-body p-3 small">
+            <p class="mb-2">When <strong>Anti-Rap First Aid</strong> is ON, Super FIP checks the current genre and automatically skips to the next safe core station if rap is detected.</p>
+            <div class="mb-2">
+              <div class="fw-bold mb-1">Scope: 5 Core FIP Stations Only</div>
+              <p class="superfip-modal-muted mb-1">Only these 5 generalist/eclectic stations count toward Bonus &amp; Strike (the 7 specialized genre stations like Rock, Jazz, Metal, Reggae, etc. are excluded):</p>
+              <div class="d-flex flex-wrap gap-1">
+                <span class="badge bg-light text-dark border">FIP Direct</span>
+                <span class="badge bg-light text-dark border">FIP Nouveautes</span>
+                <span class="badge bg-light text-dark border">FIP Sacre Francais</span>
+                <span class="badge bg-light text-dark border">FIP Cultes</span>
+                <span class="badge bg-light text-dark border">FIP Monde</span>
+              </div>
+            </div>
+            <div class="mb-2">
+              <div class="fw-bold mb-1">Scoring Tiers (Simultaneous Rap)</div>
+              <table class="table table-sm mb-0 strike-tier-table">
+                <tbody>
+                  <tr><td><span class="badge bg-warning text-dark">2 / 5</span></td><td><strong>Double Bonus</strong></td><td class="superfip-modal-muted">Switches to safe station + drafts FIP email</td></tr>
+                  <tr><td><span class="badge bg-warning text-dark">3 / 5</span></td><td><strong>Triple Bonus</strong></td><td class="superfip-modal-muted">Switches to safe station + drafts FIP email</td></tr>
+                  <tr><td><span class="badge bg-danger">4 / 5</span></td><td><strong>Quadruple Bonus</strong></td><td class="superfip-modal-muted">Last safe refuge! Drafts FIP email</td></tr>
+                  <tr><td><span class="badge bg-dark">5 / 5</span></td><td><strong>STRIKE!</strong></td><td class="superfip-modal-muted">All 5 playing rap &mdash; pauses audio + drafts email</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="superfip-modal-muted mb-0">Every Double, Triple, Quadruple Bonus and Strike is saved locally in the <strong>Strike History</strong> with its ready-to-copy email for FIP.</p>
+          </div>
+          <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2">
+            <button type="button" id="strike-help-open-history-btn" class="btn btn-sm superfip-modal-primary-btn">&#127923; Open Strike History</button>
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Strike & Bonus History -->
+    <div class="modal fade" id="strikeHistoryModal" tabindex="-1" aria-labelledby="strikeHistoryModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content superfip-overlay-modal">
+          <div class="fip-cassette-stripe"></div>
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-bold mb-0" id="strikeHistoryModalTitle">&#127923; Bonus &amp; Strike History</h5>
+            <div class="d-flex align-items-center gap-1 ms-auto me-2">
+              <button type="button" id="strike-history-rules-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Read Strike rules">? Rules</button>
+              <button type="button" id="strike-history-clear-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Clear Strike history">Clear</button>
+            </div>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+          </div>
+          <div class="modal-body p-3">
+            <div id="strike-history-list" class="d-flex flex-column gap-2"></div>
+            <div id="strike-history-empty" class="text-center superfip-modal-muted small py-4">No Bonus or Strike recorded yet. Lucky ears!</div>
+          </div>
+          <div class="modal-footer py-2">
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Close</button>
           </div>
         </div>
       </div>

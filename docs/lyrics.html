@@ -68,6 +68,14 @@
               <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-plus" title="Advance lyrics by 1 second" style="font-size: 0.69rem;">+1s</button>
               <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" style="font-size: 0.69rem;">+3s</button>
             </div>
+            <div class="d-inline-flex align-items-center gap-1 d-none" id="pop-lyrics-speed-controls" title="Adjust lyrics scroll speed or click lines as they are sung to auto-calibrate">
+              <span class="fip-inline-label me-1">Speed:</span>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-speed-minus" title="Slow down lyrics by 2%" style="font-size: 0.69rem;">-2%</button>
+              <button type="button" class="fip-sync-reset-btn" id="pop-lyrics-speed-label" title="Click to reset speed to 100% and clear calibration points">100%</button>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-speed-plus" title="Speed up lyrics by 2%" style="font-size: 0.69rem;">+2%</button>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1 fip-tap-sync-btn" id="pop-lyrics-tap-btn" title="Tap-to-sync: click lines as they are sung to calibrate offset and speed" style="font-size: 0.69rem;">&#127919; Tap line</button>
+              <span id="pop-lyrics-tap-status" class="badge bg-light text-secondary border fw-normal d-none" style="font-size: 0.63rem;">0 pts</span>
+            </div>
             <div class="form-check form-switch fip-switch-item d-none" id="pop-lyrics-autoscroll-wrap">
               <label class="form-check-label small text-secondary" for="pop-lyrics-autoscroll-toggle" style="font-size: 0.74rem;">Auto-scroll</label>
               <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-autoscroll-toggle" checked>

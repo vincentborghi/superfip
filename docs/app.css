@@ -2959,4 +2959,239 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
   }
 }
 
+/* ============================================================
+   Flush-Right Preview All Button, Strike Help/History,
+   Alternate Lyrics Picker & Tap-to-Sync Speed Controls
+   ============================================================ */
+.fip-tuner-deck-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.fip-tuner-deck-row #fip-station-selector {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#tab-fip .fip-preview-all-side-btn {
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-width: 78px;
+  min-height: 60px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--k7-ink);
+  background-color: var(--k7-key);
+  border: 1.5px solid var(--k7-border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--k7-border-strong);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+#tab-fip .fip-preview-all-side-btn:hover {
+  background-color: var(--k7-key-hover);
+  border-color: var(--k7-berry);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--k7-border-strong);
+}
+
+#tab-fip .fip-preview-all-side-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--k7-border-strong);
+}
+
+#tab-fip .fip-preview-all-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--k7-berry);
+}
+
+#tab-fip .fip-strike-mini-btn {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+#tab-fip .fip-strike-mini-btn.has-strikes {
+  background-color: #fde8e8;
+  border-color: #e59a9a;
+  color: #9b1c1c;
+}
+
+#tab-fip .fip-tap-sync-btn.is-active {
+  background-color: var(--k7-berry);
+  border-color: var(--k7-berry-dark);
+  color: #ffffff;
+}
+
+#tab-fip .fip-lyrics-box.is-tap-sync-mode .fip-lyric-line {
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  padding-left: 6px;
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+#tab-fip .fip-lyrics-box.is-tap-sync-mode .fip-lyric-line:hover {
+  background-color: rgba(214, 51, 108, 0.1);
+  border-left-color: var(--k7-berry);
+}
+
+#tab-fip .fip-lyrics-box .fip-lyric-line.is-tap-anchor {
+  border-left: 3px solid #149688;
+  padding-left: 6px;
+  background-color: rgba(20, 150, 136, 0.09);
+}
+
+#tab-fip .fip-lyrics-alt-panel {
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid var(--k7-border-strong);
+  border-radius: 8px;
+  background-color: var(--k7-surface);
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+#tab-fip .fip-lyrics-alt-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-top: 4px;
+  border: 1px solid var(--k7-border);
+  border-radius: 6px;
+  background-color: var(--k7-paper);
+  color: var(--k7-ink);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+#tab-fip .fip-lyrics-alt-item:hover,
+#tab-fip .fip-lyrics-alt-item.is-selected {
+  border-color: var(--k7-berry);
+  background-color: rgba(214, 51, 108, 0.07);
+}
+
+#tab-fip .fip-lyrics-alt-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+#tab-fip .fip-lyrics-alt-title {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tab-fip .fip-lyrics-alt-sub {
+  font-size: 0.67rem;
+  color: var(--k7-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strike-tier-table {
+  color: inherit;
+  border-color: #e2d9cb;
+  font-size: 0.76rem;
+}
+
+.strike-tier-table td {
+  background-color: transparent !important;
+  color: inherit !important;
+  border-color: inherit !important;
+  vertical-align: middle;
+}
+
+.strike-history-card {
+  padding: 9px 10px;
+  border: 1.5px solid #dfd5c5;
+  border-radius: 10px;
+  background-color: #faf6ee;
+}
+
+.strike-history-card.is-strike {
+  border-color: #dc3545;
+  background-color: #fff5f5;
+}
+
+.strike-email-box {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #d5cab8;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-preview-all-side-btn {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-preview-all-icon {
+  color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-tap-sync-btn.is-active {
+  background-color: var(--ui-accent) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-lyrics-alt-panel,
+html[data-ui-customized="true"] #tab-fip .fip-lyrics-alt-item {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .strike-history-card {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .strike-history-card.is-strike {
+  border-color: #dc3545 !important;
+}
+
+@media (max-width: 520px) {
+  .fip-tuner-deck-row {
+    flex-direction: column;
+  }
+
+  #tab-fip .fip-preview-all-side-btn {
+    flex-direction: row;
+    min-height: 36px;
+    width: 100%;
+    gap: 6px;
+  }
+
+  #tab-fip .fip-preview-all-label br {
+    display: none;
+  }
+}
+
 

@@ -7,6 +7,9 @@ const isPinnedMode = Boolean(pinnedSnapId);
 let popLines = [];
 let popTrackStartTs = 0;
 let popOffsetSec = 0;
+let popSpeedRate = 1.0;
+let popTapMode = false;
+let popTapPoints = [];
 let popAutoScroll = true;
 let popTranslateToFr = false;
 let popTranslateFrToEn = false;
@@ -38,15 +41,100 @@ function updateOffsetLabel() {
 }
 
 function setPopLyricsOffset(nextSec) {
-  popOffsetSec = Math.max(-60, Math.min(60, Math.round(Number(nextSec) || 0)));
+  popOffsetSec = Math.max(-120, Math.min(120, Math.round(Number(nextSec) || 0)));
   updateOffsetLabel();
   chrome.storage.local.set({ fipLyricsOffsetSec: popOffsetSec });
   updatePopHighlight();
 }
 
+function updatePopSpeedLabel() {
+  const label = document.getElementById("pop-lyrics-speed-label");
+  const statusEl = document.getElementById("pop-lyrics-tap-status");
+  const tapBtn = document.getElementById("pop-lyrics-tap-btn");
+  const pct = Math.round(popSpeedRate * 100);
+  if (label) {
+    label.textContent = `${pct}%`;
+    label.classList.toggle("is-offset", pct !== 100);
+  }
+  if (tapBtn) {
+    tapBtn.classList.toggle("is-active", popTapMode);
+  }
+  const bodyEl = document.getElementById("pop-lyrics-body");
+  if (bodyEl) {
+    bodyEl.classList.toggle("is-tap-sync-mode", popTapMode);
+  }
+  if (statusEl) {
+    const n = popTapPoints.length;
+    statusEl.classList.toggle("d-none", !popTapMode && n === 0);
+    statusEl.textContent = n === 1 ? "1 pt" : `${n} pts`;
+  }
+}
+
+function computePopLyricsCalibration(points, fallbackRate = 1.0) {
+  const clampRate = (r) => Math.max(0.7, Math.min(1.4, Math.round(r * 1000) / 1000));
+  const clampOffset = (o) => Math.max(-120, Math.min(120, Math.round(o)));
+  if (!Array.isArray(points) || points.length === 0) {
+    return { rate: clampRate(fallbackRate), offset: 0 };
+  }
+  if (points.length === 1) {
+    const r = clampRate(fallbackRate);
+    return { rate: r, offset: clampOffset(points[0].tLyric - r * points[0].tReal) };
+  }
+  let minR = Infinity;
+  let maxR = -Infinity;
+  let minL = Infinity;
+  let maxL = -Infinity;
+  let sumX = 0;
+  let sumY = 0;
+  for (const p of points) {
+    if (p.tReal < minR) minR = p.tReal;
+    if (p.tReal > maxR) maxR = p.tReal;
+    if (p.tLyric < minL) minL = p.tLyric;
+    if (p.tLyric > maxL) maxL = p.tLyric;
+    sumX += p.tReal;
+    sumY += p.tLyric;
+  }
+  if (maxR - minR < 4 || maxL - minL < 3) {
+    const r = clampRate(fallbackRate);
+    const last = points[points.length - 1];
+    return { rate: r, offset: clampOffset(last.tLyric - r * last.tReal) };
+  }
+  const meanX = sumX / points.length;
+  const meanY = sumY / points.length;
+  let num = 0;
+  let den = 0;
+  for (const p of points) {
+    const dx = p.tReal - meanX;
+    num += dx * (p.tLyric - meanY);
+    den += dx * dx;
+  }
+  if (den <= 0.0001) {
+    const r = clampRate(fallbackRate);
+    const last = points[points.length - 1];
+    return { rate: r, offset: clampOffset(last.tLyric - r * last.tReal) };
+  }
+  const rate = clampRate(num / den);
+  return { rate, offset: clampOffset(meanY - rate * meanX) };
+}
+
+function setPopLyricsSpeedRate(nextRate, clearPoints = true) {
+  const clamped = Math.max(0.7, Math.min(1.4, Math.round(Number(nextRate) * 100) / 100));
+  popSpeedRate = Number.isFinite(clamped) ? clamped : 1.0;
+  if (clearPoints) {
+    popTapPoints = [];
+    const bodyEl = document.getElementById("pop-lyrics-body");
+    if (bodyEl) {
+      bodyEl.querySelectorAll(".is-tap-anchor").forEach((el) => el.classList.remove("is-tap-anchor"));
+    }
+  }
+  updatePopSpeedLabel();
+  chrome.storage.local.set({ fipLyricsSpeedRate: popSpeedRate });
+  updatePopHighlight();
+}
+
 function updatePopHighlight() {
   if (!popLines.length || !popTrackStartTs) return;
-  const elapsedSec = (Date.now() / 1000) - popTrackStartTs + popOffsetSec;
+  const elapsedSec = ((Date.now() / 1000) - popTrackStartTs) * popSpeedRate + popOffsetSec;
 
   let activeIdx = -1;
   for (let i = 0; i < popLines.length; i++) {
@@ -304,6 +392,7 @@ function renderPopLyricsState(state) {
   const artistEl = document.getElementById("pop-lyrics-artist");
   const badgeEl = document.getElementById("pop-lyrics-badge");
   const syncControls = document.getElementById("pop-lyrics-sync-controls");
+  const speedControls = document.getElementById("pop-lyrics-speed-controls");
   const autoScrollWrap = document.getElementById("pop-lyrics-autoscroll-wrap");
   const translateWrap = document.getElementById("pop-lyrics-translate-wrap");
   const bodyEl = document.getElementById("pop-lyrics-body");
@@ -318,6 +407,7 @@ function renderPopLyricsState(state) {
     if (artistEl) artistEl.textContent = "Waiting for lyrics from FIP Live...";
     if (badgeEl) badgeEl.textContent = "";
     if (syncControls) syncControls.classList.add("d-none");
+    if (speedControls) speedControls.classList.add("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.add("d-none");
     if (translateWrap) translateWrap.classList.add("d-none");
     bodyEl.innerHTML = `<div class="text-center text-muted py-4">No lyrics currently loaded.</div>`;
@@ -347,15 +437,23 @@ function renderPopLyricsState(state) {
   if (syncedLines.length > 0 && popTrackStartTs > 0) {
     popLines = syncedLines;
     if (syncControls) syncControls.classList.remove("d-none");
+    if (speedControls) speedControls.classList.remove("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.remove("d-none");
 
     syncedLines.forEach((line, idx) => {
-      bodyEl.appendChild(buildLyricLineEl(line.text || "\u266a", translations[idx], showBilingual));
+      const el = buildLyricLineEl(line.text || "\u266a", translations[idx], showBilingual);
+      el.setAttribute("data-line-time-sec", String(line.timeSec));
+      if (popTapPoints.some((p) => Math.abs(p.tLyric - line.timeSec) < 0.25)) {
+        el.classList.add("is-tap-anchor");
+      }
+      bodyEl.appendChild(el);
     });
+    updatePopSpeedLabel();
     updatePopHighlight();
     popSyncInterval = setInterval(updatePopHighlight, 300);
   } else {
     if (syncControls) syncControls.classList.add("d-none");
+    if (speedControls) speedControls.classList.add("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.add("d-none");
     const plainLines = (state.plainText || syncedLines.map((l) => l.text).join("\n")).split(/\r?\n/);
     plainLines.forEach((line, idx) => {
@@ -526,12 +624,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   const res = await chrome.storage.local.get({
     fipPopoutLyricsState: null,
     fipLyricsOffsetSec: 0,
+    fipLyricsSpeedRate: 1.0,
     fipLyricsAutoScroll: true,
     fipLyricsTranslateEnToFr: false,
     fipLyricsTranslateFrToEn: false,
     fipIsStopped: false
   });
   popOffsetSec = Number(res.fipLyricsOffsetSec) || 0;
+  popSpeedRate = Number(res.fipLyricsSpeedRate) >= 0.7 && Number(res.fipLyricsSpeedRate) <= 1.4
+    ? Number(res.fipLyricsSpeedRate)
+    : 1.0;
   popAutoScroll = res.fipLyricsAutoScroll !== false;
   popTranslateToFr = Boolean(res.fipLyricsTranslateEnToFr);
   popTranslateFrToEn = Boolean(res.fipLyricsTranslateFrToEn);
@@ -588,6 +690,43 @@ document.addEventListener("DOMContentLoaded", async () => {
       setPopLyricsOffset(popOffsetSec + 3);
     });
   }
+  const popSpeedMinus = document.getElementById("pop-lyrics-speed-minus");
+  const popSpeedReset = document.getElementById("pop-lyrics-speed-label");
+  const popSpeedPlus = document.getElementById("pop-lyrics-speed-plus");
+  const popTapBtn = document.getElementById("pop-lyrics-tap-btn");
+  const popBodyEl = document.getElementById("pop-lyrics-body");
+  updatePopSpeedLabel();
+  if (popSpeedMinus) popSpeedMinus.addEventListener("click", () => setPopLyricsSpeedRate(popSpeedRate - 0.02, true));
+  if (popSpeedReset) popSpeedReset.addEventListener("click", () => setPopLyricsSpeedRate(1.0, true));
+  if (popSpeedPlus) popSpeedPlus.addEventListener("click", () => setPopLyricsSpeedRate(popSpeedRate + 0.02, true));
+  if (popTapBtn) {
+    popTapBtn.addEventListener("click", () => {
+      popTapMode = !popTapMode;
+      updatePopSpeedLabel();
+    });
+  }
+  if (popBodyEl) {
+    popBodyEl.addEventListener("click", (e) => {
+      if (!popTapMode || !popTrackStartTs) return;
+      const lineEl = e.target.closest(".fip-lyric-line[data-line-time-sec]");
+      if (!lineEl) return;
+      const tLyric = Number(lineEl.getAttribute("data-line-time-sec"));
+      if (!Number.isFinite(tLyric)) return;
+      const tReal = (Date.now() / 1000) - popTrackStartTs;
+      const idx = popTapPoints.findIndex((p) => Math.abs(p.tLyric - tLyric) < 0.25);
+      if (idx >= 0) popTapPoints[idx] = { tReal, tLyric };
+      else popTapPoints.push({ tReal, tLyric });
+      if (popTapPoints.length > 8) popTapPoints.shift();
+      const cal = computePopLyricsCalibration(popTapPoints, popSpeedRate);
+      popSpeedRate = cal.rate;
+      popOffsetSec = cal.offset;
+      lineEl.classList.add("is-tap-anchor");
+      updateOffsetLabel();
+      updatePopSpeedLabel();
+      chrome.storage.local.set({ fipLyricsOffsetSec: popOffsetSec, fipLyricsSpeedRate: popSpeedRate });
+      updatePopHighlight();
+    });
+  }
 
   renderPopLyricsState(res.fipPopoutLyricsState);
   if (initialStopped) {
@@ -600,6 +739,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       popOffsetSec = Number(changes.fipLyricsOffsetSec.newValue) || 0;
       updateOffsetLabel();
       updatePopHighlight();
+    }
+    if (changes.fipLyricsSpeedRate) {
+      const nextRate = Number(changes.fipLyricsSpeedRate.newValue);
+      if (Number.isFinite(nextRate) && nextRate >= 0.7 && nextRate <= 1.4) {
+        popSpeedRate = nextRate;
+        updatePopSpeedLabel();
+        updatePopHighlight();
+      }
     }
     if (changes.fipLyricsAutoScroll) {
       popAutoScroll = changes.fipLyricsAutoScroll.newValue !== false;

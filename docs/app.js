@@ -303,6 +303,11 @@ let fipLyricsSyncInterval = null;
 let fipLyricsParsedLines = [];
 let fipLyricsTrackStartTs = 0;
 let fipLyricsOffsetSec = 0;
+let fipLyricsSpeedRate = 1.0;
+let fipLyricsTapMode = false;
+let fipLyricsTapPoints = [];
+let fipLyricsCurrentCandidates = [];
+let fipLyricsSelectedCandidateId = "";
 let fipLyricsAutoScroll = true;
 let fipLyricsSearchMode = "chanson";
 let fipLyricsTranslateEnToFr = false;
@@ -316,6 +321,17 @@ let fipPlayHistory = [];
 let fipLyricsCache = {};
 let fipHistoryFilterText = "";
 let fipHistoryLyricsOnly = false;
+const FIP_STRIKE_STATIONS = [
+  "fip",
+  "fip_nouveautes",
+  "fip_sacre_francais",
+  "fip_cultes",
+  "fip_monde"
+];
+const FIP_STRIKE_HISTORY_LIMIT = 50;
+let fipStrikeHistory = [];
+let strikeHelpModalInstance = null;
+let strikeHistoryModalInstance = null;
 let fipStartupMode = "preview_all";
 let previewAllModalInstance = null;
 let startupModalInstance = null;
@@ -445,9 +461,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (startupEl) {
       startupModalInstance = new bootstrap.Modal(startupEl);
     }
+    const strikeHelpEl = document.getElementById("strikeHelpModal");
+    if (strikeHelpEl) {
+      strikeHelpModalInstance = new bootstrap.Modal(strikeHelpEl);
+    }
+    const strikeHistoryEl = document.getElementById("strikeHistoryModal");
+    if (strikeHistoryEl) {
+      strikeHistoryModalInstance = new bootstrap.Modal(strikeHistoryEl);
+    }
   }
 
   setupPreviewAllAndStartupModals();
+  setupStrikeHelpAndHistoryModals();
   await loadLibrary();
   openStartupPromptModal();
 });
@@ -1067,12 +1092,16 @@ async function setupFipModule() {
   fipStartupMode = normalizeStartupMode(savedFipRes.fipStartupMode);
   fipAntiRapEnabled = Boolean(savedFipRes.fipAntiRapEnabled);
   fipLyricsOffsetSec = 0;
-  chrome.storage.local.set({ fipLyricsOffsetSec: 0 });
+  fipLyricsSpeedRate = 1.0;
+  fipLyricsTapMode = false;
+  fipLyricsTapPoints = [];
+  chrome.storage.local.set({ fipLyricsOffsetSec: 0, fipLyricsSpeedRate: 1.0 });
   fipLyricsAutoScroll = savedFipRes.fipLyricsAutoScroll !== false;
   fipLyricsSearchMode = savedFipRes.fipLyricsSearchMode === "always" ? "always" : "chanson";
   fipLyricsTranslateEnToFr = Boolean(savedFipRes.fipLyricsTranslateEnToFr);
   fipLyricsTranslateFrToEn = Boolean(savedFipRes.fipLyricsTranslateFrToEn);
   await loadFipPlayHistoryAndLyricsCache();
+  await loadFipStrikeHistory();
   setupFipPlayHistoryControls();
 
   const safetyBox = document.getElementById("fip-safety-box");
@@ -1371,10 +1400,251 @@ function clearFipAutoCheckTimer() {
 }
 
 function isFipAntiRapMonitoredStation(stationKey) {
-  return Boolean(FIP_STATIONS[stationKey]);
+  return FIP_STRIKE_STATIONS.includes(stationKey);
 }
 
 const FIP_STATION_ORDER = Object.keys(FIP_STATIONS);
+
+function getFipStrikeTier(rapCount, totalCount = FIP_STRIKE_STATIONS.length) {
+  const n = Number(rapCount) || 0;
+  const total = Math.max(1, Number(totalCount) || FIP_STRIKE_STATIONS.length);
+  if (n >= total) {
+    return { tier: "strike", label: `STRIKE! (${n}/${total})`, shortLabel: `STRIKE!`, isStrike: true };
+  }
+  if (n === 4) {
+    return { tier: "quadruple", label: `Quadruple Bonus (${n}/${total})`, shortLabel: "Quadruple Bonus", isStrike: false };
+  }
+  if (n === 3) {
+    return { tier: "triple", label: `Triple Bonus (${n}/${total})`, shortLabel: "Triple Bonus", isStrike: false };
+  }
+  if (n === 2) {
+    return { tier: "double", label: `Double Bonus (${n}/${total})`, shortLabel: "Double Bonus", isStrike: false };
+  }
+  return null;
+}
+
+function updateFipStrikeHistoryBadge() {
+  const countEl = document.getElementById("fip-strike-history-count");
+  const btnEl = document.getElementById("fip-strike-history-btn");
+  if (countEl) countEl.textContent = String(fipStrikeHistory.length);
+  if (btnEl) btnEl.classList.toggle("has-strikes", fipStrikeHistory.length > 0);
+}
+
+async function loadFipStrikeHistory() {
+  const res = await chrome.storage.local.get({ fipStrikeHistory: [] });
+  const raw = Array.isArray(res.fipStrikeHistory) ? res.fipStrikeHistory : [];
+  fipStrikeHistory = raw
+    .filter((entry) => entry && entry.tier && Array.isArray(entry.entries))
+    .slice(0, FIP_STRIKE_HISTORY_LIMIT);
+  updateFipStrikeHistoryBadge();
+}
+
+async function recordFipStrikeEvent(tierInfo, skippedEntries, safeStationName, emailText) {
+  if (!tierInfo || !Array.isArray(skippedEntries) || skippedEntries.length < 2) return;
+  const nowMs = Date.now();
+  const signature = [
+    tierInfo.tier,
+    ...skippedEntries.map((e) => `${e.stationName}::${e.trackLabel}`).sort()
+  ].join("|");
+
+  const dupIdx = fipStrikeHistory.findIndex((item) => item && item.signature === signature && nowMs - Number(item.ts || 0) < 5 * 60 * 1000);
+  if (dupIdx >= 0) return;
+
+  fipStrikeHistory.unshift({
+    id: `stk_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+    ts: nowMs,
+    tier: tierInfo.tier,
+    label: tierInfo.label,
+    shortLabel: tierInfo.shortLabel,
+    isStrike: Boolean(tierInfo.isStrike),
+    count: skippedEntries.length,
+    total: FIP_STRIKE_STATIONS.length,
+    safeStationName: safeStationName || "",
+    entries: skippedEntries.map((e) => ({ stationName: e.stationName || "", trackLabel: e.trackLabel || "" })),
+    emailText: emailText || "",
+    signature
+  });
+  if (fipStrikeHistory.length > FIP_STRIKE_HISTORY_LIMIT) {
+    fipStrikeHistory = fipStrikeHistory.slice(0, FIP_STRIKE_HISTORY_LIMIT);
+  }
+  updateFipStrikeHistoryBadge();
+  await chrome.storage.local.set({ fipStrikeHistory });
+}
+
+function renderFipStrikeHistoryModal() {
+  const listEl = document.getElementById("strike-history-list");
+  const emptyEl = document.getElementById("strike-history-empty");
+  if (!listEl) return;
+
+  listEl.innerHTML = "";
+  if (emptyEl) emptyEl.classList.toggle("d-none", fipStrikeHistory.length > 0);
+
+  fipStrikeHistory.forEach((ev) => {
+    const card = document.createElement("div");
+    card.className = `strike-history-card${ev.isStrike ? " is-strike" : ""}`;
+
+    const header = document.createElement("div");
+    header.className = "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1";
+
+    const left = document.createElement("div");
+    left.className = "d-inline-flex align-items-center gap-2";
+
+    const badge = document.createElement("span");
+    badge.className = ev.isStrike
+      ? "badge bg-dark text-white"
+      : (ev.tier === "quadruple" ? "badge bg-danger text-white" : "badge bg-warning text-dark");
+    badge.textContent = ev.label || ev.shortLabel || "Bonus";
+    left.appendChild(badge);
+
+    const timeEl = document.createElement("span");
+    timeEl.className = "small superfip-modal-muted";
+    timeEl.textContent = formatHistoryTime(ev.ts);
+    left.appendChild(timeEl);
+
+    const emailToggleBtn = document.createElement("button");
+    emailToggleBtn.type = "button";
+    emailToggleBtn.className = "btn btn-sm superfip-modal-secondary-btn py-0 px-2";
+    emailToggleBtn.textContent = "\u2709 Show FIP email";
+    header.appendChild(left);
+    header.appendChild(emailToggleBtn);
+
+    const ul = document.createElement("div");
+    ul.className = "small";
+    (ev.entries || []).forEach((item) => {
+      const line = document.createElement("div");
+      line.textContent = `\u2022 ${item.stationName}: ${item.trackLabel}`;
+      ul.appendChild(line);
+    });
+
+    if (ev.safeStationName) {
+      const safeEl = document.createElement("div");
+      safeEl.className = "small superfip-modal-muted mt-1";
+      safeEl.textContent = `Switched to: ${ev.safeStationName}`;
+      ul.appendChild(safeEl);
+    }
+
+    const emailBox = document.createElement("div");
+    emailBox.className = "strike-email-box d-none";
+    const emailToolbar = document.createElement("div");
+    emailToolbar.className = "d-flex justify-content-between align-items-center mb-1";
+    const emailLbl = document.createElement("span");
+    emailLbl.className = "small fw-semibold";
+    emailLbl.textContent = "Ready-to-copy email for FIP";
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn btn-sm superfip-modal-primary-btn py-0 px-2";
+    copyBtn.textContent = "Copy email";
+    emailToolbar.appendChild(emailLbl);
+    emailToolbar.appendChild(copyBtn);
+
+    const textarea = document.createElement("textarea");
+    textarea.className = "form-control form-control-sm";
+    textarea.rows = 6;
+    textarea.readOnly = true;
+    textarea.value = ev.emailText || "";
+    textarea.style.fontSize = "0.72rem";
+    textarea.style.userSelect = "text";
+
+    emailBox.appendChild(emailToolbar);
+    emailBox.appendChild(textarea);
+
+    emailToggleBtn.addEventListener("click", () => {
+      const willShow = emailBox.classList.contains("d-none");
+      emailBox.classList.toggle("d-none", !willShow);
+      emailToggleBtn.textContent = willShow ? "Hide email" : "\u2709 Show FIP email";
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+      } catch (_err) {
+        textarea.select();
+        document.execCommand("copy");
+      }
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = "\u2713 Copied!";
+      setTimeout(() => {
+        copyBtn.textContent = prev;
+      }, 1600);
+    });
+
+    card.appendChild(header);
+    card.appendChild(ul);
+    card.appendChild(emailBox);
+    listEl.appendChild(card);
+  });
+}
+
+function setupStrikeHelpAndHistoryModals() {
+  const helpBtn = document.getElementById("fip-strike-help-btn");
+  const histBtn = document.getElementById("fip-strike-history-btn");
+  const helpEl = document.getElementById("strikeHelpModal");
+  const histEl = document.getElementById("strikeHistoryModal");
+  const openHistFromHelpBtn = document.getElementById("strike-help-open-history-btn");
+  const rulesFromHistBtn = document.getElementById("strike-history-rules-btn");
+  const clearHistBtn = document.getElementById("strike-history-clear-btn");
+
+  const openHelp = () => {
+    if (!helpEl) return;
+    if (!strikeHelpModalInstance && window.bootstrap && window.bootstrap.Modal) {
+      strikeHelpModalInstance = bootstrap.Modal.getOrCreateInstance(helpEl);
+    }
+    if (strikeHelpModalInstance) strikeHelpModalInstance.show();
+  };
+
+  const openHistory = () => {
+    if (!histEl) return;
+    renderFipStrikeHistoryModal();
+    if (!strikeHistoryModalInstance && window.bootstrap && window.bootstrap.Modal) {
+      strikeHistoryModalInstance = bootstrap.Modal.getOrCreateInstance(histEl);
+    }
+    if (strikeHistoryModalInstance) strikeHistoryModalInstance.show();
+  };
+
+  if (helpBtn) helpBtn.addEventListener("click", openHelp);
+  if (histBtn) histBtn.addEventListener("click", openHistory);
+
+  if (openHistFromHelpBtn) {
+    openHistFromHelpBtn.addEventListener("click", () => {
+      if (helpEl && strikeHelpModalInstance) {
+        const onHidden = () => {
+          helpEl.removeEventListener("hidden.bs.modal", onHidden);
+          openHistory();
+        };
+        helpEl.addEventListener("hidden.bs.modal", onHidden);
+        strikeHelpModalInstance.hide();
+      } else {
+        openHistory();
+      }
+    });
+  }
+
+  if (rulesFromHistBtn) {
+    rulesFromHistBtn.addEventListener("click", () => {
+      if (histEl && strikeHistoryModalInstance) {
+        const onHidden = () => {
+          histEl.removeEventListener("hidden.bs.modal", onHidden);
+          openHelp();
+        };
+        histEl.addEventListener("hidden.bs.modal", onHidden);
+        strikeHistoryModalInstance.hide();
+      } else {
+        openHelp();
+      }
+    });
+  }
+
+  if (clearHistBtn) {
+    clearHistBtn.addEventListener("click", async () => {
+      fipStrikeHistory = [];
+      updateFipStrikeHistoryBadge();
+      renderFipStrikeHistoryModal();
+      await chrome.storage.local.set({ fipStrikeHistory: [] });
+    });
+  }
+
+  updateFipStrikeHistoryBadge();
+}
 
 function getFipTrackCacheKey(artist, title) {
   return `${(artist || "").trim().toLowerCase()}::${(title || "").trim().toLowerCase()}`;
@@ -1859,7 +2129,7 @@ function setupPreviewAllAndStartupModals() {
   syncStartupModeControls();
 }
 
-function buildFipComplaintEmail(skippedEntries, isStrike, safeStationName = "") {
+function buildFipComplaintEmail(skippedEntries, isStrike, safeStationName = "", tierInfo = null) {
   const now = new Date();
   const dateStr = now.toLocaleDateString("fr-FR", {
     weekday: "long",
@@ -1876,17 +2146,19 @@ function buildFipComplaintEmail(skippedEntries, isStrike, safeStationName = "") 
     .map((entry) => `- ${entry.stationName} : "${entry.trackLabel}"`)
     .join("\n");
 
-  const totalStations = FIP_STATION_ORDER.length;
+  const totalStations = FIP_STRIKE_STATIONS.length;
+  const resolvedTier = tierInfo || getFipStrikeTier(skippedEntries.length, totalStations);
+  const tierName = resolvedTier ? resolvedTier.shortLabel : `${skippedEntries.length}/${totalStations}`;
   const subject = isStrike
-    ? `Objet : Avis de sinistre musical total sur FIP (STRIKE ${skippedEntries.length}/${totalStations} !)`
-    : `Objet : Petit signalement d'un auditeur fidele (${skippedEntries.length} chaines touchees)`;
+    ? `Objet : Avis de sinistre musical total sur FIP (${tierName} ${skippedEntries.length}/${totalStations} !)`
+    : `Objet : ${tierName} rap sur FIP (${skippedEntries.length}/${totalStations} chaines touchees)`;
 
   const intro = isStrike
-    ? `Bonjour chere equipe de FIP,\n\nJe me permets de vous ecrire ce ${dateStr} a ${timeStr} pour declarer un sinistre musical exceptionnel : les ${totalStations} chaines de l'univers FIP que j'ecoute d'ordinaire religieusement ont reussi l'exploit de diffuser du rap simultanement.`
-    : `Bonjour chere equipe de FIP,\n\nJe vous ecris ce ${dateStr} a ${timeStr} en toute amitie (et avec un leger sourire crispe) : en zappant pour echapper au rap, je suis tombe sur pas moins de ${skippedEntries.length} antennes FIP qui diffusaient du rap au meme moment.`;
+    ? `Bonjour chere equipe de FIP,\n\nJe me permets de vous ecrire ce ${dateStr} a ${timeStr} pour declarer un sinistre musical exceptionnel (${tierName}) : les ${totalStations} chaines generalistes de l'univers FIP que je surveille (Direct, Nouveautes, Sacre Francais, Cultes et Monde) ont reussi l'exploit de diffuser du rap simultanement.`
+    : `Bonjour chere equipe de FIP,\n\nJe vous ecris ce ${dateStr} a ${timeStr} en toute amitie (et avec un leger sourire crispe) : en zappant pour echapper au rap parmi les ${totalStations} chaines generalistes de FIP, je viens d'enregistrer un ${tierName} (${skippedEntries.length}/${totalStations} antennes touchees au meme moment).`;
 
   const closing = isStrike
-    ? `En l'absence d'abri musical sur vos ondes, j'ai du me resoudre a couper le poste dans l'attente d'une accalmie.\n\nJe vous rassure, je vous aime toujours autant... mais s'il vous plait, laissez-nous au moins un petit refuge jazz, soul, chanson ou musiques du monde en cas de coup dur !`
+    ? `En l'absence d'abri musical sur vos ondes generalistes, j'ai du me resoudre a couper le poste dans l'attente d'une accalmie.\n\nJe vous rassure, je vous aime toujours autant... mais s'il vous plait, laissez-nous au moins un petit refuge jazz, soul, chanson ou musiques du monde en cas de coup dur !`
     : `Heureusement, ${safeStationName || "une autre antenne FIP"} veillait au grain et a sauve mes oreilles.\n\nJe reste evidemment un auditeur fidele, mais avouez que la coincidence meritait un petit clin d'oeil (legerement raleur) !`;
 
   return `${subject}\n\n${intro}\n\nConstat d'huissier amateur :\n${stationLines}\n\n${closing}\n\nMusicalement votre,\nUn auditeur fidele (et un peu taquin)`;
@@ -2081,6 +2353,110 @@ function updateFipLyricsOffsetLabel() {
     label.textContent = `${sign}${fipLyricsOffsetSec}s`;
     label.classList.toggle("is-offset", fipLyricsOffsetSec !== 0);
   }
+}
+
+function updateFipLyricsSpeedLabel() {
+  const label = document.getElementById("fip-lyrics-speed-label");
+  const statusEl = document.getElementById("fip-lyrics-tap-status");
+  const tapBtn = document.getElementById("fip-lyrics-tap-btn");
+  const pct = Math.round(fipLyricsSpeedRate * 100);
+  if (label) {
+    label.textContent = `${pct}%`;
+    label.classList.toggle("is-offset", pct !== 100);
+  }
+  if (tapBtn) {
+    tapBtn.classList.toggle("is-active", fipLyricsTapMode);
+  }
+  const bodyEl = document.getElementById("fip-lyrics-body");
+  if (bodyEl) {
+    bodyEl.classList.toggle("is-tap-sync-mode", fipLyricsTapMode);
+  }
+  if (statusEl) {
+    const n = fipLyricsTapPoints.length;
+    statusEl.classList.toggle("d-none", !fipLyricsTapMode && n === 0);
+    statusEl.textContent = n === 1 ? "1 pt" : `${n} pts`;
+  }
+}
+
+function computeLyricsCalibration(points, fallbackRate = 1.0) {
+  const clampRate = (r) => Math.max(0.7, Math.min(1.4, Math.round(r * 1000) / 1000));
+  const clampOffset = (o) => Math.max(-120, Math.min(120, Math.round(o)));
+
+  if (!Array.isArray(points) || points.length === 0) {
+    return { rate: clampRate(fallbackRate), offset: 0, usedRegression: false };
+  }
+  if (points.length === 1) {
+    const r = clampRate(fallbackRate);
+    const p = points[0];
+    return { rate: r, offset: clampOffset(p.tLyric - r * p.tReal), usedRegression: false };
+  }
+
+  let minReal = Infinity;
+  let maxReal = -Infinity;
+  let minLyric = Infinity;
+  let maxLyric = -Infinity;
+  let sumX = 0;
+  let sumY = 0;
+  for (const p of points) {
+    if (p.tReal < minReal) minReal = p.tReal;
+    if (p.tReal > maxReal) maxReal = p.tReal;
+    if (p.tLyric < minLyric) minLyric = p.tLyric;
+    if (p.tLyric > maxLyric) maxLyric = p.tLyric;
+    sumX += p.tReal;
+    sumY += p.tLyric;
+  }
+
+  if (maxReal - minReal < 4 || maxLyric - minLyric < 3) {
+    const r = clampRate(fallbackRate);
+    const last = points[points.length - 1];
+    return { rate: r, offset: clampOffset(last.tLyric - r * last.tReal), usedRegression: false };
+  }
+
+  const n = points.length;
+  const meanX = sumX / n;
+  const meanY = sumY / n;
+  let num = 0;
+  let den = 0;
+  for (const p of points) {
+    const dx = p.tReal - meanX;
+    num += dx * (p.tLyric - meanY);
+    den += dx * dx;
+  }
+  if (den <= 0.0001) {
+    const r = clampRate(fallbackRate);
+    const last = points[points.length - 1];
+    return { rate: r, offset: clampOffset(last.tLyric - r * last.tReal), usedRegression: false };
+  }
+
+  const rawRate = num / den;
+  const rate = clampRate(rawRate);
+  const offset = clampOffset(meanY - rate * meanX);
+  return { rate, offset, usedRegression: true };
+}
+
+function setFipLyricsSpeedRate(nextRate, clearPoints = true) {
+  const clamped = Math.max(0.7, Math.min(1.4, Math.round(Number(nextRate) * 100) / 100));
+  fipLyricsSpeedRate = Number.isFinite(clamped) ? clamped : 1.0;
+  if (clearPoints) {
+    fipLyricsTapPoints = [];
+    const bodyEl = document.getElementById("fip-lyrics-body");
+    if (bodyEl) {
+      bodyEl.querySelectorAll(".is-tap-anchor").forEach((el) => el.classList.remove("is-tap-anchor"));
+    }
+  }
+  updateFipLyricsSpeedLabel();
+  chrome.storage.local.set({ fipLyricsSpeedRate });
+  updateFipLyricsHighlight();
+}
+
+function resetFipLyricsTiming() {
+  fipLyricsOffsetSec = 0;
+  fipLyricsSpeedRate = 1.0;
+  fipLyricsTapMode = false;
+  fipLyricsTapPoints = [];
+  updateFipLyricsOffsetLabel();
+  updateFipLyricsSpeedLabel();
+  chrome.storage.local.set({ fipLyricsOffsetSec: 0, fipLyricsSpeedRate: 1.0 });
 }
 
 function setFipLyricsOffset(nextSec) {
@@ -2753,6 +3129,8 @@ function setupFipLyricsControls() {
   const collapseBtn = document.getElementById("fip-lyrics-collapse-btn");
   const popoutBtn = document.getElementById("fip-lyrics-popout-btn");
   const pinBtn = document.getElementById("fip-lyrics-pin-btn");
+  const altBtn = document.getElementById("fip-lyrics-alt-btn");
+  const altPanel = document.getElementById("fip-lyrics-alt-panel");
   const lyricsModeSelect = document.getElementById("fip-lyrics-mode-select");
   const autoScrollToggle = document.getElementById("fip-lyrics-autoscroll-toggle");
   const translateToggle = document.getElementById("fip-lyrics-translate-toggle");
@@ -2761,6 +3139,11 @@ function setupFipLyricsControls() {
   const offsetResetBtn = document.getElementById("fip-lyrics-offset-label");
   const plusBtn = document.getElementById("fip-lyrics-offset-plus");
   const plus3Btn = document.getElementById("fip-lyrics-offset-plus3");
+  const speedMinusBtn = document.getElementById("fip-lyrics-speed-minus");
+  const speedResetBtn = document.getElementById("fip-lyrics-speed-label");
+  const speedPlusBtn = document.getElementById("fip-lyrics-speed-plus");
+  const tapBtn = document.getElementById("fip-lyrics-tap-btn");
+  const lyricsBodyEl = document.getElementById("fip-lyrics-body");
 
   const toggleLyricsCollapse = () => {
     const collapseBody = document.getElementById("fip-lyrics-collapse-body");
@@ -2831,6 +3214,7 @@ function setupFipLyricsControls() {
     });
   }
   updateFipLyricsOffsetLabel();
+  updateFipLyricsSpeedLabel();
 
   if (minus3Btn) {
     minus3Btn.addEventListener("click", () => {
@@ -2855,6 +3239,81 @@ function setupFipLyricsControls() {
   if (plus3Btn) {
     plus3Btn.addEventListener("click", () => {
       setFipLyricsOffset(fipLyricsOffsetSec + 3);
+    });
+  }
+  if (speedMinusBtn) {
+    speedMinusBtn.addEventListener("click", () => {
+      setFipLyricsSpeedRate(fipLyricsSpeedRate - 0.02, true);
+    });
+  }
+  if (speedResetBtn) {
+    speedResetBtn.addEventListener("click", () => {
+      setFipLyricsSpeedRate(1.0, true);
+    });
+  }
+  if (speedPlusBtn) {
+    speedPlusBtn.addEventListener("click", () => {
+      setFipLyricsSpeedRate(fipLyricsSpeedRate + 0.02, true);
+    });
+  }
+  if (tapBtn) {
+    tapBtn.addEventListener("click", () => {
+      fipLyricsTapMode = !fipLyricsTapMode;
+      updateFipLyricsSpeedLabel();
+    });
+  }
+  if (lyricsBodyEl) {
+    lyricsBodyEl.addEventListener("click", (e) => {
+      if (!fipLyricsTapMode || !fipLyricsTrackStartTs) return;
+      const lineEl = e.target.closest(".fip-lyric-line[data-line-time-sec]");
+      if (!lineEl) return;
+      const tLyric = Number(lineEl.getAttribute("data-line-time-sec"));
+      if (!Number.isFinite(tLyric)) return;
+      const tReal = (Date.now() / 1000) - fipLyricsTrackStartTs;
+      const idx = fipLyricsTapPoints.findIndex((p) => Math.abs(p.tLyric - tLyric) < 0.25);
+      if (idx >= 0) {
+        fipLyricsTapPoints[idx] = { tReal, tLyric };
+      } else {
+        fipLyricsTapPoints.push({ tReal, tLyric });
+      }
+      if (fipLyricsTapPoints.length > 8) {
+        fipLyricsTapPoints.shift();
+      }
+      const cal = computeLyricsCalibration(fipLyricsTapPoints, fipLyricsSpeedRate);
+      fipLyricsSpeedRate = cal.rate;
+      fipLyricsOffsetSec = cal.offset;
+      lineEl.classList.add("is-tap-anchor");
+      updateFipLyricsOffsetLabel();
+      updateFipLyricsSpeedLabel();
+      chrome.storage.local.set({ fipLyricsOffsetSec, fipLyricsSpeedRate });
+      updateFipLyricsHighlight();
+    });
+  }
+  if (altBtn && altPanel) {
+    altBtn.addEventListener("click", async () => {
+      const isOpen = !altPanel.classList.contains("d-none");
+      if (isOpen) {
+        altPanel.classList.add("d-none");
+        return;
+      }
+      if (!currentFipTrack) return;
+      altPanel.classList.remove("d-none");
+      altPanel.innerHTML = `<div class="small text-muted py-1"><span class="spinner-border spinner-border-sm me-2"></span>Searching alternate lyrics versions...</div>`;
+      const targetDur = (Number(currentFipTrack.end) > Number(currentFipTrack.start))
+        ? Number(currentFipTrack.end) - Number(currentFipTrack.start)
+        : 0;
+      const candidates = await fetchAlternateLyricsCandidates(currentFipTrack.artist, currentFipTrack.title, targetDur);
+      fipLyricsCurrentCandidates = candidates;
+      renderAlternateLyricsPanel(candidates, currentFipTrack, altPanel);
+    });
+    altPanel.addEventListener("click", async (e) => {
+      const itemBtn = e.target.closest("[data-alt-idx]");
+      if (!itemBtn || !currentFipTrack) return;
+      const idx = Number(itemBtn.getAttribute("data-alt-idx"));
+      const cand = fipLyricsCurrentCandidates[idx];
+      if (!cand) return;
+      altPanel.classList.add("d-none");
+      await applyLyricsCandidate(currentFipTrack, cand, { scrollIntoView: false, resetTiming: true });
     });
   }
   if (popoutBtn) {
@@ -2889,6 +3348,14 @@ function setupFipLyricsControls() {
       fipLyricsOffsetSec = Number(changes.fipLyricsOffsetSec.newValue) || 0;
       updateFipLyricsOffsetLabel();
       updateFipLyricsHighlight();
+    }
+    if (changes.fipLyricsSpeedRate) {
+      const nextRate = Number(changes.fipLyricsSpeedRate.newValue);
+      if (Number.isFinite(nextRate) && nextRate >= 0.7 && nextRate <= 1.4) {
+        fipLyricsSpeedRate = nextRate;
+        updateFipLyricsSpeedLabel();
+        updateFipLyricsHighlight();
+      }
     }
     if (changes.fipLyricsAutoScroll) {
       fipLyricsAutoScroll = changes.fipLyricsAutoScroll.newValue !== false;
@@ -3117,6 +3584,7 @@ function renderInlineLyricsFromState(state) {
   const bodyEl = document.getElementById("fip-lyrics-body");
   const modeBadge = document.getElementById("fip-lyrics-mode-badge");
   const syncControls = document.getElementById("fip-lyrics-sync-controls");
+  const speedControls = document.getElementById("fip-lyrics-speed-controls");
   const autoScrollWrap = document.getElementById("fip-lyrics-autoscroll-wrap");
   const translateWrap = document.getElementById("fip-lyrics-translate-wrap");
   if (!bodyEl || !state) return;
@@ -3141,14 +3609,22 @@ function renderInlineLyricsFromState(state) {
   if (state.isSynced) {
     fipLyricsParsedLines = state.syncedLines;
     if (syncControls) syncControls.classList.remove("d-none");
+    if (speedControls) speedControls.classList.remove("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.remove("d-none");
     state.syncedLines.forEach((line, idx) => {
-      bodyEl.appendChild(buildInlineLyricLineEl(line.text, translations[idx], showBilingual));
+      const el = buildInlineLyricLineEl(line.text, translations[idx], showBilingual);
+      el.setAttribute("data-line-time-sec", String(line.timeSec));
+      if (fipLyricsTapPoints.some((p) => Math.abs(p.tLyric - line.timeSec) < 0.25)) {
+        el.classList.add("is-tap-anchor");
+      }
+      bodyEl.appendChild(el);
     });
+    updateFipLyricsSpeedLabel();
     updateFipLyricsHighlight();
     fipLyricsSyncInterval = setInterval(updateFipLyricsHighlight, 300);
   } else {
     if (syncControls) syncControls.classList.add("d-none");
+    if (speedControls) speedControls.classList.add("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.add("d-none");
     state.plainLines.forEach((line, idx) => {
       bodyEl.appendChild(buildInlineLyricLineEl(line, translations[idx], showBilingual));
@@ -3267,71 +3743,196 @@ function primaryArtistName(artist) {
     .trim();
 }
 
-async function fetchLyricsFromLrclib(artist, title) {
+function formatDurationShort(sec) {
+  const n = Math.round(Number(sec) || 0);
+  if (n <= 0) return "";
+  const m = Math.floor(n / 60);
+  const s = n % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function scoreLyricsCandidate(candidate, targetDurationSec) {
+  if (!candidate) return -9999;
+  const plain = String(candidate.plainLyrics || candidate.syncedLyrics || "").trim();
+  const lineCount = plain ? plain.split(/\r?\n/).filter((l) => l.trim()).length : 0;
+  let score = 0;
+  if (candidate.syncedLyrics) score += 100;
+  if (lineCount < 5) score -= 90;
+  else score += Math.min(20, lineCount * 0.5);
+  const dur = Number(candidate.duration) || 0;
+  const targetDur = Number(targetDurationSec) || 0;
+  if (dur > 0 && targetDur > 0) {
+    score += Math.max(0, 80 - Math.abs(dur - targetDur) * 2);
+  }
+  return score;
+}
+
+function normalizeLyricsCandidate(raw, source) {
+  if (!raw || (!raw.syncedLyrics && !raw.plainLyrics)) return null;
+  const syncedLyrics = String(raw.syncedLyrics || "").trim();
+  const plainLyrics = String(raw.plainLyrics || "").trim();
+  const textForCount = plainLyrics || syncedLyrics;
+  const lineCount = textForCount ? textForCount.split(/\r?\n/).filter((l) => l.trim()).length : 0;
+  const id = String(raw.id || `${source}:${raw.artistName || ""}:${raw.trackName || ""}:${raw.duration || 0}:${lineCount}`);
+  return {
+    id,
+    source: source || "LRCLIB",
+    syncedLyrics,
+    plainLyrics,
+    duration: Number(raw.duration) || 0,
+    albumName: String(raw.albumName || "").trim(),
+    artistName: String(raw.artistName || "").trim(),
+    trackName: String(raw.trackName || "").trim(),
+    lineCount,
+    isSynced: Boolean(syncedLyrics)
+  };
+}
+
+async function fetchAlternateLyricsCandidates(artist, title, targetDurationSec = 0) {
+  const cleanArtist = (artist || "").trim();
+  const cleanTitle = (title || "").trim();
+  if (!cleanArtist && !cleanTitle) return [];
+
+  const queries = [];
+  const rawQuery = `${cleanArtist} ${cleanTitle}`.trim();
+  if (rawQuery) queries.push(rawQuery);
+  const simplifiedQuery = `${primaryArtistName(cleanArtist)} ${cleanTrackPartForLyrics(cleanTitle)}`.trim();
+  if (simplifiedQuery && simplifiedQuery.toLowerCase() !== rawQuery.toLowerCase()) {
+    queries.push(simplifiedQuery);
+  }
+
+  const tasks = queries.map((qText) => {
+    const q = new URLSearchParams({ q: qText });
+    return fetchJsonWithTimeout(`https://lrclib.net/api/search?${q.toString()}`, 5000)
+      .then((res) => (Array.isArray(res) ? res.map((r) => normalizeLyricsCandidate(r, "LRCLIB")).filter(Boolean) : []));
+  });
+
+  const ovhArtist = primaryArtistName(cleanArtist) || cleanArtist;
+  const ovhTitle = cleanTrackPartForLyrics(cleanTitle) || cleanTitle;
+  if (ovhArtist && ovhTitle) {
+    const ovhUrl = `https://api.lyrics.ovh/v1/${encodeURIComponent(ovhArtist)}/${encodeURIComponent(ovhTitle)}`;
+    tasks.push(
+      fetchJsonWithTimeout(ovhUrl, 5000).then((ovhData) => {
+        if (ovhData && typeof ovhData.lyrics === "string" && ovhData.lyrics.trim().length > 20) {
+          const c = normalizeLyricsCandidate({
+            plainLyrics: ovhData.lyrics.trim(),
+            syncedLyrics: "",
+            artistName: ovhArtist,
+            trackName: ovhTitle
+          }, "lyrics.ovh");
+          return c ? [c] : [];
+        }
+        return [];
+      })
+    );
+  }
+
+  const groups = await Promise.all(tasks);
+  const flat = groups.flat();
+  const seen = new Set();
+  const deduped = [];
+  for (const cand of flat) {
+    const sig = `${cand.source}|${cand.isSynced ? "s" : "p"}|${Math.round(cand.duration)}|${cand.lineCount}|${(cand.plainLyrics || cand.syncedLyrics).slice(0, 80)}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    cand._score = scoreLyricsCandidate(cand, targetDurationSec);
+    deduped.push(cand);
+  }
+
+  deduped.sort((a, b) => b._score - a._score);
+  return deduped.slice(0, 10);
+}
+
+function renderAlternateLyricsPanel(candidates, track, panelEl) {
+  if (!panelEl) return;
+  panelEl.innerHTML = "";
+
+  const header = document.createElement("div");
+  header.className = "d-flex justify-content-between align-items-center mb-1";
+  const lbl = document.createElement("span");
+  lbl.className = "small fw-bold";
+  lbl.textContent = candidates.length > 0
+    ? `Alternate versions (${candidates.length}) - click to switch`
+    : "No alternate versions found";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn btn-sm fip-btn py-0 px-1";
+  closeBtn.style.fontSize = "0.66rem";
+  closeBtn.textContent = "\u00d7";
+  closeBtn.addEventListener("click", () => panelEl.classList.add("d-none"));
+  header.appendChild(lbl);
+  header.appendChild(closeBtn);
+  panelEl.appendChild(header);
+
+  candidates.forEach((cand, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `fip-lyrics-alt-item${cand.id === fipLyricsSelectedCandidateId ? " is-selected" : ""}`;
+    btn.setAttribute("data-alt-idx", String(idx));
+
+    const meta = document.createElement("div");
+    meta.className = "fip-lyrics-alt-meta";
+    const t = document.createElement("div");
+    t.className = "fip-lyrics-alt-title";
+    t.textContent = [cand.trackName || track.title, cand.artistName || track.artist].filter(Boolean).join(" - ");
+    const sub = document.createElement("div");
+    sub.className = "fip-lyrics-alt-sub";
+    const parts = [cand.source];
+    if (cand.albumName) parts.push(cand.albumName);
+    if (cand.duration > 0) parts.push(formatDurationShort(cand.duration));
+    parts.push(`${cand.lineCount} lines`);
+    sub.textContent = parts.join(" \u00b7 ");
+    meta.appendChild(t);
+    meta.appendChild(sub);
+
+    const badge = document.createElement("span");
+    badge.className = cand.isSynced
+      ? "badge bg-success-subtle text-success border border-success-subtle"
+      : "badge bg-light text-secondary border";
+    badge.textContent = cand.isSynced ? "Synced" : "Text";
+
+    btn.appendChild(meta);
+    btn.appendChild(badge);
+    panelEl.appendChild(btn);
+  });
+
+  const footer = document.createElement("div");
+  footer.className = "d-flex justify-content-end gap-2 mt-2 pt-1 border-top";
+  const q = encodeURIComponent(`${(track && track.artist) || ""} ${(track && track.title) || ""} lyrics`.trim());
+  const gLink = document.createElement("a");
+  gLink.href = `https://www.google.com/search?q=${q}`;
+  gLink.target = "_blank";
+  gLink.className = "small text-muted";
+  gLink.textContent = "Search Google \u2197";
+  footer.appendChild(gLink);
+  panelEl.appendChild(footer);
+}
+
+async function fetchLyricsFromLrclib(artist, title, targetDurationSec = 0) {
   const cleanArtist = (artist || "").trim();
   const cleanTitle = (title || "").trim();
   if (!cleanArtist && !cleanTitle) return null;
 
-  // 1. LRCLIB exact lookup
+  const candidates = await fetchAlternateLyricsCandidates(cleanArtist, cleanTitle, targetDurationSec);
+  if (candidates.length > 0) {
+    return candidates[0];
+  }
+
+  // Exact lookup fallback
   const exactParams = new URLSearchParams({
     artist_name: cleanArtist,
     track_name: cleanTitle
   });
   const exactData = await fetchJsonWithTimeout(`https://lrclib.net/api/get?${exactParams.toString()}`, 5000);
   if (exactData && (exactData.syncedLyrics || exactData.plainLyrics)) {
-    return { ...exactData, source: "LRCLIB" };
+    return normalizeLyricsCandidate(exactData, "LRCLIB");
   }
-
-  // 2. LRCLIB fuzzy search (original + cleaned primary artist/title)
-  const searchQueries = [];
-  const rawQuery = `${cleanArtist} ${cleanTitle}`.trim();
-  if (rawQuery) searchQueries.push(rawQuery);
-
-  const simplifiedQuery = `${primaryArtistName(cleanArtist)} ${cleanTrackPartForLyrics(cleanTitle)}`.trim();
-  if (simplifiedQuery && simplifiedQuery.toLowerCase() !== rawQuery.toLowerCase()) {
-    searchQueries.push(simplifiedQuery);
-  }
-
-  for (const query of searchQueries) {
-    const q = new URLSearchParams({ q: query });
-    const results = await fetchJsonWithTimeout(`https://lrclib.net/api/search?${q.toString()}`, 5000);
-    if (Array.isArray(results) && results.length > 0) {
-      const bestSynced = results.find((r) => r && r.syncedLyrics);
-      if (bestSynced) return { ...bestSynced, source: "LRCLIB" };
-      const bestPlain = results.find((r) => r && r.plainLyrics);
-      if (bestPlain) return { ...bestPlain, source: "LRCLIB" };
-    }
-  }
-
-  // 3. Fallback: lyrics.ovh API (free, no key, 0 tokens)
-  const ovhCandidates = [
-    [cleanArtist, cleanTitle],
-    [primaryArtistName(cleanArtist), cleanTrackPartForLyrics(cleanTitle)]
-  ];
-  const seen = new Set();
-  for (const [a, t] of ovhCandidates) {
-    if (!a || !t) continue;
-    const key = `${a.toLowerCase()}::${t.toLowerCase()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    const ovhUrl = `https://api.lyrics.ovh/v1/${encodeURIComponent(a)}/${encodeURIComponent(t)}`;
-    const ovhData = await fetchJsonWithTimeout(ovhUrl, 5000);
-    if (ovhData && typeof ovhData.lyrics === "string" && ovhData.lyrics.trim().length > 20) {
-      return {
-        plainLyrics: ovhData.lyrics.trim(),
-        syncedLyrics: "",
-        source: "lyrics.ovh"
-      };
-    }
-  }
-
   return null;
 }
 
 function updateFipLyricsHighlight() {
   if (!fipLyricsParsedLines.length || !fipLyricsTrackStartTs) return;
-  const elapsedSec = (Date.now() / 1000) - fipLyricsTrackStartTs + fipLyricsOffsetSec;
+  const elapsedSec = ((Date.now() / 1000) - fipLyricsTrackStartTs) * fipLyricsSpeedRate + fipLyricsOffsetSec;
 
   let activeIdx = -1;
   for (let i = 0; i < fipLyricsParsedLines.length; i++) {
@@ -3354,6 +3955,76 @@ function updateFipLyricsHighlight() {
 
   if (fipLyricsAutoScroll && activeIdx >= 0 && lineEls[activeIdx]) {
     lineEls[activeIdx].scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+async function applyLyricsCandidate(track, data, options = {}) {
+  if (!track || !data) return;
+  const shouldScroll = Boolean(options && options.scrollIntoView);
+  const resetTiming = Boolean(options && options.resetTiming);
+  const nextTrackKey = getFipTrackCacheKey(track.artist, track.title);
+  const bodyEl = document.getElementById("fip-lyrics-body");
+  const toolbar = document.getElementById("fip-lyrics-toolbar");
+  const popoutBtn = document.getElementById("fip-lyrics-popout-btn");
+  const pinBtn = document.getElementById("fip-lyrics-pin-btn");
+  const altBtn = document.getElementById("fip-lyrics-alt-btn");
+  if (!bodyEl) return;
+
+  if (resetTiming) {
+    resetFipLyricsTiming();
+  }
+  fipLyricsSelectedCandidateId = data.id || "";
+  fipLyricsTrackStartTs = Number(track.start) || 0;
+  fipLyricsCurrentTrackKey = nextTrackKey;
+
+  const parsed = data.syncedLyrics ? parseLrcLyrics(data.syncedLyrics) : [];
+  const sourceLabel = data.source || "LRCLIB";
+  const isSynced = parsed.length > 0 && fipLyricsTrackStartTs > 0;
+  const plainLines = (data.plainLyrics || parsed.map((l) => l.text).join("\n")).split(/\r?\n/);
+  const sampleText = isSynced ? parsed.map((l) => l.text).join(" ") : plainLines.join(" ");
+  const lang = detectLyricsLanguage(sampleText);
+  const transMeta = getLyricsTranslationMeta(lang);
+  const sourceLines = isSynced ? parsed.map((l) => l.text) : plainLines;
+  const dirEnabled = transMeta.canTranslate && (transMeta.targetLang === "en" ? fipLyricsTranslateFrToEn : fipLyricsTranslateEnToFr);
+
+  let initialTranslations = [];
+  if (dirEnabled) {
+    const cacheKey = getLyricsTransCacheKey(nextTrackKey, transMeta.targetLang);
+    const cacheRes = await chrome.storage.local.get({ fipLyricsTransCache: {} });
+    const cached = cacheRes.fipLyricsTransCache && cacheRes.fipLyricsTransCache[cacheKey];
+    if (cached && Array.isArray(cached.translations) && cached.translations.length === sourceLines.length) {
+      initialTranslations = cached.translations;
+    }
+  }
+
+  fipLastLyricsRenderData = {
+    track,
+    modeLabel: isSynced ? `${sourceLabel} \u00b7 synced` : `${sourceLabel} \u00b7 full text`,
+    isSynced,
+    lang,
+    canTranslate: transMeta.canTranslate,
+    targetLang: transMeta.targetLang,
+    translateLabel: transMeta.label,
+    isEnglish: lang === "en",
+    syncedLines: isSynced ? parsed : [],
+    plainLines: isSynced ? [] : plainLines,
+    translations: initialTranslations,
+    _translationPromise: null
+  };
+
+  bodyEl.classList.remove("fip-lyrics-compact");
+  if (toolbar) toolbar.classList.remove("d-none");
+  if (altBtn) altBtn.classList.remove("d-none");
+  if (popoutBtn) popoutBtn.classList.remove("d-none");
+  if (pinBtn) pinBtn.classList.remove("d-none");
+  renderInlineLyricsFromState(fipLastLyricsRenderData);
+  saveFipLyricsCacheAndMarkHistory(fipLastLyricsRenderData);
+  if (shouldScroll) {
+    scrollExpandedIntoView(document.getElementById("fip-lyrics-card"));
+  }
+
+  if (dirEnabled && fipLastLyricsRenderData.translations.length === 0) {
+    await applyCurrentLyricsTranslationAndRender();
   }
 }
 
@@ -3384,8 +4055,14 @@ async function openFipLyricsForTrack(track, options = {}) {
   fipLyricsParsedLines = [];
   fipLyricsActiveIndex = -1;
   if (nextTrackKey !== fipLyricsCurrentTrackKey) {
-    setFipLyricsOffset(0);
+    resetFipLyricsTiming();
   }
+  fipLyricsCurrentCandidates = [];
+  fipLyricsSelectedCandidateId = "";
+  const altPanelEl = document.getElementById("fip-lyrics-alt-panel");
+  if (altPanelEl) altPanelEl.classList.add("d-none");
+  const altBtnEl = document.getElementById("fip-lyrics-alt-btn");
+  if (altBtnEl) altBtnEl.classList.add("d-none");
   fipLyricsTrackStartTs = Number(track.start) || 0;
   fipLyricsCurrentTrackKey = nextTrackKey;
 
@@ -3412,8 +4089,9 @@ async function openFipLyricsForTrack(track, options = {}) {
   }
 
   let data = null;
+  const targetDurSec = (Number(track.end) > Number(track.start)) ? Number(track.end) - Number(track.start) : 0;
   try {
-    data = await fetchLyricsFromLrclib(track.artist, track.title);
+    data = await fetchLyricsFromLrclib(track.artist, track.title, targetDurSec);
   } finally {
     if (reqSeq === fipLyricsRequestSeq) {
       fipLyricsLoadingTrackKey = "";
@@ -3439,59 +4117,7 @@ async function openFipLyricsForTrack(track, options = {}) {
     return;
   }
 
-  const parsed = data.syncedLyrics ? parseLrcLyrics(data.syncedLyrics) : [];
-  const sourceLabel = data.source || "LRCLIB";
-  const isSynced = parsed.length > 0 && fipLyricsTrackStartTs > 0;
-  const plainLines = (data.plainLyrics || parsed.map((l) => l.text).join("\n")).split(/\r?\n/);
-  const sampleText = isSynced ? parsed.map((l) => l.text).join(" ") : plainLines.join(" ");
-  const lang = detectLyricsLanguage(sampleText);
-  const transMeta = getLyricsTranslationMeta(lang);
-  const sourceLines = isSynced ? parsed.map((l) => l.text) : plainLines;
-  const dirEnabled = transMeta.canTranslate && (transMeta.targetLang === "en" ? fipLyricsTranslateFrToEn : fipLyricsTranslateEnToFr);
-
-  let initialTranslations = [];
-  if (dirEnabled) {
-    const cacheKey = getLyricsTransCacheKey(nextTrackKey, transMeta.targetLang);
-    const cacheRes = await chrome.storage.local.get({ fipLyricsTransCache: {} });
-    if (reqSeq !== fipLyricsRequestSeq || fipLyricsCurrentTrackKey !== nextTrackKey) {
-      return;
-    }
-    const cached = cacheRes.fipLyricsTransCache && cacheRes.fipLyricsTransCache[cacheKey];
-    if (cached && Array.isArray(cached.translations) && cached.translations.length === sourceLines.length) {
-      initialTranslations = cached.translations;
-    }
-  }
-
-  fipLastLyricsRenderData = {
-    track,
-    modeLabel: isSynced ? `${sourceLabel} \u00b7 synced` : `${sourceLabel} \u00b7 full text`,
-    isSynced,
-    lang,
-    canTranslate: transMeta.canTranslate,
-    targetLang: transMeta.targetLang,
-    translateLabel: transMeta.label,
-    isEnglish: lang === "en",
-    syncedLines: isSynced ? parsed : [],
-    plainLines: isSynced ? [] : plainLines,
-    translations: initialTranslations,
-    _translationPromise: null
-  };
-
-  bodyEl.classList.remove("fip-lyrics-compact");
-  if (toolbar) toolbar.classList.remove("d-none");
-  if (popoutBtn) popoutBtn.classList.remove("d-none");
-  if (pinBtn) {
-    pinBtn.classList.remove("d-none");
-  }
-  renderInlineLyricsFromState(fipLastLyricsRenderData);
-  saveFipLyricsCacheAndMarkHistory(fipLastLyricsRenderData);
-  if (shouldScroll) {
-    scrollExpandedIntoView(document.getElementById("fip-lyrics-card"));
-  }
-
-  if (dirEnabled && fipLastLyricsRenderData.translations.length === 0) {
-    await applyCurrentLyricsTranslationAndRender();
-  }
+  await applyLyricsCandidate(track, data, { scrollIntoView: shouldScroll, resetTiming: false });
 }
 
 async function classifyFipTrackWithGemini(track) {
@@ -3854,10 +4480,10 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     return;
   }
 
-  // Switch automatically across all FIP stations in circular order while playing
+  // Switch automatically across the 5 Strike-monitored core FIP stations
   fipIsSwitching = true;
   try {
-    const startIdx = Math.max(0, FIP_STATION_ORDER.indexOf(stationKey));
+    const startIdx = Math.max(0, FIP_STRIKE_STATIONS.indexOf(stationKey));
     const skippedKeys = [stationKey];
     const skippedEntries = [{ stationName: currentStation.name, trackLabel: currentLabel }];
     const skippedSummaries = [`${currentStation.name} ("${currentLabel}")`];
@@ -3868,8 +4494,8 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     let safeTrack = null;
     let safeVerdict = null;
 
-    for (let step = 1; step < FIP_STATION_ORDER.length; step++) {
-      const candidateKey = FIP_STATION_ORDER[(startIdx + step) % FIP_STATION_ORDER.length];
+    for (let step = 1; step < FIP_STRIKE_STATIONS.length; step++) {
+      const candidateKey = FIP_STRIKE_STATIONS[(startIdx + step) % FIP_STRIKE_STATIONS.length];
       const candidateStation = FIP_STATIONS[candidateKey];
       if (!candidateStation) continue;
 
@@ -3890,20 +4516,23 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
       }
     }
 
+    const totalStations = FIP_STRIKE_STATIONS.length;
+    const tierInfo = getFipStrikeTier(skippedKeys.length, totalStations);
+
     if (!safeKey) {
-      // ALL FIP stations are playing rap at the same time: STRIKE!
-      const totalStations = FIP_STATION_ORDER.length;
+      // ALL 5 core FIP stations are playing rap at the same time: STRIKE!
       clearFipAutoCheckTimer();
       stopFipAudioStream(audioEl);
       setFipPlayButtonState(false);
       setFipStoppedState(true);
       updateFipStationButtonsUI();
       setFipGenreBadge(`STRIKE! ${totalStations}/${totalStations} rap`, "bg-danger text-white");
-      const complaintEmail = buildFipComplaintEmail(skippedEntries, true);
+      const complaintEmail = buildFipComplaintEmail(skippedEntries, true, "", tierInfo);
+      await recordFipStrikeEvent(tierInfo, skippedEntries, "", complaintEmail);
       showFipAntiRapAlert(
         "alert-danger",
         "\ud83c\udfb3\ud83e\udd22",
-        `STRIKE! ALL ${totalStations} FIP stations are playing rap right now! Audio paused. (${skippedSummaries.join(" \u00b7 ")})`,
+        `STRIKE! ALL ${totalStations} core FIP stations are playing rap right now! Audio paused. (${skippedSummaries.join(" \u00b7 ")})`,
         true,
         false,
         skippedKeys,
@@ -3926,12 +4555,15 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
       const isMultiSkip = skippedKeys.length > 1;
       const emoji = isMultiSkip ? "\ud83e\udd22".repeat(Math.min(skippedKeys.length, 3)) : "\ud83e\udd22";
       const alertClass = isMultiSkip ? "alert-danger" : "alert-warning";
-      const msg = isMultiSkip
-        ? `Rap on ${skippedKeys.length} stations (${skippedSummaries.join(" \u00b7 ")}) -> switched to ${safeStation.name}.`
+      const msg = isMultiSkip && tierInfo
+        ? `${tierInfo.label} - rap on ${skippedSummaries.join(" \u00b7 ")} -> switched to ${safeStation.name}.`
         : `Rap detected on ${currentStation.name} ("${currentLabel}") -> switched to ${safeStation.name}.`;
       const complaintEmail = isMultiSkip
-        ? buildFipComplaintEmail(skippedEntries, false, safeStation.name)
+        ? buildFipComplaintEmail(skippedEntries, false, safeStation.name, tierInfo)
         : "";
+      if (isMultiSkip && tierInfo) {
+        await recordFipStrikeEvent(tierInfo, skippedEntries, safeStation.name, complaintEmail);
+      }
 
       showFipAntiRapAlert(alertClass, emoji, msg, true, false, skippedKeys, complaintEmail);
       scheduleNextFipCheck(safeTrack.end);
@@ -4006,7 +4638,7 @@ async function refreshFipLive(isAutoPoll = false) {
   if (track) {
     const newTrackKey = getFipTrackCacheKey(track.artist, track.title);
     if (fipLyricsCurrentTrackKey && newTrackKey !== fipLyricsCurrentTrackKey) {
-      setFipLyricsOffset(0);
+      resetFipLyricsTiming();
       closeFipLyricsCard();
     }
     evaluateAntiRapForTrack(track, stationKey, seq);
