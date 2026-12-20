@@ -3999,7 +3999,39 @@ function normalizeLyricsCandidate(raw, source) {
   };
 }
 
-async function fetchAlternateLyricsCandidates(artist, title, targetDurationSec = 0) {
+function normalizeTitleForMatch(s) {
+  return String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+// Fallback: search by title only (covers, wrong artist credit). Results by another artist are flagged.
+async function fetchTitleOnlyLyricsCandidates(artist, title) {
+  const cleanTitle = cleanTrackPartForLyrics(title) || title;
+  const wanted = normalizeTitleForMatch(cleanTitle);
+  if (!wanted) return [];
+  const q = new URLSearchParams({ track_name: cleanTitle });
+  const res = await fetchJsonWithTimeout(`https://lrclib.net/api/search?${q.toString()}`, 5000);
+  if (!Array.isArray(res)) return [];
+  const wantedArtist = normalizeTitleForMatch(primaryArtistName(artist) || artist);
+  const out = [];
+  res.forEach((r) => {
+    const cand = normalizeLyricsCandidate(r, "LRCLIB");
+    if (!cand) return;
+    if (normalizeTitleForMatch(cand.trackName) !== wanted) return;
+    const candArtist = normalizeTitleForMatch(cand.artistName);
+    const sameArtist = Boolean(wantedArtist) && (candArtist.includes(wantedArtist) || wantedArtist.includes(candArtist));
+    cand.isOtherArtist = !sameArtist;
+    out.push(cand);
+  });
+  return out;
+}
+
+async function fetchAlternateLyricsCandidates(artist, title, targetDurationSec = 0, options = {}) {
+  const includeTitleOnly = Boolean(options && options.includeTitleOnly);
   const cleanArtist = (artist || "").trim();
   const cleanTitle = (title || "").trim();
   if (!cleanArtist && !cleanTitle) return [];
@@ -4039,14 +4071,18 @@ async function fetchAlternateLyricsCandidates(artist, title, targetDurationSec =
   }
 
   const groups = await Promise.all(tasks);
-  const flat = groups.flat();
+  let flat = groups.flat();
+  if (cleanTitle && (includeTitleOnly || flat.length === 0)) {
+    const titleOnly = await fetchTitleOnlyLyricsCandidates(cleanArtist, cleanTitle);
+    flat = flat.concat(titleOnly);
+  }
   const seen = new Set();
   const deduped = [];
   for (const cand of flat) {
     const sig = `${cand.source}|${cand.isSynced ? "s" : "p"}|${Math.round(cand.duration)}|${cand.lineCount}|${(cand.plainLyrics || cand.syncedLyrics).slice(0, 80)}`;
     if (seen.has(sig)) continue;
     seen.add(sig);
-    cand._score = scoreLyricsCandidate(cand, targetDurationSec);
+    cand._score = scoreLyricsCandidate(cand, targetDurationSec) - (cand.isOtherArtist ? 60 : 0);
     deduped.push(cand);
   }
 
@@ -4060,7 +4096,7 @@ async function searchAlternateLyricsForCurrentTrack() {
   const targetDur = (Number(track.end) > Number(track.start))
     ? Number(track.end) - Number(track.start)
     : 0;
-  const candidates = await fetchAlternateLyricsCandidates(track.artist, track.title, targetDur);
+  const candidates = await fetchAlternateLyricsCandidates(track.artist, track.title, targetDur, { includeTitleOnly: true });
   fipLyricsCurrentCandidates = candidates;
   return candidates;
 }
@@ -4069,6 +4105,7 @@ async function searchAlternateLyricsForCurrentTrack() {
 function publishAlternateLyricsToPopout(candidates, track, loading) {
   const items = (candidates || []).map((cand, idx) => {
     const parts = [cand.source];
+    if (cand.isOtherArtist) parts.push("by " + (cand.artistName || "other artist"));
     if (cand.albumName) parts.push(cand.albumName);
     if (cand.duration > 0) parts.push(formatDurationShort(cand.duration));
     parts.push(`${cand.lineCount} lines`);
@@ -4125,6 +4162,7 @@ function renderAlternateLyricsPanel(candidates, track, panelEl) {
     const sub = document.createElement("div");
     sub.className = "fip-lyrics-alt-sub";
     const parts = [cand.source];
+    if (cand.isOtherArtist) parts.push("by " + (cand.artistName || "other artist"));
     if (cand.albumName) parts.push(cand.albumName);
     if (cand.duration > 0) parts.push(formatDurationShort(cand.duration));
     parts.push(`${cand.lineCount} lines`);
@@ -4209,6 +4247,7 @@ async function applyLyricsCandidate(track, data, options = {}) {
   if (!track || !data) return;
   const shouldScroll = Boolean(options && options.scrollIntoView);
   const resetTiming = Boolean(options && options.resetTiming);
+  const autoPick = Boolean(options && options.autoPick);
   const nextTrackKey = getFipTrackCacheKey(track.artist, track.title);
   const bodyEl = document.getElementById("fip-lyrics-body");
   const toolbar = document.getElementById("fip-lyrics-toolbar");
@@ -4224,16 +4263,23 @@ async function applyLyricsCandidate(track, data, options = {}) {
   fipLyricsTrackStartTs = Number(track.start) || 0;
   fipLyricsCurrentTrackKey = nextTrackKey;
 
-  const parsed = data.syncedLyrics ? parseLrcLyrics(data.syncedLyrics) : [];
+  // Lyrics found under another artist (cover): timestamps only trustworthy when durations match.
+  // Auto-picked far-off versions are shown as plain text (no auto-scroll); manual picks stay synced
+  // so Sync / Speed / Tap line can calibrate them.
+  const trackDurSec = (Number(track.end) > Number(track.start)) ? Number(track.end) - Number(track.start) : 0;
+  const durationClose = data.duration > 0 && trackDurSec > 0 && Math.abs(data.duration - trackDurSec) <= 8;
+  const downgradeToText = Boolean(data.isOtherArtist && autoPick && !durationClose);
+  const parsed = (data.syncedLyrics && !downgradeToText) ? parseLrcLyrics(data.syncedLyrics) : [];
   const sourceLabelBase = data.source || "LRCLIB";
   const versionIdx = fipLyricsCurrentCandidates.findIndex((c) => c.id && c.id === data.id);
   const sourceLabel = [
     sourceLabelBase,
+    data.isOtherArtist ? `by ${data.artistName || "other artist"}` : "",
     versionIdx >= 0 ? `#${versionIdx + 1}` : "",
     data.duration > 0 ? formatDurationShort(data.duration) : ""
   ].filter(Boolean).join(" \u00b7 ");
   const isSynced = parsed.length > 0 && fipLyricsTrackStartTs > 0;
-  const plainLines = (data.plainLyrics || parsed.map((l) => l.text).join("\n")).split(/\r?\n/);
+  const plainLines = (data.plainLyrics || parseLrcLyrics(data.syncedLyrics || "").map((l) => l.text).join("\n")).split(/\r?\n/);
   const sampleText = isSynced ? parsed.map((l) => l.text).join(" ") : plainLines.join(" ");
   const lang = detectLyricsLanguage(sampleText);
   const transMeta = getLyricsTranslationMeta(lang);
@@ -4363,14 +4409,14 @@ async function openFipLyricsForTrack(track, options = {}) {
     chrome.storage.local.set({ fipPopoutLyricsState: null });
     const searchQuery = encodeURIComponent(`${track.artist || ""} ${track.title || ""} paroles lyrics`.trim());
     bodyEl.classList.add("fip-lyrics-compact");
-    bodyEl.innerHTML = `<div class="fip-lyrics-empty-row"><span>Not found on LRCLIB or lyrics.ovh.</span><a href="https://www.google.com/search?q=${searchQuery}" target="_blank" class="btn btn-sm fip-btn">Search on Google &#8599;</a></div>`;
+    bodyEl.innerHTML = `<div class="fip-lyrics-empty-row"><span>Not found on LRCLIB or lyrics.ovh (also tried without artist name).</span><a href="https://www.google.com/search?q=${searchQuery}" target="_blank" class="btn btn-sm fip-btn">Search on Google &#8599;</a></div>`;
     if (shouldScroll) {
       scrollExpandedIntoView(document.getElementById("fip-lyrics-card"));
     }
     return;
   }
 
-  await applyLyricsCandidate(track, data, { scrollIntoView: shouldScroll, resetTiming: false });
+  await applyLyricsCandidate(track, data, { scrollIntoView: shouldScroll, resetTiming: false, autoPick: true });
 }
 
 async function classifyFipTrackWithGemini(track) {
