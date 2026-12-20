@@ -219,10 +219,19 @@
             <!-- Tuner Block -->
             <div class="fip-tuner-section pb-3 border-bottom fip-divider">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <div class="d-flex align-items-center gap-2">
-                  <span class="fip-label fip-deck-title">&#128251; FIP Deck</span>
-                  <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website">FIP Web &#8599;</a>
-                  <span class="fip-peek-hint-label">&middot; Hover station to peek</span>
+                <div class="d-flex flex-column align-items-start gap-1">
+                  <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="fip-label fip-deck-title">&#128251; <span id="fip-active-station-name">FIP Direct</span></span>
+                    <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website">FIP Web &#8599;</a>
+                    <button type="button" id="fip-preview-all-btn" class="btn btn-sm fip-btn fip-preview-all-btn py-0 px-2" title="Preview live tracks across all 12 FIP stations">
+                      &#8862; Preview All
+                    </button>
+                    <span class="fip-peek-hint-label">&middot; Hover station to peek</span>
+                  </div>
+                  <div id="fip-genre-row" class="fip-genre-row d-none">
+                    <span id="fip-genre-prefix" class="fip-genre-prefix"></span>
+                    <span id="fip-genre-badge" class="badge fip-genre-pill bg-light text-secondary border fw-normal"></span>
+                  </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
@@ -383,7 +392,6 @@
                 <div class="flex-grow-1 min-w-0">
                   <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
                     <h2 id="fip-title" class="fip-track-title mb-0 text-truncate">Loading track...</h2>
-                    <span id="fip-genre-badge" class="badge fip-genre-pill bg-light text-secondary border fw-normal d-none"></span>
                   </div>
                   <div id="fip-artist" class="fip-track-artist text-truncate mb-1">Artist Name</div>
                   <div id="fip-album" class="fip-track-album text-truncate">Album / Year</div>
@@ -410,7 +418,15 @@
               <h3 class="fip-section-title mb-0">&#9835; Lyrics</h3>
               <span id="fip-lyrics-mode-badge" class="badge fip-status-badge d-none"></span>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <div class="dropdown d-inline-block" id="fip-lyrics-history-wrap">
+                <button type="button" id="fip-lyrics-history-btn" class="btn btn-sm fip-btn dropdown-toggle py-0 px-2" data-bs-toggle="dropdown" aria-expanded="false" title="Pin Copy lyrics from the last 5 songs that had lyrics" style="font-size: 0.71rem;" disabled>
+                  &#128204; Recent (0)
+                </button>
+                <ul id="fip-lyrics-history-menu" class="dropdown-menu dropdown-menu-end fip-lyrics-history-menu shadow-sm">
+                  <li><span class="dropdown-item-text small text-muted">No recent lyrics yet</span></li>
+                </ul>
+              </div>
               <div class="d-inline-flex align-items-center gap-1" title="When to automatically search lyrics (0 tokens)">
                 <label class="fip-inline-label mb-0" for="fip-lyrics-mode-select">Auto:</label>
                 <select id="fip-lyrics-mode-select" class="form-select form-select-sm fip-compact-select">
@@ -685,6 +701,22 @@
               Radio streaming (12 FIP stations, HLS Hi-Fi), Hover Peek, synced lyrics, GUI Style Synth, and your local Library work with <strong>no key or proxy</strong>.
               If a personal Gemini key is set, it is used directly from your browser; otherwise the shared Cloudflare Worker proxy is used when configured.
             </div>
+            <div class="border-top pt-3 mt-3">
+              <div class="row g-2 align-items-center">
+                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="startup-mode-select">On Startup</label>
+                <div class="col-sm-8">
+                  <select id="startup-mode-select" class="form-select form-select-sm">
+                    <option value="prompt_last">Prompt last station (Listen or Preview All)</option>
+                    <option value="preview_all">Open Preview All (all 12 stations)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row g-2 mt-1">
+                <div class="col-sm-8 offset-sm-4">
+                  <span id="startup-mode-saved-msg" class="small text-success d-none">Saved!</span>
+                </div>
+              </div>
+            </div>
             <div class="border-top pt-3 mt-3 d-flex justify-content-between align-items-center gap-2">
               <div>
                 <div class="small fw-semibold text-dark">FIP Live GUI Style</div>
@@ -695,6 +727,72 @@
           </div>
           <div class="modal-footer py-2">
             <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Preview All 12 FIP Stations -->
+    <div class="modal fade" id="previewAllModal" tabindex="-1" aria-labelledby="previewAllModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content superfip-overlay-modal">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-bold mb-0" id="previewAllModalTitle">&#128251; Preview All &mdash; 12 FIP Stations</h5>
+            <div class="d-flex align-items-center gap-2 ms-auto me-2">
+              <button type="button" id="preview-all-refresh-btn" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Refresh all 12 stations">
+                &#8635; Refresh
+              </button>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-3">
+            <div id="preview-all-status" class="small text-muted mb-2">Click any station to switch and start listening.</div>
+            <div id="preview-all-grid" class="preview-all-grid"></div>
+          </div>
+          <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+              <input class="form-check-input mt-0" type="checkbox" role="switch" id="preview-all-startup-toggle" style="cursor: pointer;">
+              <label class="form-check-label small text-muted" for="preview-all-startup-toggle" style="cursor: pointer;">Open Preview All on startup</label>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Startup Prompt (Last Station or Preview All) -->
+    <div class="modal fade" id="startupModal" tabindex="-1" aria-labelledby="startupModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content superfip-overlay-modal">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-bold mb-0" id="startupModalTitle">&#128251; Welcome back to SuperFIP</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-3">
+            <p class="small text-muted mb-2">Pick up where you left off or scan what is playing across all 12 stations:</p>
+            <div class="startup-station-card mb-3">
+              <img id="startup-cover" class="startup-cover" src="./icons/icon48.png" alt="Station cover" width="64" height="64">
+              <div class="min-w-0 flex-grow-1">
+                <div class="startup-station-badge" id="startup-station-name">FIP Direct</div>
+                <div class="startup-track-title" id="startup-track-title">Checking what is playing...</div>
+                <div class="startup-track-artist" id="startup-track-artist"></div>
+              </div>
+            </div>
+            <div class="d-grid gap-2">
+              <button type="button" id="startup-play-btn" class="btn btn-primary fw-semibold">
+                &#9654; Start Listening
+              </button>
+              <button type="button" id="startup-preview-all-btn" class="btn btn-outline-secondary">
+                &#8862; Preview All 12 Stations
+              </button>
+            </div>
+          </div>
+          <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+              <input class="form-check-input mt-0" type="checkbox" role="switch" id="startup-prefer-preview-toggle" style="cursor: pointer;">
+              <label class="form-check-label small text-muted" for="startup-prefer-preview-toggle" style="cursor: pointer;">Always open in Preview All next time</label>
+            </div>
+            <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none" data-bs-dismiss="modal">Dismiss</button>
           </div>
         </div>
       </div>
