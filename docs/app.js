@@ -378,7 +378,7 @@ let fipLyricsParsedLines = [];
 let fipLyricsTrackStartTs = 0;
 let fipLyricsOffsetSec = 0;
 let fipLyricsSpeedRate = 1.0;
-let fipLyricsTapMode = false;
+let fipLyricsTapMode = true;
 let fipLyricsTapPoints = [];
 let fipLyricsCurrentCandidates = [];
 let fipLyricsSelectedCandidateId = "";
@@ -1171,7 +1171,7 @@ async function setupFipModule() {
   setupFipAudioLifecycleListeners(audioEl);
   fipLyricsOffsetSec = 0;
   fipLyricsSpeedRate = 1.0;
-  fipLyricsTapMode = false;
+  fipLyricsTapMode = true;
   fipLyricsTapPoints = [];
   chrome.storage.local.set({ fipLyricsOffsetSec: 0, fipLyricsSpeedRate: 1.0 });
   fipLyricsAutoScroll = savedFipRes.fipLyricsAutoScroll !== false;
@@ -2652,7 +2652,7 @@ function setFipLyricsSpeedRate(nextRate, clearPoints = true) {
 function resetFipLyricsTiming() {
   fipLyricsOffsetSec = 0;
   fipLyricsSpeedRate = 1.0;
-  fipLyricsTapMode = false;
+  fipLyricsTapMode = true;
   fipLyricsTapPoints = [];
   updateFipLyricsOffsetLabel();
   updateFipLyricsSpeedLabel();
