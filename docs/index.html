@@ -3,20 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SuperFIP</title>
-  <link rel="icon" type="image/png" href="./icons/icon32.png">
+  <title>Super FIP</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
   <link rel="stylesheet" href="./app.css">
 </head>
 <body class="bg-light">
   <div class="app-container">
-    <!-- Header -->
-    <header class="app-header d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-white shadow-sm">
-      <div class="d-flex align-items-center gap-2">
-        <img src="./icons/icon32.png" alt="Logo" width="22" height="22">
-        <h1 class="h6 mb-0 fw-bold text-primary">SuperFIP</h1>
-        <span class="header-brand-divider" id="header-gui-style-divider" aria-hidden="true"></span>
-        <button id="btn-toggle-gui-tuner" type="button" class="gui-style-trigger-btn" title="Customize FIP Live graphic appearance: colors, themes, borders, fonts and synth FX" aria-expanded="false" aria-controls="gui-tuner-panel">
+    <!-- Compact Single-Bar Header -->
+    <header class="app-header superfip-header border-bottom">
+      <div class="superfip-header-left">
+        <div class="superfip-brand">
+          <img src="./icons/superfip-logo.svg" alt="FIP logo" width="30" height="30" class="superfip-logo-img">
+          <h1 class="superfip-wordmark mb-0">Super <span class="superfip-wordmark-accent">FIP</span></h1>
+        </div>
+        <nav class="nav nav-pills superfip-inline-nav" id="nav-tabs" role="tablist" aria-label="Main navigation">
+          <button class="nav-link active" id="tab-fip-btn" data-bs-toggle="pill" data-bs-target="#tab-fip" type="button" role="tab">
+            Live
+          </button>
+          <button class="nav-link" id="tab-library-btn" data-bs-toggle="pill" data-bs-target="#tab-library" type="button" role="tab">
+            Library <span id="library-count-badge" class="badge ms-1">0</span>
+          </button>
+        </nav>
+      </div>
+      <div class="superfip-header-right">
+        <span class="header-brand-divider d-none d-sm-inline-block" id="header-gui-style-divider" aria-hidden="true"></span>
+        <button id="btn-toggle-gui-tuner" type="button" class="gui-style-trigger-btn" title="Customize graphic appearance: colors, themes, borders, fonts and synth FX" aria-expanded="false" aria-controls="gui-tuner-panel">
           <span class="gui-style-dots" aria-hidden="true">
             <span class="gui-style-dot dot-a"></span>
             <span class="gui-style-dot dot-b"></span>
@@ -25,24 +37,12 @@
           <span>GUI Style</span>
           <span class="gui-style-caret" aria-hidden="true">&#9662;</span>
         </button>
-      </div>
-      <div class="d-flex align-items-center gap-2">
-        <button id="btn-open-parameters" class="btn btn-sm btn-outline-secondary py-0 px-2 d-flex align-items-center gap-1" title="AI &amp; App Settings" aria-label="Settings">
-          <span style="font-size: 1rem; line-height: 1;">&#9881;</span>
+        <button id="btn-open-parameters" class="btn btn-sm btn-outline-secondary py-0 px-2 d-flex align-items-center gap-1 superfip-settings-btn" title="AI &amp; App Settings" aria-label="Settings">
+          <span style="font-size: 0.95rem; line-height: 1;">&#9881;</span>
           <span class="small d-none d-sm-inline">Settings</span>
         </button>
       </div>
     </header>
-
-    <!-- Main Navigation Tabs -->
-    <nav class="nav nav-pills nav-fill px-2 py-2 bg-white border-bottom small" id="nav-tabs" role="tablist">
-      <button class="nav-link active py-1" id="tab-fip-btn" data-bs-toggle="pill" data-bs-target="#tab-fip" type="button" role="tab">
-        FIP Live
-      </button>
-      <button class="nav-link py-1" id="tab-library-btn" data-bs-toggle="pill" data-bs-target="#tab-library" type="button" role="tab">
-        Library <span id="library-count-badge" class="badge bg-secondary ms-1">0</span>
-      </button>
-    </nav>
 
     <!-- Live GUI Synth Tuner Rack (collapsible, non-blocking) -->
     <section id="gui-tuner-panel" class="gui-tuner-rack d-none" aria-label="GUI Synth Tuner">
@@ -335,7 +335,7 @@
                   </div>
                 </div>
                 <div id="fip-station-peek" class="fip-station-peek d-none" role="status" aria-live="polite" aria-hidden="true">
-                  <img id="fip-peek-cover" class="fip-peek-cover" src="./icons/icon48.png" alt="Station cover" width="52" height="52">
+                  <img id="fip-peek-cover" class="fip-peek-cover" src="./icons/superfip-logo.svg" alt="Station cover" width="52" height="52">
                   <div class="fip-peek-body min-w-0">
                     <div class="fip-peek-top">
                       <span class="fip-peek-station-badge">
@@ -388,7 +388,7 @@
               </div>
 
               <div id="fip-content" class="d-flex gap-3 align-items-start">
-                <img id="fip-cover" src="./icons/icon48.png" alt="Cover" class="fip-cover-img flex-shrink-0" width="76" height="76" style="object-fit: cover;">
+                <img id="fip-cover" src="./icons/superfip-logo.svg" alt="Cover" class="fip-cover-img flex-shrink-0" width="76" height="76" style="object-fit: cover;">
                 <div class="flex-grow-1 min-w-0">
                   <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
                     <h2 id="fip-title" class="fip-track-title mb-0 text-truncate">Loading track...</h2>
@@ -765,13 +765,13 @@
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content superfip-overlay-modal">
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold mb-0" id="startupModalTitle">&#128251; Welcome back to SuperFIP</h5>
+            <h5 class="modal-title h6 fw-bold mb-0" id="startupModalTitle">&#128251; Welcome back to Super FIP</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body p-3">
             <p class="small text-muted mb-2">Pick up where you left off or scan what is playing across all 12 stations:</p>
             <div class="startup-station-card mb-3">
-              <img id="startup-cover" class="startup-cover" src="./icons/icon48.png" alt="Station cover" width="64" height="64">
+              <img id="startup-cover" class="startup-cover" src="./icons/superfip-logo.svg" alt="Station cover" width="64" height="64">
               <div class="min-w-0 flex-grow-1">
                 <div class="startup-station-badge" id="startup-station-name">FIP Direct</div>
                 <div class="startup-track-title" id="startup-track-title">Checking what is playing...</div>

@@ -624,7 +624,7 @@ function parseFipTransistorPeekItem(item, station) {
   const coverUuid = (item.cover || "").trim();
   const coverUrl = coverUuid
     ? "https://www.radiofrance.fr/pikapi/images/" + coverUuid + "/120x120"
-    : "./icons/icon48.png";
+    : "./icons/superfip-logo.svg";
 
   const start = Number(item.startTime) || 0;
   const end = Number(item.endTime) || 0;
@@ -685,7 +685,7 @@ function seedFipPeekCacheFromTrack(stationKey, track) {
       stationName: station.name,
       title: track.title,
       artist: track.artist || station.name,
-      coverUrl: track.coverUrl || "./icons/icon48.png",
+      coverUrl: track.coverUrl || "./icons/superfip-logo.svg",
       start,
       end,
       hasTiming
@@ -757,7 +757,7 @@ function renderFipStationPeek(track, station, isLoading, isError) {
     if (coverEl) {
       coverEl.onerror = null;
       coverEl.classList.add("is-loading");
-      coverEl.src = "./icons/icon48.png";
+      coverEl.src = "./icons/superfip-logo.svg";
     }
   } else if (isError || !track) {
     if (titleEl) titleEl.textContent = "Unavailable right now";
@@ -765,17 +765,17 @@ function renderFipStationPeek(track, station, isLoading, isError) {
     if (coverEl) {
       coverEl.onerror = null;
       coverEl.classList.remove("is-loading");
-      coverEl.src = "./icons/icon48.png";
+      coverEl.src = "./icons/superfip-logo.svg";
     }
   } else {
     if (titleEl) titleEl.textContent = track.title || station.name;
     if (artistEl) artistEl.textContent = track.artist || "";
     if (coverEl) {
       coverEl.classList.remove("is-loading");
-      const nextSrc = track.coverUrl || "./icons/icon48.png";
+      const nextSrc = track.coverUrl || "./icons/superfip-logo.svg";
       coverEl.onerror = () => {
         coverEl.onerror = null;
-        coverEl.src = "./icons/icon48.png";
+        coverEl.src = "./icons/superfip-logo.svg";
       };
       if (coverEl.getAttribute("src") !== nextSrc) {
         coverEl.src = nextSrc;
@@ -1526,7 +1526,7 @@ function buildPreviewAllCardHtml(station, track, isLoading, isError) {
   const isPlayingCurrent = isCurrent && isFipAudioPlaying(audioEl);
   const coverUrl = (!isLoading && !isError && track && track.coverUrl)
     ? track.coverUrl
-    : "./icons/icon48.png";
+    : "./icons/superfip-logo.svg";
   const titleText = isLoading
     ? "Loading live track..."
     : (isError || !track ? "Unavailable right now" : (track.title || station.name));
@@ -1563,7 +1563,7 @@ function updatePreviewAllCard(stationKey, track, isLoading, isError) {
   if (img) {
     img.onerror = () => {
       img.onerror = null;
-      img.src = "./icons/icon48.png";
+      img.src = "./icons/superfip-logo.svg";
     };
   }
   if (existing && existing.parentNode) {
@@ -1657,7 +1657,7 @@ async function openStartupPromptModal() {
   if (playBtn) playBtn.innerHTML = `&#9654; Start Listening (${escapeHtml(station.name)})`;
   if (coverEl) {
     coverEl.onerror = null;
-    coverEl.src = "./icons/icon48.png";
+    coverEl.src = "./icons/superfip-logo.svg";
   }
 
   const cached = getCachedFipPeekTrack(station.id);
@@ -1667,7 +1667,7 @@ async function openStartupPromptModal() {
     if (coverEl && cached.coverUrl) {
       coverEl.onerror = () => {
         coverEl.onerror = null;
-        coverEl.src = "./icons/icon48.png";
+        coverEl.src = "./icons/superfip-logo.svg";
       };
       coverEl.src = cached.coverUrl;
     }
@@ -1698,7 +1698,7 @@ async function openStartupPromptModal() {
       if (coverEl && liveTrack && liveTrack.coverUrl) {
         coverEl.onerror = () => {
           coverEl.onerror = null;
-          coverEl.src = "./icons/icon48.png";
+          coverEl.src = "./icons/superfip-logo.svg";
         };
         coverEl.src = liveTrack.coverUrl;
       }
@@ -3262,7 +3262,7 @@ async function fetchStationLiveTrack(station) {
 
   title = title || "Unknown Track";
   artist = artist || "Unknown Artist";
-  cover = cover || "./icons/icon48.png";
+  cover = cover || "./icons/superfip-logo.svg";
 
   const resultTrack = {
     title,
@@ -3548,7 +3548,7 @@ async function refreshFipLive(isAutoPoll = false) {
       titleEl.textContent = station.name + " Live";
       artistEl.textContent = "Radio France";
       albumEl.textContent = "Click refresh or open FIP website";
-      coverEl.src = "./icons/icon48.png";
+      coverEl.src = "./icons/superfip-logo.svg";
     } else {
       scheduleNextFipCheck(0);
       return;

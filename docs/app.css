@@ -2543,3 +2543,138 @@ html[data-ui-customized="true"] #tab-fip .fip-genre-prefix {
   text-overflow: ellipsis;
 }
 
+/* ============================================================
+   Compact Single-Bar Header & Custom FIP Branding
+   ============================================================ */
+body:not(.lyrics-popout-body) .app-header.superfip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
+  height: auto;
+  min-height: 46px;
+  background-color: #fffdf9;
+  border-bottom: 1px solid #e2d9cb;
+  box-shadow: 0 1px 4px rgba(45, 40, 36, 0.05);
+}
+
+.superfip-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.superfip-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.superfip-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.superfip-logo-img {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(214, 26, 108, 0.28);
+  flex-shrink: 0;
+}
+
+.superfip-wordmark {
+  font-size: 1.04rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: #231d19;
+  white-space: nowrap;
+}
+
+.superfip-wordmark-accent {
+  color: #d61a6c;
+}
+
+#nav-tabs.superfip-inline-nav {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  margin: 0;
+  background-color: #f1ebe1;
+  border: 1px solid #dfd5c5;
+  border-radius: 999px;
+}
+
+#nav-tabs.superfip-inline-nav .nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #5b4f44;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+#nav-tabs.superfip-inline-nav .nav-link:hover {
+  color: #231d19;
+  background-color: rgba(255, 255, 255, 0.65);
+}
+
+#nav-tabs.superfip-inline-nav .nav-link.active {
+  background-color: #d61a6c;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(214, 26, 108, 0.35);
+}
+
+#nav-tabs.superfip-inline-nav #library-count-badge {
+  font-size: 0.66rem;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background-color: rgba(35, 29, 25, 0.14);
+  color: #3f362f;
+}
+
+#nav-tabs.superfip-inline-nav .nav-link.active #library-count-badge {
+  background-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.superfip-settings-btn {
+  height: 28px;
+}
+
+@media (max-width: 600px) {
+  body:not(.lyrics-popout-body) .app-header.superfip-header {
+    padding: 7px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .superfip-header-left {
+    gap: 8px;
+  }
+
+  .superfip-wordmark {
+    font-size: 0.96rem;
+  }
+
+  #nav-tabs.superfip-inline-nav .nav-link {
+    padding: 3px 10px;
+    font-size: 0.74rem;
+  }
+}
+
+
