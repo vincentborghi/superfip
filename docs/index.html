@@ -418,14 +418,6 @@
               <span id="fip-lyrics-mode-badge" class="badge fip-status-badge d-none"></span>
             </div>
             <div class="d-flex align-items-center flex-wrap gap-2">
-              <div class="dropdown d-inline-block" id="fip-lyrics-history-wrap">
-                <button type="button" id="fip-lyrics-history-btn" class="btn btn-sm fip-btn dropdown-toggle py-0 px-2" data-bs-toggle="dropdown" aria-expanded="false" title="Pin Copy lyrics from the last 5 songs that had lyrics" style="font-size: 0.71rem;" disabled>
-                  &#128204; Recent (0)
-                </button>
-                <ul id="fip-lyrics-history-menu" class="dropdown-menu dropdown-menu-end fip-lyrics-history-menu shadow-sm">
-                  <li><span class="dropdown-item-text small text-muted">No recent lyrics yet</span></li>
-                </ul>
-              </div>
               <div class="d-inline-flex align-items-center gap-1" title="When to automatically search lyrics (0 tokens)">
                 <label class="fip-inline-label mb-0" for="fip-lyrics-mode-select">Auto:</label>
                 <select id="fip-lyrics-mode-select" class="form-select form-select-sm fip-compact-select">
@@ -510,6 +502,31 @@
                 &#43; Add to Library
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Play History (last 50 played tracks, collapsible) -->
+        <div class="card fip-card mt-3" id="fip-history-card">
+          <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex justify-content-between align-items-center gap-2" id="fip-history-header">
+            <div class="d-flex align-items-center gap-2">
+              <h3 class="fip-section-title mb-0">&#128337; History</h3>
+              <span id="fip-history-count-badge" class="badge fip-status-badge">0</span>
+            </div>
+            <button type="button" id="fip-history-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-history-card-body" title="Show or hide play history">&#9662;</button>
+          </div>
+          <div id="fip-history-card-body" class="card-body p-2 px-3 d-none">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+              <input type="search" id="fip-history-filter-input" class="form-control form-control-sm fip-history-search" placeholder="Filter title, artist, genre, station...">
+              <div class="d-inline-flex align-items-center gap-2">
+                <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
+                  <input class="form-check-input mt-0" type="checkbox" role="switch" id="fip-history-lyrics-only" style="cursor: pointer;">
+                  <label class="form-check-label small text-muted" for="fip-history-lyrics-only" style="cursor: pointer; font-size: 0.72rem;">With lyrics</label>
+                </div>
+                <button type="button" id="fip-history-clear-btn" class="btn btn-sm fip-btn py-0 px-2" title="Clear play history" style="font-size: 0.7rem;">Clear</button>
+              </div>
+            </div>
+            <div id="fip-history-list" class="fip-history-list"></div>
+            <div id="fip-history-empty" class="text-center text-muted small py-3">No tracks played yet.</div>
           </div>
         </div>
       </section>
