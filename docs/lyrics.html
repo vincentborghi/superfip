@@ -48,6 +48,7 @@
           <div class="min-w-0">
             <h1 id="pop-lyrics-title" class="h6 mb-0 fw-bold text-truncate">Lyrics</h1>
             <div id="pop-lyrics-artist" class="small text-muted text-truncate">Waiting for track...</div>
+            <div id="pop-lyrics-meta" class="small text-muted text-truncate d-none" style="font-size: 0.7rem;"></div>
           </div>
           <div class="d-inline-flex align-items-center gap-1 flex-shrink-0">
             <button type="button" id="pop-lyrics-pin-btn" class="btn btn-sm fip-btn py-0 px-2" title="Duplicate these lyrics into a separate pinned window (this window stays synced)" style="font-size: 0.7rem;">
@@ -57,22 +58,32 @@
             <span id="pop-lyrics-badge" class="badge bg-white text-secondary border fw-normal flex-shrink-0" style="font-size: 0.68rem;"></span>
           </div>
         </div>
-        <div class="fip-lyrics-controls-left mt-2">
-          <div class="d-inline-flex align-items-center gap-1 d-none" id="pop-lyrics-sync-controls" title="Adjust lyrics timing relative to radio stream">
-            <span class="fip-inline-label me-1">Sync:</span>
-            <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-minus3" title="Delay lyrics by 3 seconds" style="font-size: 0.69rem;">-3s</button>
-            <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-minus" title="Delay lyrics by 1 second" style="font-size: 0.69rem;">-1s</button>
-            <button type="button" class="fip-sync-reset-btn" id="pop-lyrics-offset-label" title="Click to reset sync offset to 0s">0s</button>
-            <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-plus" title="Advance lyrics by 1 second" style="font-size: 0.69rem;">+1s</button>
-            <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" style="font-size: 0.69rem;">+3s</button>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+          <div class="fip-lyrics-controls-left">
+            <div class="d-inline-flex align-items-center gap-1 d-none" id="pop-lyrics-sync-controls" title="Adjust lyrics timing relative to radio stream">
+              <span class="fip-inline-label me-1">Sync:</span>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-minus3" title="Delay lyrics by 3 seconds" style="font-size: 0.69rem;">-3s</button>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-minus" title="Delay lyrics by 1 second" style="font-size: 0.69rem;">-1s</button>
+              <button type="button" class="fip-sync-reset-btn" id="pop-lyrics-offset-label" title="Click to reset sync offset to 0s">0s</button>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-plus" title="Advance lyrics by 1 second" style="font-size: 0.69rem;">+1s</button>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" style="font-size: 0.69rem;">+3s</button>
+            </div>
+            <div class="form-check form-switch fip-switch-item d-none" id="pop-lyrics-autoscroll-wrap">
+              <label class="form-check-label small text-secondary" for="pop-lyrics-autoscroll-toggle" style="font-size: 0.74rem;">Auto-scroll</label>
+              <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-autoscroll-toggle" checked>
+            </div>
+            <div class="form-check form-switch fip-switch-item d-none" id="pop-lyrics-translate-wrap" title="Translate lyrics side-by-side">
+              <label class="form-check-label small text-secondary" id="pop-lyrics-translate-label" for="pop-lyrics-translate-toggle" style="font-size: 0.74rem;">EN&rarr;FR</label>
+              <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-translate-toggle">
+            </div>
           </div>
-          <div class="form-check form-switch fip-switch-item d-none" id="pop-lyrics-autoscroll-wrap">
-            <label class="form-check-label small text-secondary" for="pop-lyrics-autoscroll-toggle" style="font-size: 0.74rem;">Auto-scroll</label>
-            <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-autoscroll-toggle" checked>
-          </div>
-          <div class="form-check form-switch fip-switch-item d-none" id="pop-lyrics-translate-wrap" title="Translate lyrics side-by-side">
-            <label class="form-check-label small text-secondary" id="pop-lyrics-translate-label" for="pop-lyrics-translate-toggle" style="font-size: 0.74rem;">EN&rarr;FR</label>
-            <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-translate-toggle">
+          <div id="pop-lyrics-pinned-actions" class="d-inline-flex align-items-center gap-1 d-none">
+            <button type="button" id="pop-lyrics-copy-btn" class="btn btn-sm fip-btn py-0 px-2" title="Copy lyrics to clipboard" style="font-size: 0.71rem;">
+              &#128203; Copy
+            </button>
+            <button type="button" id="pop-lyrics-email-btn" class="btn btn-sm fip-btn py-0 px-2" title="Open your email app with track info and lyrics (original and translated if available)" style="font-size: 0.71rem;">
+              &#9993; Email lyrics
+            </button>
           </div>
         </div>
       </div>

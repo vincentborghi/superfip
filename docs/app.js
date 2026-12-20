@@ -2180,11 +2180,23 @@ function buildLyricsSnapshotFromRenderData(state) {
 
   const title = (state.track && state.track.title) || state.title || "Lyrics";
   const artist = (state.track && state.track.artist) || state.artist || "";
+  const album = (state.track && state.track.album) || state.album || "";
+  const year = (state.track && state.track.year) || state.year || "";
+  const genre = (state.track && state.track.genre) || state.genre || "";
+  const activeSt = (typeof getActiveStation === "function") ? getActiveStation() : null;
+  const stationName = (state.track && state.track.origin) || state.stationName || (activeSt && activeSt.name) || "FIP";
+  const trackStartSec = state.track && Number(state.track.start) > 0 ? Number(state.track.start) : 0;
+  const broadcastAt = trackStartSec > 0 ? trackStartSec * 1000 : (Number(state.broadcastAt) || Number(state.playedAt) || Date.now());
   const trackKey = state.trackKey || getFipTrackCacheKey(artist, title);
 
   return {
     trackKey,
     playedAt: Number(state.playedAt) || Date.now(),
+    broadcastAt,
+    stationName,
+    album,
+    year,
+    genre,
     title,
     artist,
     modeLabel: state.modeLabel || "",
@@ -2300,6 +2312,11 @@ async function openPinnedLyricsCopyFromData(sourceData, feedbackBtnEl) {
   const snapshot = {
     id: snapId,
     pinnedAt: Date.now(),
+    broadcastAt: Number(base.broadcastAt) || Number(base.playedAt) || Date.now(),
+    stationName: base.stationName || "FIP",
+    album: base.album || "",
+    year: base.year || "",
+    genre: base.genre || "",
     title: base.title || "Lyrics",
     artist: base.artist || "",
     modeLabel: base.modeLabel || "",
@@ -2789,6 +2806,11 @@ function renderInlineLyricsFromState(state) {
     fipPopoutLyricsState: {
       title: state.track.title || "Lyrics",
       artist: state.track.artist || "",
+      album: state.track.album || "",
+      year: state.track.year || "",
+      genre: state.track.genre || "",
+      stationName: state.track.origin || (getActiveStation() && getActiveStation().name) || "FIP",
+      broadcastAt: Number(state.track.start) > 0 ? Number(state.track.start) * 1000 : Date.now(),
       modeLabel: `${state.modeLabel}${suffix}`,
       trackStartTs: state.isSynced ? fipLyricsTrackStartTs : 0,
       syncedLines: state.isSynced ? state.syncedLines : [],

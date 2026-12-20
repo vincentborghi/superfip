@@ -91,6 +91,154 @@ function buildLyricLineEl(origText, frText, showBilingual) {
   return div;
 }
 
+function hasNonEmptyTranslations(snap) {
+  return Boolean(
+    snap &&
+    Array.isArray(snap.translations) &&
+    snap.translations.some((t) => String(t || "").trim().length > 0)
+  );
+}
+
+function formatBroadcastDateTime(tsMs) {
+  const numeric = Number(tsMs);
+  if (!Number.isFinite(numeric) || numeric <= 0) return "";
+  const d = new Date(numeric);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function buildLyricsMetaLine(snap) {
+  if (!snap) return "";
+  const parts = [];
+  if (snap.stationName) parts.push(snap.stationName);
+  const dt = formatBroadcastDateTime(snap.broadcastAt || snap.pinnedAt);
+  if (dt) parts.push(dt);
+  return parts.join(" \u00b7 ");
+}
+
+function buildLyricsCopyText(snap, includeTranslation) {
+  if (!snap || typeof snap.plainText !== "string") return "";
+  const headerLines = [];
+  const headline = [snap.title || "Lyrics", snap.artist || ""].filter(Boolean).join(" - ");
+  if (headline) headerLines.push(headline);
+  const albumParts = [snap.album || "", snap.year || ""].filter(Boolean).join(" ");
+  if (albumParts) headerLines.push("Album: " + albumParts);
+  const metaLine = buildLyricsMetaLine(snap);
+  if (metaLine) headerLines.push("Broadcast: " + metaLine);
+
+  const sections = [headerLines.join("\n")];
+  const canIncludeTrans = Boolean(includeTranslation && hasNonEmptyTranslations(snap));
+  if (canIncludeTrans) {
+    sections.push("--- Original Lyrics ---\n" + snap.plainText);
+    const transHeading = snap.translateLabel ? `Translation (${snap.translateLabel})` : "Translation";
+    sections.push(`--- ${transHeading} ---\n` + snap.translations.join("\n"));
+  } else {
+    sections.push(snap.plainText);
+  }
+  return sections.filter(Boolean).join("\n\n");
+}
+
+function buildLyricsEmailPayload(snap) {
+  const title = (snap && snap.title) || "Lyrics";
+  const artist = (snap && snap.artist) || "";
+  const subject = `[Super FIP] ${title}${artist ? " - " + artist : ""}`;
+
+  const infoLines = [];
+  infoLines.push("Title: " + title);
+  if (artist) infoLines.push("Artist: " + artist);
+  if (snap && snap.album) infoLines.push("Album: " + snap.album);
+  if (snap && snap.year) infoLines.push("Year: " + snap.year);
+  if (snap && snap.genre) infoLines.push("Genre: " + snap.genre);
+  if (snap && snap.stationName) infoLines.push("Station: " + snap.stationName);
+  const dt = snap ? formatBroadcastDateTime(snap.broadcastAt || snap.pinnedAt) : "";
+  if (dt) infoLines.push("Broadcast: " + dt);
+
+  const sections = [infoLines.join("\n")];
+  if (snap && typeof snap.plainText === "string" && snap.plainText.trim()) {
+    sections.push("--- Original Lyrics ---\n" + snap.plainText);
+  }
+  if (hasNonEmptyTranslations(snap)) {
+    const transLabel = snap.translateLabel ? `Translated Lyrics (${snap.translateLabel})` : "Translated Lyrics";
+    sections.push(`--- ${transLabel} ---\n` + snap.translations.join("\n"));
+  }
+
+  return {
+    subject,
+    body: sections.join("\n\n")
+  };
+}
+
+function buildSafeMailtoHref(subject, fullBody, maxUriLen = 1900) {
+  const prefix = "mailto:?subject=" + encodeURIComponent(String(subject || "")) + "&body=";
+  const fullHref = prefix + encodeURIComponent(String(fullBody || ""));
+  if (fullHref.length <= maxUriLen) {
+    return { href: fullHref, truncated: false };
+  }
+
+  const notice = "\n\n[Truncated for email link limit - full lyrics copied to clipboard, press Ctrl+V]";
+  const budget = Math.max(0, maxUriLen - prefix.length);
+  const bodyStr = String(fullBody || "");
+  let low = 0;
+  let high = bodyStr.length;
+  let best = "";
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const candidate = bodyStr.slice(0, mid).trimEnd() + notice;
+    if (encodeURIComponent(candidate).length <= budget) {
+      best = candidate;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  const finalBody = best || notice.trim();
+  return {
+    href: prefix + encodeURIComponent(finalBody),
+    truncated: true
+  };
+}
+
+async function copyTextToClipboard(text) {
+  if (!text) return false;
+  try {
+    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_err) {
+    // Fallback below
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return Boolean(ok);
+  } catch (_err) {
+    return false;
+  }
+}
+
+function flashActionBtn(btnEl, tempText, origText, durationMs = 1500) {
+  if (!btnEl) return;
+  btnEl.textContent = tempText;
+  btnEl.classList.add("fip-btn-primary");
+  clearTimeout(btnEl._actionFlashTimer);
+  btnEl._actionFlashTimer = setTimeout(() => {
+    btnEl.textContent = origText;
+    btnEl.classList.remove("fip-btn-primary");
+  }, durationMs);
+}
+
 function renderFrozenPinnedState(snap) {
   stopPopSync();
   popLines = [];
@@ -98,10 +246,12 @@ function renderFrozenPinnedState(snap) {
 
   const titleEl = document.getElementById("pop-lyrics-title");
   const artistEl = document.getElementById("pop-lyrics-artist");
+  const metaEl = document.getElementById("pop-lyrics-meta");
   const badgeEl = document.getElementById("pop-lyrics-badge");
   const syncControls = document.getElementById("pop-lyrics-sync-controls");
   const autoScrollWrap = document.getElementById("pop-lyrics-autoscroll-wrap");
   const translateWrap = document.getElementById("pop-lyrics-translate-wrap");
+  const pinnedActions = document.getElementById("pop-lyrics-pinned-actions");
   const bodyEl = document.getElementById("pop-lyrics-body");
   if (!bodyEl) return;
 
@@ -112,8 +262,13 @@ function renderFrozenPinnedState(snap) {
     document.title = "\ud83d\udccc Pinned Lyrics";
     if (titleEl) titleEl.textContent = "Pinned Lyrics";
     if (artistEl) artistEl.textContent = "";
+    if (metaEl) {
+      metaEl.textContent = "";
+      metaEl.classList.add("d-none");
+    }
     if (badgeEl) badgeEl.textContent = "";
     if (translateWrap) translateWrap.classList.add("d-none");
+    if (pinnedActions) pinnedActions.classList.add("d-none");
     bodyEl.innerHTML = `<div class="text-center text-muted py-4">Pinned lyrics snapshot is no longer available.</div>`;
     return;
   }
@@ -121,10 +276,16 @@ function renderFrozenPinnedState(snap) {
   document.title = snap.title ? `\ud83d\udccc Lyrics - ${snap.title}` : "\ud83d\udccc Pinned Lyrics";
   if (titleEl) titleEl.textContent = snap.title || "Lyrics";
   if (artistEl) artistEl.textContent = snap.artist || "";
+  if (metaEl) {
+    const metaLine = buildLyricsMetaLine(snap);
+    metaEl.textContent = metaLine;
+    metaEl.classList.toggle("d-none", !metaLine);
+  }
   if (badgeEl) badgeEl.textContent = snap.modeLabel || "Saved snapshot";
+  if (pinnedActions) pinnedActions.classList.toggle("d-none", !snap.plainText.trim());
 
   const translations = Array.isArray(snap.translations) ? snap.translations : [];
-  const hasTranslations = Boolean((snap.canTranslate || snap.isEnglish) && translations.length > 0);
+  const hasTranslations = Boolean((snap.canTranslate || snap.isEnglish) && hasNonEmptyTranslations(snap));
   const translateLabel = document.getElementById("pop-lyrics-translate-label");
   if (translateWrap) translateWrap.classList.toggle("d-none", !hasTranslations);
   if (translateLabel && snap.translateLabel) translateLabel.textContent = snap.translateLabel;
@@ -217,6 +378,11 @@ async function openPinnedCopyFromPopout(pinBtn) {
   const snapshot = {
     id: snapId,
     pinnedAt: Date.now(),
+    broadcastAt: Number(state.broadcastAt) || Date.now(),
+    stationName: state.stationName || "FIP",
+    album: state.album || "",
+    year: state.year || "",
+    genre: state.genre || "",
     title: state.title || "Lyrics",
     artist: state.artist || "",
     modeLabel: state.modeLabel || "",
@@ -293,6 +459,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (pinBtn) pinBtn.classList.add("d-none");
     if (pinnedBadge) pinnedBadge.classList.remove("d-none");
 
+    const copyBtn = document.getElementById("pop-lyrics-copy-btn");
+    const emailBtn = document.getElementById("pop-lyrics-email-btn");
+
     const res = await chrome.storage.local.get({ fipPinnedLyricsSnapshots: {} });
     const snaps = res.fipPinnedLyricsSnapshots && typeof res.fipPinnedLyricsSnapshots === "object"
       ? res.fipPinnedLyricsSnapshots
@@ -306,6 +475,37 @@ document.addEventListener("DOMContentLoaded", async () => {
       translateToggle.addEventListener("change", (e) => {
         popPinnedTranslateEnabled = e.target.checked;
         renderFrozenPinnedState(popCurrentState);
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const text = buildLyricsCopyText(popCurrentState, popPinnedTranslateEnabled);
+        const ok = await copyTextToClipboard(text);
+        flashActionBtn(copyBtn, ok ? "\u2713 Copied!" : "Copy failed", "\ud83d\udccb Copy", 1500);
+      });
+    }
+
+    if (emailBtn) {
+      emailBtn.addEventListener("click", async () => {
+        if (!popCurrentState) return;
+        const payload = buildLyricsEmailPayload(popCurrentState);
+        const mailto = buildSafeMailtoHref(payload.subject, payload.body, 1900);
+        if (mailto.truncated) {
+          await copyTextToClipboard(payload.body);
+        }
+        const a = document.createElement("a");
+        a.href = mailto.href;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        flashActionBtn(
+          emailBtn,
+          mailto.truncated ? "\u2713 Mail opened (full copied)" : "\u2713 Mail opened",
+          "\u2709 Email lyrics",
+          2400
+        );
       });
     }
 
