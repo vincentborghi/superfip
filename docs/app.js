@@ -130,17 +130,85 @@ const FIP_STATIONS = {
     pullId: 77,
     tag: 'fip-metal',
     webUrl: 'https://www.radiofrance.fr/fip/radio-metal'
+  },
+  fip_hip_hop: {
+    id: 'fip_hip_hop',
+    name: 'FIP Hip-Hop',
+    stationId: 95,
+    hlsUrl: 'https://stream.radiofrance.fr/fiphiphop/fiphiphop_hifi.m3u8',
+    streamUrl: 'https://icecast.radiofrance.fr/fiphiphop-hifi.aac',
+    fallbackStreamUrl: 'https://icecast.radiofrance.fr/fiphiphop-midfi.mp3',
+    pullId: null,
+    tag: 'fip-hip-hop',
+    webUrl: 'https://www.radiofrance.fr/fip/radio-hip-hop'
   }
 };
 
+// The one station where rap is expected: selecting it triggers the Danger Zone prompt
+const FIP_DANGER_STATION_KEY = 'fip_hip_hop';
+
 // Centralized HLS + Icecast fallback audio state (procedural helpers)
 let fipHlsInstance = null;
-let fipAudioIsPlaying = false;
+let fipAudioIsPlaying = false; // user intent: a stream is supposed to be playing
+let fipAudioStarting = false; // true from start request until the audio element fires "playing"
 let fipPlaybackSessionId = 0;
 let fipActiveStreamMode = "";
 
 function isFipAudioPlaying(audioEl) {
-  return Boolean(fipAudioIsPlaying || (audioEl && !audioEl.paused));
+  if (fipAudioStarting) return true;
+  if (audioEl) return Boolean(fipAudioIsPlaying && !audioEl.paused);
+  return fipAudioIsPlaying;
+}
+
+// Called when playback stopped without the user pressing Stop (Bluetooth loss, OS audio focus, headset key...)
+function handleExternalFipAudioStop(audioEl) {
+  if (!audioEl) return;
+  stopFipPreview(false);
+  stopFipAudioStream(audioEl);
+  clearFipAutoCheckTimer();
+  setFipPlayButtonState(false);
+  setFipStoppedState(true);
+  updateFipStationButtonsUI();
+}
+
+function setupFipAudioLifecycleListeners(audioEl) {
+  if (!audioEl) return;
+  audioEl.addEventListener("playing", () => {
+    fipAudioStarting = false;
+    fipAudioIsPlaying = true;
+  });
+  const onExternalPause = () => {
+    if (!fipAudioIsPlaying || fipAudioStarting || fipIsSwitching) return;
+    console.warn("FIP audio stopped externally (pause/ended), syncing UI to Stopped");
+    handleExternalFipAudioStop(audioEl);
+  };
+  audioEl.addEventListener("pause", onExternalPause);
+  audioEl.addEventListener("ended", onExternalPause);
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener("devicechange", () => {
+        setTimeout(() => {
+          if (fipAudioIsPlaying && !fipAudioStarting && !fipIsSwitching && audioEl.paused) {
+            handleExternalFipAudioStop(audioEl);
+          }
+        }, 400);
+      });
+    }
+  } catch (err) {
+    console.warn("devicechange listener unavailable:", err);
+  }
+  try {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.setActionHandler("pause", () => handleExternalFipAudioStop(audioEl));
+      navigator.mediaSession.setActionHandler("stop", () => handleExternalFipAudioStop(audioEl));
+      navigator.mediaSession.setActionHandler("play", () => {
+        const btn = document.getElementById("fip-play-btn");
+        if (btn && !isFipAudioPlaying(audioEl)) btn.click();
+      });
+    }
+  } catch (err) {
+    console.warn("mediaSession handlers unavailable:", err);
+  }
 }
 
 function destroyFipHlsInstance() {
@@ -157,6 +225,7 @@ function destroyFipHlsInstance() {
 function stopFipAudioStream(audioEl) {
   fipPlaybackSessionId += 1;
   fipAudioIsPlaying = false;
+  fipAudioStarting = false;
   fipActiveStreamMode = "";
   destroyFipHlsInstance();
   if (!audioEl) return;
@@ -178,6 +247,7 @@ function playDirectFipStream(audioEl, url, fallbackUrl, sessionId, modeLabel) {
       playDirectFipStream(audioEl, fallbackUrl, "", sessionId, "mp3");
     } else {
       console.warn(`FIP ${fipActiveStreamMode} stream failed with no fallback:`, url);
+      handleExternalFipAudioStop(audioEl);
     }
   };
 
@@ -187,6 +257,7 @@ function playDirectFipStream(audioEl, url, fallbackUrl, sessionId, modeLabel) {
     playPromise.catch((err) => {
       if (err && err.name === "AbortError") return;
       console.warn(`Audio ${fipActiveStreamMode} play error:`, err);
+      if (sessionId === fipPlaybackSessionId) handleExternalFipAudioStop(audioEl);
     });
   }
 }
@@ -195,6 +266,7 @@ function startFipAudioStream(audioEl, station) {
   if (!audioEl || !station) return;
   const sessionId = ++fipPlaybackSessionId;
   fipAudioIsPlaying = true;
+  fipAudioStarting = true;
   destroyFipHlsInstance();
   audioEl.onerror = null;
 
@@ -224,6 +296,7 @@ function startFipAudioStream(audioEl, station) {
         playPromise.catch((err) => {
           if (err && err.name === "AbortError") return;
           console.warn("Audio HLS play error:", err);
+          if (sessionId === fipPlaybackSessionId) handleExternalFipAudioStop(audioEl);
         });
       }
     });
@@ -289,7 +362,8 @@ function getActiveStation() {
 }
 
 let currentFipTrack = null;
-let fipAntiRapEnabled = false;
+let fipAntiRapEnabled = true;
+let fipDangerZoneDisarmed = false;
 let fipAutoCheckTimer = null;
 let fipIsSwitching = false;
 let fipLastSkippedTrack = null;
@@ -1077,7 +1151,6 @@ async function setupFipModule() {
   // Load saved station and anti-rap preferences
   const savedFipRes = await chrome.storage.local.get({
     selectedFipStation: "fip",
-    fipAntiRapEnabled: false,
     fipLyricsOffsetSec: 0,
     fipLyricsAutoScroll: true,
     fipLyricsSearchMode: "chanson",
@@ -1090,7 +1163,10 @@ async function setupFipModule() {
     currentStationKey = savedFipRes.selectedFipStation;
   }
   fipStartupMode = normalizeStartupMode(savedFipRes.fipStartupMode);
-  fipAntiRapEnabled = Boolean(savedFipRes.fipAntiRapEnabled);
+  // Anti-Rap is always armed at launch (can be switched off during the session)
+  fipAntiRapEnabled = true;
+  fipDangerZoneDisarmed = false;
+  setupFipAudioLifecycleListeners(audioEl);
   fipLyricsOffsetSec = 0;
   fipLyricsSpeedRate = 1.0;
   fipLyricsTapMode = false;
@@ -1165,6 +1241,7 @@ async function setupFipModule() {
   if (antiRapToggle) {
     antiRapToggle.addEventListener("change", async (e) => {
       fipAntiRapEnabled = e.target.checked;
+      fipDangerZoneDisarmed = false;
       updateAntiRapBoxUI(fipAntiRapEnabled);
       await chrome.storage.local.set({ fipAntiRapEnabled });
       if (fipAntiRapEnabled) {
@@ -1278,7 +1355,9 @@ async function setupFipModule() {
       const shouldPlay = Boolean(fipPreviewStationKey ? fipPreviewWasPlaying : isFipAudioPlaying(audioEl));
       stopFipPreview(false);
 
+      await askFipDangerZone(selectedKey);
       currentStationKey = selectedKey;
+      restoreFipAntiRapAfterDangerZone();
       await chrome.storage.local.set({ selectedFipStation: currentStationKey });
       const station = getActiveStation();
       updateWebsiteLink(station);
@@ -1400,7 +1479,61 @@ function clearFipAutoCheckTimer() {
 }
 
 function isFipAntiRapMonitoredStation(stationKey) {
-  return FIP_STRIKE_STATIONS.includes(stationKey);
+  return FIP_STRIKE_STATIONS.includes(stationKey) || stationKey === FIP_DANGER_STATION_KEY;
+}
+
+function syncFipAntiRapUI() {
+  const toggle = document.getElementById("fip-antirap-toggle");
+  if (toggle) toggle.checked = fipAntiRapEnabled;
+  const box = document.getElementById("fip-safety-box");
+  if (box) box.classList.toggle("is-active", Boolean(fipAntiRapEnabled));
+}
+
+// Re-arm Anti-Rap after a one-time Danger Zone disarm, once we left the Hip-Hop station
+function restoreFipAntiRapAfterDangerZone() {
+  if (!fipDangerZoneDisarmed || currentStationKey === FIP_DANGER_STATION_KEY) return;
+  fipDangerZoneDisarmed = false;
+  fipAntiRapEnabled = true;
+  syncFipAntiRapUI();
+}
+
+// Ironic Danger Zone prompt shown when entering FIP Hip-Hop with Anti-Rap armed
+function askFipDangerZone(stationKey) {
+  if (stationKey !== FIP_DANGER_STATION_KEY || !fipAntiRapEnabled) return Promise.resolve();
+  const modalEl = document.getElementById("dangerZoneModal");
+  if (!modalEl || !window.bootstrap || !window.bootstrap.Modal) {
+    const keep = window.confirm("Welcome to the Danger Zone! Keep Anti-Rap armed? (Cancel = disarm for this time)");
+    if (!keep) {
+      fipAntiRapEnabled = false;
+      fipDangerZoneDisarmed = true;
+      syncFipAntiRapUI();
+    }
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const keepBtn = document.getElementById("danger-keep-btn");
+    const disarmBtn = document.getElementById("danger-disarm-btn");
+    let choice = "keep";
+    const onKeep = () => { choice = "keep"; instance.hide(); };
+    const onDisarm = () => { choice = "disarm"; instance.hide(); };
+    const onHidden = () => {
+      keepBtn.removeEventListener("click", onKeep);
+      disarmBtn.removeEventListener("click", onDisarm);
+      modalEl.removeEventListener("hidden.bs.modal", onHidden);
+      if (choice === "disarm") {
+        fipAntiRapEnabled = false;
+        fipDangerZoneDisarmed = true;
+        syncFipAntiRapUI();
+        hideFipAntiRapAlert();
+      }
+      resolve();
+    };
+    keepBtn.addEventListener("click", onKeep);
+    disarmBtn.addEventListener("click", onDisarm);
+    modalEl.addEventListener("hidden.bs.modal", onHidden);
+    instance.show();
+  });
 }
 
 const FIP_STATION_ORDER = Object.keys(FIP_STATIONS);
@@ -1772,7 +1905,9 @@ async function selectAndPlayFipStation(stationKey) {
   stopFipPreview(false);
   ensureFipTabActive();
 
+  await askFipDangerZone(stationKey);
   currentStationKey = stationKey;
+  restoreFipAntiRapAfterDangerZone();
   await chrome.storage.local.set({ selectedFipStation: currentStationKey });
   const station = getActiveStation();
   const websiteLink = document.getElementById("fip-link-website");
@@ -1870,7 +2005,7 @@ async function populateStationMosaicGrid(gridId, statusId, forceRefresh, signal,
   if (statusEl) {
     statusEl.textContent = toFetch.length > 0
       ? `Loading ${toFetch.length} of ${FIP_STATION_ORDER.length} stations... click any card to play.`
-      : "Live on all 12 FIP stations - click any card to play.";
+      : "Live on all 13 FIP stations - click any card to play.";
   }
 
   if (toFetch.length === 0) return;
@@ -1891,7 +2026,7 @@ async function populateStationMosaicGrid(gridId, statusId, forceRefresh, signal,
     } finally {
       doneCount += 1;
       if (isStillCurrent() && statusEl && doneCount === toFetch.length) {
-        statusEl.textContent = "Live on all 12 FIP stations - click any card to play.";
+        statusEl.textContent = "Live on all 13 FIP stations - click any card to play.";
       }
     }
   }));
@@ -2241,6 +2376,7 @@ async function switchFipStation(targetKey, autoPlay = true) {
   if (!targetStation) return;
 
   currentStationKey = targetKey;
+  restoreFipAntiRapAfterDangerZone();
   await chrome.storage.local.set({ selectedFipStation: currentStationKey });
 
   const websiteLink = document.getElementById("fip-link-website");
@@ -4483,9 +4619,11 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
   // Switch automatically across the 5 Strike-monitored core FIP stations
   fipIsSwitching = true;
   try {
-    const startIdx = Math.max(0, FIP_STRIKE_STATIONS.indexOf(stationKey));
+    // Hip-Hop (non-core) starts the search from the first core station
+    const startIdx = FIP_STRIKE_STATIONS.indexOf(stationKey);
+    const isCoreOrigin = startIdx >= 0;
     const skippedKeys = [stationKey];
-    const skippedEntries = [{ stationName: currentStation.name, trackLabel: currentLabel }];
+    const skippedEntries = [{ stationName: currentStation.name, trackLabel: currentLabel, isCore: isCoreOrigin }];
     const skippedSummaries = [`${currentStation.name} ("${currentLabel}")`];
     fipLastSkippedTrack = track;
     fipLastSkippedFromStation = stationKey;
@@ -4494,7 +4632,8 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     let safeTrack = null;
     let safeVerdict = null;
 
-    for (let step = 1; step < FIP_STRIKE_STATIONS.length; step++) {
+    const maxStep = isCoreOrigin ? FIP_STRIKE_STATIONS.length - 1 : FIP_STRIKE_STATIONS.length;
+    for (let step = 1; step <= maxStep; step++) {
       const candidateKey = FIP_STRIKE_STATIONS[(startIdx + step) % FIP_STRIKE_STATIONS.length];
       const candidateStation = FIP_STATIONS[candidateKey];
       if (!candidateStation) continue;
@@ -4506,7 +4645,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
       if (candidateVerdict && candidateVerdict.isRap === true) {
         const candidateLabel = formatFipTrackLabel(candidateTrack);
         skippedKeys.push(candidateKey);
-        skippedEntries.push({ stationName: candidateStation.name, trackLabel: candidateLabel });
+        skippedEntries.push({ stationName: candidateStation.name, trackLabel: candidateLabel, isCore: true });
         skippedSummaries.push(`${candidateStation.name} ("${candidateLabel}")`);
       } else {
         safeKey = candidateKey;
@@ -4517,7 +4656,10 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     }
 
     const totalStations = FIP_STRIKE_STATIONS.length;
-    const tierInfo = getFipStrikeTier(skippedKeys.length, totalStations);
+    const coreSkippedCount = skippedKeys.filter((k) => FIP_STRIKE_STATIONS.includes(k)).length;
+    const tierInfo = getFipStrikeTier(coreSkippedCount, totalStations);
+    // Only core stations count toward complaint emails and history (Hip-Hop never does)
+    const coreEntries = skippedEntries.filter((e) => e.isCore);
 
     if (!safeKey) {
       // ALL 5 core FIP stations are playing rap at the same time: STRIKE!
@@ -4527,8 +4669,8 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
       setFipStoppedState(true);
       updateFipStationButtonsUI();
       setFipGenreBadge(`STRIKE! ${totalStations}/${totalStations} rap`, "bg-danger text-white");
-      const complaintEmail = buildFipComplaintEmail(skippedEntries, true, "", tierInfo);
-      await recordFipStrikeEvent(tierInfo, skippedEntries, "", complaintEmail);
+      const complaintEmail = buildFipComplaintEmail(coreEntries, true, "", tierInfo);
+      await recordFipStrikeEvent(tierInfo, coreEntries, "", complaintEmail);
       showFipAntiRapAlert(
         "alert-danger",
         "\ud83c\udfb3\ud83e\udd22",
@@ -4558,11 +4700,12 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
       const msg = isMultiSkip && tierInfo
         ? `${tierInfo.label} - rap on ${skippedSummaries.join(" \u00b7 ")} -> switched to ${safeStation.name}.`
         : `Rap detected on ${currentStation.name} ("${currentLabel}") -> switched to ${safeStation.name}.`;
-      const complaintEmail = isMultiSkip
-        ? buildFipComplaintEmail(skippedEntries, false, safeStation.name, tierInfo)
+      const isCoreMulti = coreEntries.length > 1;
+      const complaintEmail = isCoreMulti
+        ? buildFipComplaintEmail(coreEntries, false, safeStation.name, tierInfo)
         : "";
-      if (isMultiSkip && tierInfo) {
-        await recordFipStrikeEvent(tierInfo, skippedEntries, safeStation.name, complaintEmail);
+      if (isCoreMulti && tierInfo) {
+        await recordFipStrikeEvent(tierInfo, coreEntries, safeStation.name, complaintEmail);
       }
 
       showFipAntiRapAlert(alertClass, emoji, msg, true, false, skippedKeys, complaintEmail);
