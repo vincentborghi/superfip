@@ -2381,8 +2381,193 @@ html[data-ui-customized="true"] #tab-fip .fip-genre-prefix {
 }
 
 .superfip-overlay-modal {
-  border-radius: 14px;
+  border-radius: var(--ui-radius, 12px);
+  border: var(--ui-border-width, 2px) solid #d5cab8;
+  background-color: #fffdf9;
+  color: #2d2824;
   overflow: hidden;
+  font-family: var(--ui-font);
+  box-shadow: 0 18px 48px rgba(24, 20, 16, 0.28);
+}
+
+.superfip-overlay-modal .fip-cassette-stripe {
+  height: 4px;
+  background: linear-gradient(90deg,
+    #e05a5a 0%, #e05a5a 25%,
+    #e5a93c 25%, #e5a93c 50%,
+    #1f9b8c 50%, #1f9b8c 75%,
+    #d6336c 75%, #d6336c 100%
+  );
+}
+
+.superfip-overlay-modal .modal-header,
+.superfip-overlay-modal .modal-footer {
+  background-color: #faf6ee;
+  border-color: #e2d9cb;
+  color: #2d2824;
+}
+
+.superfip-overlay-modal .modal-body {
+  background-color: #fffdf9;
+  color: #2d2824;
+}
+
+.superfip-modal-muted {
+  color: #6e6257;
+}
+
+.superfip-modal-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1.5px solid #dfd5c5;
+  background-color: #ffffff;
+  color: #2d2824;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.superfip-modal-close-btn:hover {
+  background-color: #e05a5a;
+  border-color: #c24141;
+  color: #ffffff;
+}
+
+.superfip-modal-primary-btn {
+  background-color: #d6336c;
+  border: 1.5px solid #b02154;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  padding: 7px 14px;
+  border-radius: 9px;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #b02154;
+  transition: transform 0.08s ease, background-color 0.14s ease, box-shadow 0.08s ease;
+}
+
+.superfip-modal-primary-btn:hover {
+  background-color: #be265d;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 #911a44;
+}
+
+.superfip-modal-primary-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #911a44;
+}
+
+.superfip-modal-secondary-btn {
+  background-color: #f3ece0;
+  border: 1.5px solid #d5cab8;
+  color: #2d2824;
+  font-weight: 600;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.superfip-modal-secondary-btn:hover {
+  background-color: #e8decd;
+  border-color: #bfae97;
+  color: #2d2824;
+}
+
+.startup-last-pill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: #f06449;
+  color: #ffffff;
+}
+
+#tab-fip .fip-now-station-name {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--k7-berry);
+  margin-top: 3px;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-now-station-name {
+  color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] .superfip-overlay-modal {
+  background-color: var(--ui-surface) !important;
+  border-color: var(--ui-border-strong) !important;
+  border-width: var(--ui-border-width) !important;
+  border-radius: var(--ui-radius) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .superfip-overlay-modal .modal-header,
+html[data-ui-customized="true"] .superfip-overlay-modal .modal-footer {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .superfip-overlay-modal .modal-body {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .superfip-modal-muted,
+html[data-ui-customized="true"] .preview-all-artist,
+html[data-ui-customized="true"] .startup-track-artist {
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-ui-customized="true"] .preview-all-card,
+html[data-ui-customized="true"] .startup-station-card {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .preview-all-card:hover {
+  border-color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] .preview-all-card.is-active {
+  border-color: var(--ui-accent) !important;
+  box-shadow: 0 0 0 1px var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] .preview-all-title,
+html[data-ui-customized="true"] .startup-track-title {
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .preview-all-station,
+html[data-ui-customized="true"] .startup-station-badge {
+  color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] .superfip-modal-primary-btn {
+  background-color: var(--ui-accent) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-customized="true"] .superfip-modal-secondary-btn,
+html[data-ui-customized="true"] .superfip-modal-close-btn {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
 }
 
 .preview-all-grid {
@@ -2497,6 +2682,7 @@ html[data-ui-customized="true"] #tab-fip .fip-genre-prefix {
 .startup-station-card {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 10px 12px;
   border: 1.5px solid #dfd5c5;
@@ -2505,8 +2691,8 @@ html[data-ui-customized="true"] #tab-fip .fip-genre-prefix {
 }
 
 .startup-cover {
-  width: 64px;
-  height: 64px;
+  width: 58px;
+  height: 58px;
   border-radius: 8px;
   object-fit: cover;
   flex-shrink: 0;
@@ -2584,7 +2770,7 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(214, 26, 108, 0.28);
+  box-shadow: 0 2px 6px rgba(17, 25, 38, 0.28);
   flex-shrink: 0;
 }
 
@@ -2598,7 +2784,7 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
 }
 
 .superfip-wordmark-accent {
-  color: #d61a6c;
+  color: #149688;
 }
 
 #nav-tabs.superfip-inline-nav {

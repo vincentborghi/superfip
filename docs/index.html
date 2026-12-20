@@ -219,19 +219,13 @@
             <!-- Tuner Block -->
             <div class="fip-tuner-section pb-3 border-bottom fip-divider">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <div class="d-flex flex-column align-items-start gap-1">
-                  <div class="d-flex align-items-center flex-wrap gap-2">
-                    <span class="fip-label fip-deck-title">&#128251; <span id="fip-active-station-name">FIP Direct</span></span>
-                    <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website">FIP Web &#8599;</a>
-                    <button type="button" id="fip-preview-all-btn" class="btn btn-sm fip-btn fip-preview-all-btn py-0 px-2" title="Preview live tracks across all 12 FIP stations">
-                      &#8862; Preview All
-                    </button>
-                    <span class="fip-peek-hint-label">&middot; Hover station to peek</span>
-                  </div>
-                  <div id="fip-genre-row" class="fip-genre-row d-none">
-                    <span id="fip-genre-prefix" class="fip-genre-prefix"></span>
-                    <span id="fip-genre-badge" class="badge fip-genre-pill bg-light text-secondary border fw-normal"></span>
-                  </div>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                  <span class="fip-label fip-deck-title">&#128251; <span id="fip-active-station-name">FIP Direct</span></span>
+                  <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website">FIP Web &#8599;</a>
+                  <button type="button" id="fip-preview-all-btn" class="btn btn-sm fip-btn fip-preview-all-btn py-0 px-2" title="Preview live tracks across all 12 FIP stations">
+                    &#8862; Preview All
+                  </button>
+                  <span class="fip-peek-hint-label">&middot; Hover station to peek</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
@@ -395,6 +389,11 @@
                   </div>
                   <div id="fip-artist" class="fip-track-artist text-truncate mb-1">Artist Name</div>
                   <div id="fip-album" class="fip-track-album text-truncate">Album / Year</div>
+                  <div id="fip-now-station-name" class="fip-now-station-name text-truncate">FIP Direct</div>
+                  <div id="fip-genre-row" class="fip-genre-row d-none mt-1">
+                    <span id="fip-genre-prefix" class="fip-genre-prefix"></span>
+                    <span id="fip-genre-badge" class="badge fip-genre-pill bg-light text-secondary border fw-normal"></span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -706,8 +705,8 @@
                 <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="startup-mode-select">On Startup</label>
                 <div class="col-sm-8">
                   <select id="startup-mode-select" class="form-select form-select-sm">
-                    <option value="prompt_last">Prompt last station (Listen or Preview All)</option>
-                    <option value="preview_all">Open Preview All (all 12 stations)</option>
+                    <option value="preview_all">Last station + 12-station mosaic (default)</option>
+                    <option value="prompt_last">Last station only (load mosaic on demand)</option>
                   </select>
                 </div>
               </div>
@@ -736,63 +735,78 @@
     <div class="modal fade" id="previewAllModal" tabindex="-1" aria-labelledby="previewAllModalTitle" aria-hidden="true">
       <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content superfip-overlay-modal">
+          <div class="fip-cassette-stripe"></div>
           <div class="modal-header py-2">
             <h5 class="modal-title h6 fw-bold mb-0" id="previewAllModalTitle">&#128251; Preview All &mdash; 12 FIP Stations</h5>
             <div class="d-flex align-items-center gap-2 ms-auto me-2">
-              <button type="button" id="preview-all-refresh-btn" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Refresh all 12 stations">
+              <button type="button" id="preview-all-refresh-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Refresh all 12 stations">
                 &#8635; Refresh
               </button>
             </div>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
           </div>
           <div class="modal-body p-3">
-            <div id="preview-all-status" class="small text-muted mb-2">Click any station to switch and start listening.</div>
+            <div id="preview-all-status" class="superfip-modal-muted small mb-2">Click any station to switch and start listening.</div>
             <div id="preview-all-grid" class="preview-all-grid"></div>
           </div>
           <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
             <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
               <input class="form-check-input mt-0" type="checkbox" role="switch" id="preview-all-startup-toggle" style="cursor: pointer;">
-              <label class="form-check-label small text-muted" for="preview-all-startup-toggle" style="cursor: pointer;">Open Preview All on startup</label>
+              <label class="form-check-label small superfip-modal-muted" for="preview-all-startup-toggle" style="cursor: pointer;">Show all 12 stations mosaic on startup</label>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Close</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Modal: Startup Prompt (Last Station or Preview All) -->
+    <!-- Modal: Startup Prompt (Last Station + 12-Station Mosaic) -->
     <div class="modal fade" id="startupModal" tabindex="-1" aria-labelledby="startupModalTitle" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content superfip-overlay-modal">
+          <div class="fip-cassette-stripe"></div>
           <div class="modal-header py-2">
             <h5 class="modal-title h6 fw-bold mb-0" id="startupModalTitle">&#128251; Welcome back to Super FIP</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
           </div>
           <div class="modal-body p-3">
-            <p class="small text-muted mb-2">Pick up where you left off or scan what is playing across all 12 stations:</p>
             <div class="startup-station-card mb-3">
-              <img id="startup-cover" class="startup-cover" src="./icons/superfip-logo.svg" alt="Station cover" width="64" height="64">
+              <img id="startup-cover" class="startup-cover" src="./icons/superfip-logo.svg" alt="Station cover" width="58" height="58">
               <div class="min-w-0 flex-grow-1">
-                <div class="startup-station-badge" id="startup-station-name">FIP Direct</div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="startup-last-pill">Last played</span>
+                  <span class="startup-station-badge" id="startup-station-name">FIP Direct</span>
+                </div>
                 <div class="startup-track-title" id="startup-track-title">Checking what is playing...</div>
                 <div class="startup-track-artist" id="startup-track-artist"></div>
               </div>
+              <button type="button" id="startup-play-btn" class="btn superfip-modal-primary-btn flex-shrink-0">
+                &#9654; Play Last Station
+              </button>
             </div>
-            <div class="d-grid gap-2">
-              <button type="button" id="startup-play-btn" class="btn btn-primary fw-semibold">
-                &#9654; Start Listening
+
+            <div id="startup-expand-mosaic-wrap" class="d-none text-center py-2">
+              <button type="button" id="startup-expand-mosaic-btn" class="btn btn-sm superfip-modal-secondary-btn px-3">
+                &#8862; Show live mosaic of all 12 stations
               </button>
-              <button type="button" id="startup-preview-all-btn" class="btn btn-outline-secondary">
-                &#8862; Preview All 12 Stations
-              </button>
+            </div>
+
+            <div id="startup-mosaic-section">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <span id="startup-mosaic-status" class="superfip-modal-muted small fw-semibold">Live on all 12 FIP stations &mdash; click any card to play</span>
+                <button type="button" id="startup-refresh-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Refresh all 12 stations">
+                  &#8635; Refresh
+                </button>
+              </div>
+              <div id="startup-preview-grid" class="preview-all-grid"></div>
             </div>
           </div>
           <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
             <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
               <input class="form-check-input mt-0" type="checkbox" role="switch" id="startup-prefer-preview-toggle" style="cursor: pointer;">
-              <label class="form-check-label small text-muted" for="startup-prefer-preview-toggle" style="cursor: pointer;">Always open in Preview All next time</label>
+              <label class="form-check-label small superfip-modal-muted" for="startup-prefer-preview-toggle" style="cursor: pointer;">Show all 12 stations mosaic on startup</label>
             </div>
-            <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none" data-bs-dismiss="modal">Dismiss</button>
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Dismiss</button>
           </div>
         </div>
       </div>

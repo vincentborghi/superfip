@@ -312,7 +312,7 @@ let fipLyricsActiveIndex = -1;
 const FIP_TRANS_CACHE_LIMIT = 100;
 const FIP_LYRICS_HISTORY_LIMIT = 5;
 let fipLyricsHistory = [];
-let fipStartupMode = "prompt_last";
+let fipStartupMode = "preview_all";
 let previewAllModalInstance = null;
 let startupModalInstance = null;
 let previewAllAbortController = null;
@@ -445,12 +445,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   setupPreviewAllAndStartupModals();
   await loadLibrary();
-
-  if (fipStartupMode === "preview_all") {
-    openPreviewAllModal(false);
-  } else {
-    openStartupPromptModal();
-  }
+  openStartupPromptModal();
 });
 
 function scrollExpandedIntoView(targetEl) {
@@ -905,6 +900,10 @@ function updateFipStationButtonsUI() {
   if (activeNameEl && activeStation) {
     activeNameEl.textContent = activeStation.name;
   }
+  const nowStationEl = document.getElementById("fip-now-station-name");
+  if (nowStationEl && activeStation) {
+    nowStationEl.textContent = activeStation.name;
+  }
 
   radios.forEach((radio) => {
     radio.checked = radio.value === currentStationKey;
@@ -1056,7 +1055,7 @@ async function setupFipModule() {
     fipLyricsTranslateEnToFr: false,
     fipLyricsTranslateFrToEn: false,
     fipSaveCardCollapsed: false,
-    fipStartupMode: "prompt_last"
+    fipStartupMode: "preview_all"
   });
   if (savedFipRes.selectedFipStation && FIP_STATIONS[savedFipRes.selectedFipStation]) {
     currentStationKey = savedFipRes.selectedFipStation;
@@ -1456,7 +1455,7 @@ function setFipGenreBadge(text, extraClass = "bg-light text-secondary border", t
 }
 
 function normalizeStartupMode(mode) {
-  return mode === "preview_all" ? "preview_all" : "prompt_last";
+  return mode === "prompt_last" ? "prompt_last" : "preview_all";
 }
 
 function syncStartupModeControls() {
@@ -1550,8 +1549,8 @@ function buildPreviewAllCardHtml(station, track, isLoading, isError) {
   </button>`;
 }
 
-function updatePreviewAllCard(stationKey, track, isLoading, isError) {
-  const grid = document.getElementById("preview-all-grid");
+function updatePreviewAllCard(stationKey, track, isLoading, isError, targetGridId = "preview-all-grid") {
+  const grid = document.getElementById(targetGridId);
   const station = FIP_STATIONS[stationKey];
   if (!grid || !station) return;
   const existing = grid.querySelector(`[data-station-key="${stationKey}"]`);
@@ -1573,11 +1572,75 @@ function updatePreviewAllCard(stationKey, track, isLoading, isError) {
   }
 }
 
+async function populateStationMosaicGrid(gridId, statusId, forceRefresh, signal, isStillCurrent) {
+  const gridEl = document.getElementById(gridId);
+  const statusEl = document.getElementById(statusId);
+  if (!gridEl) return;
+
+  gridEl.innerHTML = "";
+  const toFetch = [];
+
+  for (const key of FIP_STATION_ORDER) {
+    const station = FIP_STATIONS[key];
+    if (!station) continue;
+    const cached = forceRefresh ? null : getCachedFipPeekTrack(key);
+    if (cached) {
+      updatePreviewAllCard(key, cached, false, false, gridId);
+    } else {
+      updatePreviewAllCard(key, null, true, false, gridId);
+      toFetch.push(key);
+    }
+  }
+
+  if (statusEl) {
+    statusEl.textContent = toFetch.length > 0
+      ? `Loading ${toFetch.length} of ${FIP_STATION_ORDER.length} stations... click any card to play.`
+      : "Live on all 12 FIP stations - click any card to play.";
+  }
+
+  if (toFetch.length === 0) return;
+
+  let doneCount = 0;
+  await Promise.allSettled(toFetch.map(async (key) => {
+    try {
+      const track = await fetchFipStationPeekTrack(key, signal);
+      if (!isStillCurrent()) return;
+      updatePreviewAllCard(key, track, false, false, gridId);
+      if (key === currentStationKey && gridId === "startup-preview-grid") {
+        updateStartupFeaturedCard(FIP_STATIONS[key], track);
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      if (!isStillCurrent()) return;
+      updatePreviewAllCard(key, null, false, true, gridId);
+    } finally {
+      doneCount += 1;
+      if (isStillCurrent() && statusEl && doneCount === toFetch.length) {
+        statusEl.textContent = "Live on all 12 FIP stations - click any card to play.";
+      }
+    }
+  }));
+}
+
+function updateStartupFeaturedCard(station, track) {
+  const coverEl = document.getElementById("startup-cover");
+  const titleEl = document.getElementById("startup-track-title");
+  const artistEl = document.getElementById("startup-track-artist");
+  if (!station) return;
+  if (titleEl) titleEl.textContent = (track && track.title) ? track.title : station.name;
+  if (artistEl) artistEl.textContent = (track && track.artist) ? track.artist : "";
+  if (coverEl) {
+    coverEl.onerror = () => {
+      coverEl.onerror = null;
+      coverEl.src = "./icons/superfip-logo.svg";
+    };
+    coverEl.src = (track && track.coverUrl) ? track.coverUrl : "./icons/superfip-logo.svg";
+  }
+}
+
 async function openPreviewAllModal(forceRefresh = false) {
   const modalEl = document.getElementById("previewAllModal");
-  const gridEl = document.getElementById("preview-all-grid");
-  const statusEl = document.getElementById("preview-all-status");
-  if (!modalEl || !gridEl) return;
+  if (!modalEl) return;
 
   syncStartupModeControls();
   if (!previewAllModalInstance && window.bootstrap && window.bootstrap.Modal) {
@@ -1595,85 +1658,73 @@ async function openPreviewAllModal(forceRefresh = false) {
   previewAllAbortController = controller;
   const seq = ++previewAllFetchSeq;
 
-  gridEl.innerHTML = "";
-  const toFetch = [];
-
-  for (const key of FIP_STATION_ORDER) {
-    const station = FIP_STATIONS[key];
-    if (!station) continue;
-    const cached = forceRefresh ? null : getCachedFipPeekTrack(key);
-    if (cached) {
-      updatePreviewAllCard(key, cached, false, false);
-    } else {
-      updatePreviewAllCard(key, null, true, false);
-      toFetch.push(key);
-    }
-  }
-
-  if (statusEl) {
-    statusEl.textContent = toFetch.length > 0
-      ? `Loading ${toFetch.length} of ${FIP_STATION_ORDER.length} stations... Click any station to switch and listen.`
-      : "All 12 stations up to date (from cache). Click any station to switch and listen.";
-  }
-
-  if (toFetch.length === 0) return;
-
-  let doneCount = 0;
-  await Promise.allSettled(toFetch.map(async (key) => {
-    try {
-      const track = await fetchFipStationPeekTrack(key, controller.signal);
-      if (seq !== previewAllFetchSeq) return;
-      updatePreviewAllCard(key, track, false, false);
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
-      if (seq !== previewAllFetchSeq) return;
-      updatePreviewAllCard(key, null, false, true);
-    } finally {
-      doneCount += 1;
-      if (seq === previewAllFetchSeq && statusEl && doneCount === toFetch.length) {
-        statusEl.textContent = "Click any station to switch and start listening.";
-      }
-    }
-  }));
+  await populateStationMosaicGrid(
+    "preview-all-grid",
+    "preview-all-status",
+    forceRefresh,
+    controller.signal,
+    () => seq === previewAllFetchSeq
+  );
 
   if (previewAllAbortController === controller) {
     previewAllAbortController = null;
   }
 }
 
+async function loadStartupMosaic(forceRefresh = false) {
+  const mosaicSection = document.getElementById("startup-mosaic-section");
+  const expandWrap = document.getElementById("startup-expand-mosaic-wrap");
+  if (mosaicSection) mosaicSection.classList.remove("d-none");
+  if (expandWrap) expandWrap.classList.add("d-none");
+
+  if (startupPreviewAbortController) {
+    startupPreviewAbortController.abort();
+    startupPreviewAbortController = null;
+  }
+  const controller = new AbortController();
+  startupPreviewAbortController = controller;
+  const seq = ++previewAllFetchSeq;
+
+  await populateStationMosaicGrid(
+    "startup-preview-grid",
+    "startup-mosaic-status",
+    forceRefresh,
+    controller.signal,
+    () => seq === previewAllFetchSeq
+  );
+
+  if (startupPreviewAbortController === controller) {
+    startupPreviewAbortController = null;
+  }
+}
+
 async function openStartupPromptModal() {
   const modalEl = document.getElementById("startupModal");
-  const coverEl = document.getElementById("startup-cover");
   const nameEl = document.getElementById("startup-station-name");
-  const titleEl = document.getElementById("startup-track-title");
-  const artistEl = document.getElementById("startup-track-artist");
   const playBtn = document.getElementById("startup-play-btn");
+  const mosaicSection = document.getElementById("startup-mosaic-section");
+  const expandWrap = document.getElementById("startup-expand-mosaic-wrap");
   if (!modalEl) return;
 
   const station = getActiveStation();
   syncStartupModeControls();
 
   if (nameEl) nameEl.textContent = station.name;
-  if (playBtn) playBtn.innerHTML = `&#9654; Start Listening (${escapeHtml(station.name)})`;
-  if (coverEl) {
-    coverEl.onerror = null;
-    coverEl.src = "./icons/superfip-logo.svg";
-  }
+  if (playBtn) playBtn.innerHTML = `&#9654; Play ${escapeHtml(station.name)}`;
 
   const cached = getCachedFipPeekTrack(station.id);
   if (cached) {
-    if (titleEl) titleEl.textContent = cached.title || station.name;
-    if (artistEl) artistEl.textContent = cached.artist || "";
-    if (coverEl && cached.coverUrl) {
-      coverEl.onerror = () => {
-        coverEl.onerror = null;
-        coverEl.src = "./icons/superfip-logo.svg";
-      };
-      coverEl.src = cached.coverUrl;
-    }
+    updateStartupFeaturedCard(station, cached);
   } else {
+    const titleEl = document.getElementById("startup-track-title");
+    const artistEl = document.getElementById("startup-track-artist");
+    const coverEl = document.getElementById("startup-cover");
     if (titleEl) titleEl.textContent = "Checking what is playing...";
     if (artistEl) artistEl.textContent = "";
+    if (coverEl) {
+      coverEl.onerror = null;
+      coverEl.src = "./icons/superfip-logo.svg";
+    }
   }
 
   if (!startupModalInstance && window.bootstrap && window.bootstrap.Modal) {
@@ -1682,6 +1733,15 @@ async function openStartupPromptModal() {
   if (startupModalInstance) {
     startupModalInstance.show();
   }
+
+  if (fipStartupMode === "preview_all") {
+    await loadStartupMosaic(false);
+    return;
+  }
+
+  // Compact mode: show expand button, only fetch the last station preview
+  if (mosaicSection) mosaicSection.classList.add("d-none");
+  if (expandWrap) expandWrap.classList.remove("d-none");
 
   if (!cached) {
     if (startupPreviewAbortController) {
@@ -1693,19 +1753,10 @@ async function openStartupPromptModal() {
     try {
       const liveTrack = await fetchFipStationPeekTrack(station.id, controller.signal);
       if (startupPreviewAbortController !== controller) return;
-      if (titleEl) titleEl.textContent = (liveTrack && liveTrack.title) ? liveTrack.title : station.name;
-      if (artistEl) artistEl.textContent = (liveTrack && liveTrack.artist) ? liveTrack.artist : "";
-      if (coverEl && liveTrack && liveTrack.coverUrl) {
-        coverEl.onerror = () => {
-          coverEl.onerror = null;
-          coverEl.src = "./icons/superfip-logo.svg";
-        };
-        coverEl.src = liveTrack.coverUrl;
-      }
+      updateStartupFeaturedCard(station, liveTrack);
     } catch (err) {
       if (err && err.name === "AbortError") return;
-      if (titleEl) titleEl.textContent = "Ready to play " + station.name;
-      if (artistEl) artistEl.textContent = "";
+      updateStartupFeaturedCard(station, { title: "Ready to play " + station.name, artist: "" });
     } finally {
       if (startupPreviewAbortController === controller) {
         startupPreviewAbortController = null;
@@ -1723,7 +1774,9 @@ function setupPreviewAllAndStartupModals() {
 
   const startupModalEl = document.getElementById("startupModal");
   const startupPlayBtn = document.getElementById("startup-play-btn");
-  const startupPreviewBtn = document.getElementById("startup-preview-all-btn");
+  const startupRefreshBtn = document.getElementById("startup-refresh-btn");
+  const startupGridEl = document.getElementById("startup-preview-grid");
+  const startupExpandBtn = document.getElementById("startup-expand-mosaic-btn");
   const startupPreferToggle = document.getElementById("startup-prefer-preview-toggle");
 
   if (openBtn) {
@@ -1774,18 +1827,22 @@ function setupPreviewAllAndStartupModals() {
       await selectAndPlayFipStation(currentStationKey);
     });
   }
-  if (startupPreviewBtn) {
-    startupPreviewBtn.addEventListener("click", () => {
-      if (startupModalEl && startupModalInstance) {
-        const onHidden = () => {
-          startupModalEl.removeEventListener("hidden.bs.modal", onHidden);
-          openPreviewAllModal(false);
-        };
-        startupModalEl.addEventListener("hidden.bs.modal", onHidden);
+  if (startupRefreshBtn) {
+    startupRefreshBtn.addEventListener("click", () => loadStartupMosaic(true));
+  }
+  if (startupExpandBtn) {
+    startupExpandBtn.addEventListener("click", () => loadStartupMosaic(false));
+  }
+  if (startupGridEl) {
+    startupGridEl.addEventListener("click", async (e) => {
+      const card = e.target.closest(".preview-all-card");
+      if (!card) return;
+      const key = card.getAttribute("data-station-key");
+      if (!key || !FIP_STATIONS[key]) return;
+      if (startupModalInstance) {
         startupModalInstance.hide();
-      } else {
-        openPreviewAllModal(false);
       }
+      await selectAndPlayFipStation(key);
     });
   }
   if (startupPreferToggle) {
@@ -3285,12 +3342,20 @@ function renderFipTrackUI(track, station) {
   const titleEl = document.getElementById("fip-title");
   const artistEl = document.getElementById("fip-artist");
   const albumEl = document.getElementById("fip-album");
+  const nowStationEl = document.getElementById("fip-now-station-name");
   const coverEl = document.getElementById("fip-cover");
 
   currentFipTrack = track;
   titleEl.textContent = track.title;
   artistEl.textContent = track.artist;
-  albumEl.textContent = [track.album, track.year].filter(Boolean).join(" - ") || station.name;
+  const albumText = [track.album, track.year].filter(Boolean).join(" - ");
+  if (albumEl) {
+    albumEl.textContent = albumText;
+    albumEl.classList.toggle("d-none", !albumText);
+  }
+  if (nowStationEl && station) {
+    nowStationEl.textContent = station.name;
+  }
   coverEl.src = track.coverUrl;
   updateSearchLinks("fip-link-", track.links);
 }
