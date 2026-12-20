@@ -3195,3 +3195,38 @@ html[data-ui-customized="true"] .strike-history-card.is-strike {
 }
 
 
+
+/* Visible dismiss button for the Anti-Rap alert banner (always dark on light alert) */
+.fip-alert-close-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1.5px solid #1f1b18 !important;
+  background-color: #2d2824 !important;
+  color: #ffffff !important;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.fip-alert-close-btn:hover {
+  background-color: #b3261e !important;
+  border-color: #b3261e !important;
+}
+
+.rap-rejection-summary {
+  border: 1.5px solid currentColor;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+.rap-rejection-summary .rap-rej-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1px 0;
+}

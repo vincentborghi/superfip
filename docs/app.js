@@ -403,6 +403,8 @@ const FIP_STRIKE_STATIONS = [
   "fip_monde"
 ];
 const FIP_STRIKE_HISTORY_LIMIT = 50;
+const FIP_RAP_REJECTIONS_LIMIT = 500;
+let fipRapRejections = [];
 let fipStrikeHistory = [];
 let strikeHelpModalInstance = null;
 let strikeHistoryModalInstance = null;
@@ -1564,6 +1566,8 @@ function updateFipStrikeHistoryBadge() {
 }
 
 async function loadFipStrikeHistory() {
+  const resRej = await chrome.storage.local.get({ fipRapRejections: [] });
+  fipRapRejections = Array.isArray(resRej.fipRapRejections) ? resRej.fipRapRejections : [];
   const res = await chrome.storage.local.get({ fipStrikeHistory: [] });
   const raw = Array.isArray(res.fipStrikeHistory) ? res.fipStrikeHistory : [];
   fipStrikeHistory = raw
@@ -1604,7 +1608,66 @@ async function recordFipStrikeEvent(tierInfo, skippedEntries, safeStationName, e
   await chrome.storage.local.set({ fipStrikeHistory });
 }
 
+// Log every rap track that Anti-Rap rejected (one record per station + track, deduplicated)
+async function recordFipRapRejections(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return;
+  const nowMs = Date.now();
+  let changed = false;
+  entries.forEach((e) => {
+    if (!e || !e.stationKey) return;
+    const dup = fipRapRejections.some((r) => r.stationKey === e.stationKey && r.trackLabel === e.trackLabel && nowMs - Number(r.ts || 0) < 15 * 60 * 1000);
+    if (dup) return;
+    fipRapRejections.unshift({
+      ts: nowMs,
+      stationKey: e.stationKey,
+      stationName: e.stationName || "",
+      trackLabel: e.trackLabel || ""
+    });
+    changed = true;
+  });
+  if (!changed) return;
+  if (fipRapRejections.length > FIP_RAP_REJECTIONS_LIMIT) {
+    fipRapRejections = fipRapRejections.slice(0, FIP_RAP_REJECTIONS_LIMIT);
+  }
+  await chrome.storage.local.set({ fipRapRejections });
+}
+
+function renderFipRapRejectionSummary() {
+  const box = document.getElementById("rap-rejection-summary");
+  if (!box) return;
+  box.innerHTML = "";
+  const title = document.createElement("div");
+  title.className = "fw-bold mb-1";
+  title.textContent = `Rap tracks blocked: ${fipRapRejections.length}`;
+  box.appendChild(title);
+  if (fipRapRejections.length === 0) {
+    const none = document.createElement("div");
+    none.className = "superfip-modal-muted";
+    none.textContent = "None yet.";
+    box.appendChild(none);
+    return;
+  }
+  const counts = {};
+  fipRapRejections.forEach((r) => {
+    counts[r.stationKey] = (counts[r.stationKey] || 0) + 1;
+  });
+  Object.keys(counts)
+    .sort((a, b) => counts[b] - counts[a])
+    .forEach((key) => {
+      const row = document.createElement("div");
+      row.className = "rap-rej-row";
+      const name = document.createElement("span");
+      name.textContent = FIP_STATIONS[key] ? FIP_STATIONS[key].name : key;
+      const num = document.createElement("strong");
+      num.textContent = String(counts[key]);
+      row.appendChild(name);
+      row.appendChild(num);
+      box.appendChild(row);
+    });
+}
+
 function renderFipStrikeHistoryModal() {
+  renderFipRapRejectionSummary();
   const listEl = document.getElementById("strike-history-list");
   const emptyEl = document.getElementById("strike-history-empty");
   if (!listEl) return;
@@ -1770,9 +1833,10 @@ function setupStrikeHelpAndHistoryModals() {
   if (clearHistBtn) {
     clearHistBtn.addEventListener("click", async () => {
       fipStrikeHistory = [];
+      fipRapRejections = [];
       updateFipStrikeHistoryBadge();
       renderFipStrikeHistoryModal();
-      await chrome.storage.local.set({ fipStrikeHistory: [] });
+      await chrome.storage.local.set({ fipStrikeHistory: [], fipRapRejections: [] });
     });
   }
 
@@ -4623,7 +4687,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     const startIdx = FIP_STRIKE_STATIONS.indexOf(stationKey);
     const isCoreOrigin = startIdx >= 0;
     const skippedKeys = [stationKey];
-    const skippedEntries = [{ stationName: currentStation.name, trackLabel: currentLabel, isCore: isCoreOrigin }];
+    const skippedEntries = [{ stationKey, stationName: currentStation.name, trackLabel: currentLabel, isCore: isCoreOrigin }];
     const skippedSummaries = [`${currentStation.name} ("${currentLabel}")`];
     fipLastSkippedTrack = track;
     fipLastSkippedFromStation = stationKey;
@@ -4645,7 +4709,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
       if (candidateVerdict && candidateVerdict.isRap === true) {
         const candidateLabel = formatFipTrackLabel(candidateTrack);
         skippedKeys.push(candidateKey);
-        skippedEntries.push({ stationName: candidateStation.name, trackLabel: candidateLabel, isCore: true });
+        skippedEntries.push({ stationKey: candidateKey, stationName: candidateStation.name, trackLabel: candidateLabel, isCore: true });
         skippedSummaries.push(`${candidateStation.name} ("${candidateLabel}")`);
       } else {
         safeKey = candidateKey;
@@ -4660,6 +4724,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     const tierInfo = getFipStrikeTier(coreSkippedCount, totalStations);
     // Only core stations count toward complaint emails and history (Hip-Hop never does)
     const coreEntries = skippedEntries.filter((e) => e.isCore);
+    await recordFipRapRejections(skippedEntries);
 
     if (!safeKey) {
       // ALL 5 core FIP stations are playing rap at the same time: STRIKE!
