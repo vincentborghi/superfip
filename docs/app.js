@@ -3490,6 +3490,21 @@ function setupFipLyricsControls() {
     });
   }
   if (altBtn && altPanel) {
+    // Remote control from the pop-out lyrics window (search / select an alternate version)
+    chrome.storage.onChanged.addListener(async (changes, areaName) => {
+      if (areaName !== "local" || !changes.fipPopoutAltRequest) return;
+      const req = changes.fipPopoutAltRequest.newValue;
+      if (!req || !currentFipTrack) return;
+      if (req.action === "search") {
+        const candidates = await searchAlternateLyricsForCurrentTrack();
+        publishAlternateLyricsToPopout(candidates, currentFipTrack, false);
+      } else if (req.action === "select") {
+        const cand = fipLyricsCurrentCandidates[Number(req.idx)];
+        if (!cand) return;
+        await applyLyricsCandidate(currentFipTrack, cand, { scrollIntoView: false, resetTiming: true });
+        publishAlternateLyricsToPopout(fipLyricsCurrentCandidates, currentFipTrack, false);
+      }
+    });
     altBtn.addEventListener("click", async () => {
       const isOpen = !altPanel.classList.contains("d-none");
       if (isOpen) {
@@ -3499,11 +3514,7 @@ function setupFipLyricsControls() {
       if (!currentFipTrack) return;
       altPanel.classList.remove("d-none");
       altPanel.innerHTML = `<div class="small text-muted py-1"><span class="spinner-border spinner-border-sm me-2"></span>Searching alternate lyrics versions...</div>`;
-      const targetDur = (Number(currentFipTrack.end) > Number(currentFipTrack.start))
-        ? Number(currentFipTrack.end) - Number(currentFipTrack.start)
-        : 0;
-      const candidates = await fetchAlternateLyricsCandidates(currentFipTrack.artist, currentFipTrack.title, targetDur);
-      fipLyricsCurrentCandidates = candidates;
+      const candidates = await searchAlternateLyricsForCurrentTrack();
       renderAlternateLyricsPanel(candidates, currentFipTrack, altPanel);
     });
     altPanel.addEventListener("click", async (e) => {
@@ -4043,6 +4054,42 @@ async function fetchAlternateLyricsCandidates(artist, title, targetDurationSec =
   return deduped.slice(0, 10);
 }
 
+async function searchAlternateLyricsForCurrentTrack() {
+  const track = currentFipTrack;
+  if (!track) return [];
+  const targetDur = (Number(track.end) > Number(track.start))
+    ? Number(track.end) - Number(track.start)
+    : 0;
+  const candidates = await fetchAlternateLyricsCandidates(track.artist, track.title, targetDur);
+  fipLyricsCurrentCandidates = candidates;
+  return candidates;
+}
+
+// Share the list of alternate versions with the pop-out lyrics window
+function publishAlternateLyricsToPopout(candidates, track, loading) {
+  const items = (candidates || []).map((cand, idx) => {
+    const parts = [cand.source];
+    if (cand.albumName) parts.push(cand.albumName);
+    if (cand.duration > 0) parts.push(formatDurationShort(cand.duration));
+    parts.push(`${cand.lineCount} lines`);
+    return {
+      idx,
+      id: cand.id || "",
+      title: [cand.trackName || track.title, cand.artistName || track.artist].filter(Boolean).join(" - "),
+      sub: parts.join(" \u00b7 "),
+      isSynced: Boolean(cand.isSynced)
+    };
+  });
+  chrome.storage.local.set({
+    fipPopoutAltCandidates: {
+      loading: Boolean(loading),
+      selectedId: fipLyricsSelectedCandidateId,
+      items,
+      ts: Date.now()
+    }
+  });
+}
+
 function renderAlternateLyricsPanel(candidates, track, panelEl) {
   if (!panelEl) return;
   panelEl.innerHTML = "";
@@ -4074,7 +4121,7 @@ function renderAlternateLyricsPanel(candidates, track, panelEl) {
     meta.className = "fip-lyrics-alt-meta";
     const t = document.createElement("div");
     t.className = "fip-lyrics-alt-title";
-    t.textContent = [cand.trackName || track.title, cand.artistName || track.artist].filter(Boolean).join(" - ");
+    t.textContent = `#${idx + 1} ` + [cand.trackName || track.title, cand.artistName || track.artist].filter(Boolean).join(" - ");
     const sub = document.createElement("div");
     sub.className = "fip-lyrics-alt-sub";
     const parts = [cand.source];
@@ -4178,7 +4225,13 @@ async function applyLyricsCandidate(track, data, options = {}) {
   fipLyricsCurrentTrackKey = nextTrackKey;
 
   const parsed = data.syncedLyrics ? parseLrcLyrics(data.syncedLyrics) : [];
-  const sourceLabel = data.source || "LRCLIB";
+  const sourceLabelBase = data.source || "LRCLIB";
+  const versionIdx = fipLyricsCurrentCandidates.findIndex((c) => c.id && c.id === data.id);
+  const sourceLabel = [
+    sourceLabelBase,
+    versionIdx >= 0 ? `#${versionIdx + 1}` : "",
+    data.duration > 0 ? formatDurationShort(data.duration) : ""
+  ].filter(Boolean).join(" \u00b7 ");
   const isSynced = parsed.length > 0 && fipLyricsTrackStartTs > 0;
   const plainLines = (data.plainLyrics || parsed.map((l) => l.text).join("\n")).split(/\r?\n/);
   const sampleText = isSynced ? parsed.map((l) => l.text).join(" ") : plainLines.join(" ");

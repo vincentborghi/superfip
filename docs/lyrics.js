@@ -462,6 +462,73 @@ function renderPopLyricsState(state) {
   }
 }
 
+function renderPopAltPanel(data) {
+  const panel = document.getElementById("pop-lyrics-alt-panel");
+  if (!panel || !data) return;
+  panel.classList.remove("d-none");
+  panel.innerHTML = "";
+
+  const header = document.createElement("div");
+  header.className = "d-flex justify-content-between align-items-center mb-1";
+  const lbl = document.createElement("span");
+  lbl.className = "small fw-bold";
+  const items = Array.isArray(data.items) ? data.items : [];
+  lbl.textContent = data.loading
+    ? "Searching alternate lyrics versions..."
+    : (items.length > 0 ? `Alternate versions (${items.length}) - click to switch` : "No alternate versions found");
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn btn-sm fip-btn py-0 px-1";
+  closeBtn.style.fontSize = "0.66rem";
+  closeBtn.textContent = "\u00d7";
+  closeBtn.addEventListener("click", () => panel.classList.add("d-none"));
+  header.appendChild(lbl);
+  header.appendChild(closeBtn);
+  panel.appendChild(header);
+
+  items.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `fip-lyrics-alt-item${item.id && item.id === data.selectedId ? " is-selected" : ""}`;
+    const meta = document.createElement("div");
+    meta.className = "fip-lyrics-alt-meta";
+    const t = document.createElement("div");
+    t.className = "fip-lyrics-alt-title";
+    t.textContent = `#${item.idx + 1} ${item.title}`;
+    const sub = document.createElement("div");
+    sub.className = "fip-lyrics-alt-sub";
+    sub.textContent = item.sub;
+    meta.appendChild(t);
+    meta.appendChild(sub);
+    const badge = document.createElement("span");
+    badge.className = item.isSynced
+      ? "badge bg-success-subtle text-success border border-success-subtle"
+      : "badge bg-light text-secondary border";
+    badge.textContent = item.isSynced ? "Synced" : "Text";
+    btn.appendChild(meta);
+    btn.appendChild(badge);
+    btn.addEventListener("click", () => {
+      chrome.storage.local.set({ fipPopoutAltRequest: { action: "select", idx: item.idx, ts: Date.now() } });
+      panel.classList.add("d-none");
+    });
+    panel.appendChild(btn);
+  });
+}
+
+function setupPopAltLyrics() {
+  const altBtn = document.getElementById("pop-lyrics-alt-btn");
+  const panel = document.getElementById("pop-lyrics-alt-panel");
+  if (!altBtn || !panel) return;
+  altBtn.addEventListener("click", () => {
+    if (!panel.classList.contains("d-none")) {
+      panel.classList.add("d-none");
+      return;
+    }
+    renderPopAltPanel({ loading: true, items: [], selectedId: "" });
+    chrome.storage.local.set({ fipPopoutAltRequest: { action: "search", ts: Date.now() } });
+  });
+}
+
 async function openPinnedCopyFromPopout(pinBtn) {
   const state = popCurrentState;
   if (!state) return;
@@ -555,6 +622,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (isPinnedMode) {
     if (pinBtn) pinBtn.classList.add("d-none");
+    const altBtnPinned = document.getElementById("pop-lyrics-alt-btn");
+    if (altBtnPinned) altBtnPinned.classList.add("d-none");
     if (pinnedBadge) pinnedBadge.classList.remove("d-none");
 
     const copyBtn = document.getElementById("pop-lyrics-copy-btn");
@@ -644,6 +713,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       openPinnedCopyFromPopout(pinBtn);
     });
   }
+  setupPopAltLyrics();
   updateOffsetLabel();
   if (autoScrollToggle) {
     autoScrollToggle.checked = popAutoScroll;
@@ -767,6 +837,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         updatePopHighlight();
         popSyncInterval = setInterval(updatePopHighlight, 300);
       }
+    }
+    if (changes.fipPopoutAltCandidates) {
+      renderPopAltPanel(changes.fipPopoutAltCandidates.newValue);
     }
     if (changes.fipPopoutLyricsState) {
       renderPopLyricsState(changes.fipPopoutLyricsState.newValue);
