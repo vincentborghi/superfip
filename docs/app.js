@@ -4723,7 +4723,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     showFipAntiRapAlert(
       "alert-warning",
       "\ud83e\udd22",
-      `Rap detected on ${currentStation.name} ("${currentLabel}"). Press Play to auto-switch.`,
+      `Rap detected on ${currentStation.name} ("${currentLabel}", genre: ${verdict.genre || "Rap"}). Press Play to auto-switch.`,
       true,
       false,
       [stationKey]
@@ -4741,7 +4741,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
     const isCoreOrigin = startIdx >= 0;
     const skippedKeys = [stationKey];
     const skippedEntries = [{ stationKey, stationName: currentStation.name, trackLabel: currentLabel, isCore: isCoreOrigin }];
-    const skippedSummaries = [`${currentStation.name} ("${currentLabel}")`];
+    const skippedSummaries = [`${currentStation.name} ("${currentLabel}", genre: ${verdict.genre || "Rap"})`];
     fipLastSkippedTrack = track;
     fipLastSkippedFromStation = stationKey;
 
@@ -4763,7 +4763,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
         const candidateLabel = formatFipTrackLabel(candidateTrack);
         skippedKeys.push(candidateKey);
         skippedEntries.push({ stationKey: candidateKey, stationName: candidateStation.name, trackLabel: candidateLabel, isCore: true });
-        skippedSummaries.push(`${candidateStation.name} ("${candidateLabel}")`);
+        skippedSummaries.push(`${candidateStation.name} ("${candidateLabel}", genre: ${candidateVerdict.genre || "Rap"})`);
       } else {
         safeKey = candidateKey;
         safeTrack = candidateTrack;
@@ -4817,7 +4817,7 @@ async function evaluateAntiRapForTrack(track, stationKey, seq) {
       const alertClass = isMultiSkip ? "alert-danger" : "alert-warning";
       const msg = isMultiSkip && tierInfo
         ? `${tierInfo.label} - rap on ${skippedSummaries.join(" \u00b7 ")} -> switched to ${safeStation.name}.`
-        : `Rap detected on ${currentStation.name} ("${currentLabel}") -> switched to ${safeStation.name}.`;
+        : `Rap detected on ${currentStation.name} ("${currentLabel}", genre: ${verdict.genre || "Rap"}) -> switched to ${safeStation.name}.`;
       const isCoreMulti = coreEntries.length > 1;
       const complaintEmail = isCoreMulti
         ? buildFipComplaintEmail(coreEntries, false, safeStation.name, tierInfo)
