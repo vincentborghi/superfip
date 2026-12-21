@@ -194,7 +194,7 @@ body.standalone-window .app-container {
 }
 
 /* FIP Live: Refined Vintage K7 Cassette Deck Theme */
-#tab-fip {
+:is(#tab-fip, #fip-lyrics-sidebar) {
   --k7-bg: #f7f3eb;
   --k7-paper: #fffdf9;
   --k7-surface: #efe8dc;
@@ -220,7 +220,7 @@ body.standalone-window .app-container {
   background-color: #f7f3eb;
 }
 
-#tab-fip .fip-card {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   background-color: var(--k7-paper);
   border: var(--ui-border-width) solid var(--k7-border);
   border-radius: var(--ui-radius);
@@ -229,7 +229,7 @@ body.standalone-window .app-container {
 }
 
 /* Subtle vintage K7 multi-color stripe (TDK / Maxell nod) */
-#tab-fip .fip-cassette-stripe {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-cassette-stripe {
   height: 4px;
   border-radius: max(0px, calc(var(--ui-radius) - var(--ui-border-width))) max(0px, calc(var(--ui-radius) - var(--ui-border-width))) 0 0;
   background: linear-gradient(90deg,
@@ -240,33 +240,33 @@ body.standalone-window .app-container {
   );
 }
 
-#tab-fip .fip-card-header {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-card-header {
   background-color: #faf6ee;
   border-bottom: var(--ui-border-width) solid var(--k7-border);
   border-radius: max(0px, calc(var(--ui-radius) - var(--ui-border-width))) max(0px, calc(var(--ui-radius) - var(--ui-border-width))) 0 0;
   color: var(--k7-ink);
 }
 
-#tab-fip .fip-collapsible-header {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-collapsible-header {
   cursor: pointer;
   transition: background-color 0.14s ease;
 }
 
-#tab-fip .fip-collapsible-header:hover {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-collapsible-header:hover {
   background-color: #f3ece0;
 }
 
 /* Round corners cleanly when card body is hidden */
-#tab-fip .fip-card:has(> .card-body.d-none) > .fip-card-header {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-card:has(> .card-body.d-none) > .fip-card-header {
   border-bottom: none;
   border-radius: max(0px, calc(var(--ui-radius) - var(--ui-border-width)));
 }
 
-#tab-fip .fip-divider.border-bottom {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-divider.border-bottom {
   border-bottom: var(--ui-border-width) solid var(--k7-border) !important;
 }
 
-#tab-fip .fip-divider.border-top {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-divider.border-top {
   border-top: var(--ui-border-width) solid var(--k7-border) !important;
 }
 
@@ -297,20 +297,20 @@ body.standalone-window .app-container {
   background-color: var(--k7-surface);
 }
 
-#tab-fip .fip-section-title {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-section-title {
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--k7-ink);
   letter-spacing: 0.01em;
 }
 
-#tab-fip .fip-inline-label {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-inline-label {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--k7-muted);
 }
 
-#tab-fip .fip-field-label {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-field-label {
   width: 48px;
   font-size: 0.71rem;
   font-weight: 700;
@@ -319,7 +319,7 @@ body.standalone-window .app-container {
   text-transform: uppercase;
 }
 
-#tab-fip .fip-status-badge {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-status-badge {
   background-color: #ffffff;
   color: var(--k7-muted);
   border: 1px solid var(--k7-border);
@@ -329,7 +329,7 @@ body.standalone-window .app-container {
   padding: 0.22em 0.6em;
 }
 
-#tab-fip .fip-saved-pill {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-saved-pill {
   font-size: 0.68rem;
   font-weight: 700;
   color: var(--k7-teal-dark);
@@ -340,7 +340,7 @@ body.standalone-window .app-container {
 }
 
 /* Collapse/Expand Chevron Button */
-#tab-fip .fip-chevron-btn {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-chevron-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -357,13 +357,13 @@ body.standalone-window .app-container {
   transition: transform 0.16s ease, background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-#tab-fip .fip-chevron-btn:hover {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-chevron-btn:hover {
   background-color: var(--k7-surface);
   border-color: var(--k7-border);
   color: var(--k7-ink);
 }
 
-#tab-fip .fip-chevron-btn.is-collapsed {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-chevron-btn.is-collapsed {
   transform: rotate(-90deg);
 }
 
@@ -836,7 +836,7 @@ body.standalone-window .app-container {
 }
 
 /* Secondary & Primary K7 Buttons inside FIP tab & pop-out lyrics window */
-#tab-fip .fip-btn {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-btn {
   font-size: 0.73rem;
   font-weight: 600;
   padding: 3px 10px;
@@ -849,17 +849,17 @@ body.standalone-window .app-container {
   text-decoration: none;
 }
 
-#tab-fip .fip-btn:hover {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-btn:hover {
   background-color: var(--k7-key-hover);
   color: var(--k7-ink);
 }
 
-#tab-fip .fip-btn:active {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-btn:active {
   transform: translateY(1px);
   box-shadow: none;
 }
 
-#tab-fip .fip-btn-primary {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-btn-primary {
   background-color: var(--k7-amber);
   color: #2b210d;
   border-color: var(--k7-amber-dark);
@@ -867,21 +867,21 @@ body.standalone-window .app-container {
   box-shadow: 0 2px 0 var(--k7-amber-dark);
 }
 
-#tab-fip .fip-btn-primary:hover {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-btn-primary:hover {
   background-color: #edb045;
   color: #2b210d;
 }
 
 /* Uniform Inputs & Selects */
-#tab-fip .form-control-sm,
-#tab-fip .fip-compact-select {
+:is(#tab-fip, #fip-lyrics-sidebar) .form-control-sm,
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-compact-select {
   background-color: #ffffff;
   border: 1px solid var(--k7-border-strong);
   border-radius: 7px;
   color: var(--k7-ink);
 }
 
-#tab-fip .fip-compact-select {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-compact-select {
   font-size: 0.72rem;
   height: 26px;
   width: auto;
@@ -889,14 +889,14 @@ body.standalone-window .app-container {
   cursor: pointer;
 }
 
-#tab-fip .form-control-sm:focus,
-#tab-fip .fip-compact-select:focus {
+:is(#tab-fip, #fip-lyrics-sidebar) .form-control-sm:focus,
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-compact-select:focus {
   border-color: var(--k7-berry);
   box-shadow: 0 0 0 0.15rem rgba(214, 51, 108, 0.16);
 }
 
 /* Lyrics Toolbar & Vintage Notepad Sheet */
-#tab-fip .fip-lyrics-toolbar {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-toolbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -968,6 +968,7 @@ body.standalone-window .app-container {
   max-height: 280px;
   overflow-y: auto;
   scroll-behavior: smooth;
+  user-select: text;
   line-height: 1.65;
   background-color: #fffcf5;
   background-image: repeating-linear-gradient(
@@ -1043,17 +1044,17 @@ body.standalone-window .app-container {
    Strictly scoped to #tab-fip and popped-out lyrics.html
    ============================================================ */
 
-#tab-fip {
+:is(#tab-fip, #fip-lyrics-sidebar) {
   position: relative;
   font-family: var(--ui-font);
 }
 
-#tab-fip .fip-card {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   border-width: var(--ui-border-width);
   border-radius: var(--ui-radius);
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-card {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   background-color: var(--ui-surface) !important;
   border: var(--ui-border-width) solid var(--ui-border) !important;
   border-radius: var(--ui-radius) !important;
@@ -1090,8 +1091,8 @@ html[data-ui-customized="true"] #tab-fip .fip-peek-cover {
   background-color: var(--ui-surface-alt) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-card-header,
-html[data-ui-customized="true"] #tab-fip .fip-collapsible-header:hover {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card-header,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-collapsible-header:hover {
   background-color: var(--ui-surface-alt) !important;
   border-bottom: var(--ui-border-width) solid var(--ui-border) !important;
   color: var(--ui-text) !important;
@@ -1099,48 +1100,48 @@ html[data-ui-customized="true"] #tab-fip .fip-collapsible-header:hover {
   border-top-right-radius: max(0px, calc(var(--ui-radius) - var(--ui-border-width)));
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-divider.border-bottom {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-divider.border-bottom {
   border-bottom: var(--ui-border-width) solid var(--ui-border) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-divider.border-top {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-divider.border-top {
   border-top: var(--ui-border-width) solid var(--ui-border) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .text-muted,
-html[data-ui-customized="true"] #tab-fip .text-secondary {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .text-muted,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .text-secondary {
   color: var(--ui-text-muted) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .form-control,
-html[data-ui-customized="true"] #tab-fip .form-select {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .form-control,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .form-select {
   background-color: var(--ui-surface) !important;
   color: var(--ui-text) !important;
   border: min(var(--ui-border-width), 2.5px) solid var(--ui-border-strong) !important;
   border-radius: max(0px, calc(var(--ui-radius) * 0.7)) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .form-control::placeholder {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .form-control::placeholder {
   color: var(--ui-text-muted) !important;
   opacity: 0.75;
 }
 
-html[data-ui-customized="true"] #tab-fip .form-control:focus,
-html[data-ui-customized="true"] #tab-fip .form-select:focus {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .form-control:focus,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .form-select:focus {
   border-color: var(--ui-accent) !important;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 28%, transparent) !important;
 }
 
-html[data-ui-dark="true"] #tab-fip .btn-close {
+html[data-ui-dark="true"] :is(#tab-fip, #fip-lyrics-sidebar) .btn-close {
   filter: invert(1) grayscale(100%) brightness(200%);
 }
 
-html[data-ui-dark="true"] #tab-fip .form-select {
+html[data-ui-dark="true"] :is(#tab-fip, #fip-lyrics-sidebar) .form-select {
   color-scheme: dark;
 }
 
 /* FIP tab theme variable mapping when user picks a theme or custom colors */
-html[data-ui-customized="true"] #tab-fip {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) {
   --k7-bg: var(--ui-bg);
   --k7-paper: var(--ui-surface);
   --k7-surface: var(--ui-surface-alt);
@@ -1156,50 +1157,51 @@ html[data-ui-customized="true"] #tab-fip {
 }
 
 html[data-ui-customized="true"] .main-view:has(#tab-fip.active),
+html[data-ui-customized="true"] #fip-lyrics-sidebar,
 html[data-ui-customized="true"] body.lyrics-popout-body {
   background-color: var(--ui-bg) !important;
 }
 
 html[data-ui-customized="true"] #tab-fip .fip-track-artist,
 html[data-ui-customized="true"] #tab-fip .fip-chip-link,
-html[data-ui-customized="true"] #tab-fip .fip-status-badge {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-status-badge {
   color: var(--ui-text);
 }
 
 html[data-ui-customized="true"] #tab-fip .fip-chip-link,
-html[data-ui-customized="true"] #tab-fip .fip-status-badge,
-html[data-ui-customized="true"] #tab-fip .form-control-sm,
-html[data-ui-customized="true"] #tab-fip .fip-compact-select {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-status-badge,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .form-control-sm,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-compact-select {
   background-color: var(--ui-surface);
   border-color: var(--ui-border-strong);
   color: var(--ui-text);
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-lyrics-box,
-html[data-ui-customized="true"] #tab-fip .fip-lyrics-box.fip-lyrics-compact {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-box,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-box.fip-lyrics-compact {
   background-color: var(--ui-surface-alt);
   background-image: none;
   border-color: var(--ui-border);
   color: var(--ui-text);
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-lyric-line {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line {
   color: var(--ui-text);
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-lyric-line.past {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.past {
   color: var(--ui-text-muted);
   opacity: 0.72;
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-lyric-line.active {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.active {
   background-color: color-mix(in srgb, var(--ui-accent) 26%, var(--ui-surface));
   color: var(--ui-text);
   border-left: 3px solid var(--ui-accent);
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-lyric-fr,
-html[data-ui-customized="true"] #tab-fip .fip-lyric-line.active .fip-lyric-fr {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-fr,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.active .fip-lyric-fr {
   color: var(--ui-text-muted);
   border-left-color: var(--ui-border-strong);
 }
@@ -1218,7 +1220,7 @@ html[data-ui-customized="true"] #tab-fip .fip-genre-pill {
   border-color: var(--ui-border-strong) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-cassette-stripe {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-cassette-stripe {
   background: linear-gradient(90deg, var(--ui-accent) 0%, var(--ui-border-strong) 55%, var(--ui-accent-hover) 100%);
 }
 
@@ -1226,43 +1228,46 @@ html[data-ui-customized="true"] #tab-fip .fip-cassette-stripe {
    Theme Signature Flourishes (FIP Live only)
    ============================================================ */
 
-html[data-ui-theme="neobrutalist"] #tab-fip .fip-card-header,
+html[data-ui-theme="neobrutalist"] .superfip-header .superfip-wordmark,
+html[data-ui-theme="neobrutalist"] .superfip-header .btn,
+html[data-ui-theme="neobrutalist"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card-header,
 html[data-ui-theme="neobrutalist"] #tab-fip .fip-station-btn,
 html[data-ui-theme="neobrutalist"] #tab-fip .fip-deck-key,
-html[data-ui-theme="neobrutalist"] #tab-fip .btn {
+html[data-ui-theme="neobrutalist"] :is(#tab-fip, #fip-lyrics-sidebar) .btn {
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-weight: 700;
 }
 
-html[data-ui-theme="neobrutalist"] #tab-fip .fip-card {
+html[data-ui-theme="neobrutalist"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   box-shadow: 4px 4px 0 var(--ui-border-strong) !important;
 }
 
-html[data-ui-theme="synthwave"] #tab-fip .fip-card {
+html[data-ui-theme="synthwave"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   box-shadow: 0 0 12px color-mix(in srgb, var(--ui-border) 38%, transparent),
               inset 0 0 0 1px color-mix(in srgb, var(--ui-border-strong) 22%, transparent) !important;
 }
 
 html[data-ui-theme="synthwave"] #tab-fip .fip-station-btn.active,
-html[data-ui-theme="synthwave"] #tab-fip .fip-btn-primary {
+html[data-ui-theme="synthwave"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-btn-primary {
   box-shadow: 0 0 12px color-mix(in srgb, var(--ui-accent) 55%, transparent);
 }
 
-html[data-ui-theme="terminal"] #tab-fip h1,
-html[data-ui-theme="terminal"] #tab-fip h2,
-html[data-ui-theme="terminal"] #tab-fip h3,
+html[data-ui-theme="terminal"] .superfip-wordmark,
+html[data-ui-theme="terminal"] :is(#tab-fip, #fip-lyrics-sidebar) h1,
+html[data-ui-theme="terminal"] :is(#tab-fip, #fip-lyrics-sidebar) h2,
+html[data-ui-theme="terminal"] :is(#tab-fip, #fip-lyrics-sidebar) h3,
 html[data-ui-theme="terminal"] #tab-fip .fip-track-title,
-html[data-ui-theme="terminal"] #tab-fip .fip-section-title,
+html[data-ui-theme="terminal"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-section-title,
 html[data-ui-theme="terminal"] #tab-fip .fip-station-btn.active {
   text-shadow: 0 0 8px rgba(74, 222, 128, 0.55);
 }
 
-html[data-ui-theme="terminal"] #tab-fip .fip-card {
+html[data-ui-theme="terminal"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   box-shadow: 0 0 10px rgba(34, 197, 94, 0.16) !important;
 }
 
-html[data-ui-theme="bauhaus"] #tab-fip .fip-card {
+html[data-ui-theme="bauhaus"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   box-shadow: 3px 3px 0 rgba(20, 20, 20, 0.18) !important;
 }
 
@@ -1280,8 +1285,17 @@ html[data-ui-theme="bauhaus"] #tab-fip > .fip-card:nth-child(even) {
    ============================================================ */
 
 .main-view:has(#tab-fip.active),
-body.lyrics-popout-body {
+#fip-lyrics-sidebar,
+body.lyrics-popout-body,
+body:not(.lyrics-popout-body) .app-header.superfip-header::before,
+body:not(.lyrics-popout-body) .app-header.superfip-header .superfip-header-left,
+body:not(.lyrics-popout-body) .app-header.superfip-header .superfip-settings-btn,
+body:not(.lyrics-popout-body) #btn-toggle-gui-tuner:not(.is-open) {
   filter: hue-rotate(var(--synth-hue, 0deg)) saturate(var(--synth-sat, 100%)) invert(var(--synth-invert, 0));
+}
+
+body:not(.lyrics-popout-body) #btn-toggle-gui-tuner.is-open {
+  filter: none !important;
 }
 
 /* WARP fader: playful alternating tilts */
@@ -1311,7 +1325,7 @@ html[data-synth-warped="true"] #tab-fip .btn:nth-child(even) {
 }
 
 /* FX 1: CRT scanlines + phosphor vignette (scoped to #tab-fip) */
-html[data-fx-crt="true"] #tab-fip::after {
+html[data-fx-crt="true"] :is(#tab-fip, #fip-lyrics-sidebar)::after {
   content: "";
   position: absolute;
   inset: -12px;
@@ -1328,7 +1342,7 @@ html[data-fx-crt="true"] #tab-fip::after {
     radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.28) 100%);
 }
 
-html[data-fx-crt="true"] #tab-fip {
+html[data-fx-crt="true"] :is(#tab-fip, #fip-lyrics-sidebar) {
   text-shadow: 0 0 2px color-mix(in srgb, var(--ui-text) 25%, transparent);
 }
 
@@ -1342,10 +1356,10 @@ html[data-fx-crt="true"] #tab-fip {
   100% { transform: scale(1, 1) rotate(0deg); }
 }
 
-html.fx-boing-burst #tab-fip .fip-card,
+html.fx-boing-burst :is(#tab-fip, #fip-lyrics-sidebar) .fip-card,
 html.fx-boing-burst #tab-fip .fip-station-btn,
 html.fx-boing-burst #tab-fip .fip-deck-key,
-html.fx-boing-burst #tab-fip .btn {
+html.fx-boing-burst :is(#tab-fip, #fip-lyrics-sidebar) .btn {
   animation: synth-boing-burst 0.72s cubic-bezier(0.34, 1.65, 0.5, 1) both;
 }
 
@@ -1359,8 +1373,8 @@ html.fx-boing-burst #tab-fip .fip-station-btn:nth-child(3n) {
   animation-delay: 110ms;
 }
 
-html[data-fx-boing="true"] #tab-fip .fip-card,
-html[data-fx-boing="true"] #tab-fip .btn,
+html[data-fx-boing="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card,
+html[data-fx-boing="true"] :is(#tab-fip, #fip-lyrics-sidebar) .btn,
 html[data-fx-boing="true"] #tab-fip .fip-station-btn,
 html[data-fx-boing="true"] #tab-fip .fip-deck-key {
   transition: transform 0.38s cubic-bezier(0.34, 1.85, 0.5, 1),
@@ -1368,13 +1382,13 @@ html[data-fx-boing="true"] #tab-fip .fip-deck-key {
               background-color 0.15s ease !important;
 }
 
-html[data-fx-boing="true"] #tab-fip .btn:hover,
+html[data-fx-boing="true"] :is(#tab-fip, #fip-lyrics-sidebar) .btn:hover,
 html[data-fx-boing="true"] #tab-fip .fip-station-btn:hover,
 html[data-fx-boing="true"] #tab-fip .fip-deck-key:hover {
   transform: scale(1.07) rotate(-1.5deg) !important;
 }
 
-html[data-fx-boing="true"] #tab-fip .btn:active,
+html[data-fx-boing="true"] :is(#tab-fip, #fip-lyrics-sidebar) .btn:active,
 html[data-fx-boing="true"] #tab-fip .fip-station-btn:active,
 html[data-fx-boing="true"] #tab-fip .fip-deck-key:active {
   transform: scale(0.9, 1.12) !important;
@@ -1397,17 +1411,19 @@ html[data-fx-boing="true"] #tab-fip .fip-card:hover {
   100% { border-color: #ff2a85; box-shadow: 0 0 12px rgba(255, 42, 133, 0.35); }
 }
 
-html[data-fx-disco="true"] #tab-fip .fip-cassette-stripe,
+html[data-fx-disco="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-cassette-stripe,
 html[data-fx-disco="true"] #tab-fip .fip-station-btn.active {
   animation: synth-disco-hue 3.6s linear infinite;
 }
 
-html[data-fx-disco="true"] #tab-fip .fip-card {
+html[data-fx-disco="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card,
+html[data-fx-disco="true"] body:not(.lyrics-popout-body) .app-header.superfip-header::before {
   animation: synth-disco-border 3.6s linear infinite;
 }
 
 /* FX 4: GRID blueprint / synth grid backdrop */
 html[data-fx-grid="true"] .main-view:has(#tab-fip.active),
+html[data-fx-grid="true"] #fip-lyrics-sidebar,
 html[data-fx-grid="true"] body.lyrics-popout-body {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--ui-accent) 18%, transparent) 1px, transparent 1px),
@@ -1416,17 +1432,17 @@ html[data-fx-grid="true"] body.lyrics-popout-body {
 }
 
 /* FX 5: 3D POP chunky arcade shadows */
-html[data-fx-pop3d="true"] #tab-fip .fip-card {
+html[data-fx-pop3d="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   box-shadow: 5px 5px 0 var(--ui-border-strong) !important;
 }
 
-html[data-fx-pop3d="true"] #tab-fip .btn:not(.btn-link),
+html[data-fx-pop3d="true"] :is(#tab-fip, #fip-lyrics-sidebar) .btn:not(.btn-link),
 html[data-fx-pop3d="true"] #tab-fip .fip-station-btn,
 html[data-fx-pop3d="true"] #tab-fip .fip-deck-key {
   box-shadow: 3px 3px 0 var(--ui-border-strong) !important;
 }
 
-html[data-fx-pop3d="true"] #tab-fip .btn:not(.btn-link):active,
+html[data-fx-pop3d="true"] :is(#tab-fip, #fip-lyrics-sidebar) .btn:not(.btn-link):active,
 html[data-fx-pop3d="true"] #tab-fip .fip-station-btn:active,
 html[data-fx-pop3d="true"] #tab-fip .fip-deck-key:active {
   transform: translate(2px, 2px) !important;
@@ -1434,22 +1450,23 @@ html[data-fx-pop3d="true"] #tab-fip .fip-deck-key:active {
 }
 
 /* FX 6: NEON electric glow */
-html[data-fx-neon="true"] #tab-fip .fip-card {
+html[data-fx-neon="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   border-color: #00f5d4 !important;
   box-shadow: 0 0 10px rgba(0, 245, 212, 0.45),
               0 0 22px rgba(255, 42, 133, 0.28),
               inset 0 0 8px rgba(0, 245, 212, 0.12) !important;
 }
 
-html[data-fx-neon="true"] #tab-fip h1,
-html[data-fx-neon="true"] #tab-fip h2,
-html[data-fx-neon="true"] #tab-fip h3,
+html[data-fx-neon="true"] .superfip-wordmark,
+html[data-fx-neon="true"] :is(#tab-fip, #fip-lyrics-sidebar) h1,
+html[data-fx-neon="true"] :is(#tab-fip, #fip-lyrics-sidebar) h2,
+html[data-fx-neon="true"] :is(#tab-fip, #fip-lyrics-sidebar) h3,
 html[data-fx-neon="true"] #tab-fip .fip-track-title,
-html[data-fx-neon="true"] #tab-fip .fip-section-title {
+html[data-fx-neon="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-section-title {
   text-shadow: 0 0 6px rgba(0, 245, 212, 0.75), 0 0 14px rgba(255, 42, 133, 0.55);
 }
 
-html[data-fx-neon="true"] #tab-fip .fip-btn-primary,
+html[data-fx-neon="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-btn-primary,
 html[data-fx-neon="true"] #tab-fip .fip-station-btn.active {
   box-shadow: 0 0 12px rgba(0, 245, 212, 0.65), 0 0 20px rgba(255, 42, 133, 0.35) !important;
 }
@@ -1470,19 +1487,20 @@ html[data-fx-neon="true"] #tab-fip .fip-station-btn.active {
   100% { transform: translate(0, 0) skewX(0deg); }
 }
 
-html[data-fx-glitch="true"] #tab-fip h1,
-html[data-fx-glitch="true"] #tab-fip h2,
-html[data-fx-glitch="true"] #tab-fip h3,
+html[data-fx-glitch="true"] .superfip-wordmark,
+html[data-fx-glitch="true"] :is(#tab-fip, #fip-lyrics-sidebar) h1,
+html[data-fx-glitch="true"] :is(#tab-fip, #fip-lyrics-sidebar) h2,
+html[data-fx-glitch="true"] :is(#tab-fip, #fip-lyrics-sidebar) h3,
 html[data-fx-glitch="true"] #tab-fip .fip-track-title,
-html[data-fx-glitch="true"] #tab-fip .fip-section-title {
+html[data-fx-glitch="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-section-title {
   animation: synth-glitch-text 2.2s infinite;
 }
 
-html[data-fx-glitch="true"] #tab-fip .fip-card {
+html[data-fx-glitch="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   box-shadow: -2px 0 0 rgba(255, 42, 133, 0.55), 2px 0 0 rgba(0, 245, 212, 0.55) !important;
 }
 
-html.fx-glitch-burst #tab-fip .fip-card {
+html.fx-glitch-burst :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   animation: synth-glitch-jolt 0.42s steps(2, end) both;
 }
 
@@ -1493,6 +1511,7 @@ html.fx-glitch-burst #tab-fip .fip-card {
 }
 
 html[data-fx-matrix="true"] .main-view:has(#tab-fip.active),
+html[data-fx-matrix="true"] #fip-lyrics-sidebar,
 html[data-fx-matrix="true"] body.lyrics-popout-body {
   background-image:
     repeating-linear-gradient(
@@ -1508,7 +1527,7 @@ html[data-fx-matrix="true"] body.lyrics-popout-body {
   animation: synth-matrix-rain 4.2s linear infinite;
 }
 
-html[data-fx-matrix="true"] #tab-fip .fip-card {
+html[data-fx-matrix="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-card {
   border-color: rgba(34, 197, 94, 0.65) !important;
 }
 
@@ -1534,11 +1553,14 @@ html[data-fx-wave="true"] #tab-fip > .fip-card:nth-child(even) {
    ============================================================ */
 
 #gui-tuner-panel.gui-tuner-rack {
+  position: relative;
+  z-index: 20;
   flex-shrink: 0;
   max-height: 330px;
   overflow-y: auto;
   background: linear-gradient(180deg, #1b212d 0%, #11151d 100%);
   color: #e2e8f0;
+  border-top: 2px solid #00f5d4;
   border-bottom: 2px solid #00f5d4;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px rgba(0, 0, 0, 0.35);
   padding: 8px 12px 10px;
@@ -2202,10 +2224,33 @@ html[data-fx-wave="true"] #tab-fip > .fip-card:nth-child(even) {
 }
 
 #btn-toggle-gui-tuner.is-open {
-  background: linear-gradient(135deg, #1b212d 0%, #11151d 100%) !important;
+  position: relative;
+  z-index: 30;
+  background: #1b212d !important;
   color: #f8fafc !important;
-  border-color: #00f5d4 !important;
-  box-shadow: 0 0 8px rgba(0, 245, 212, 0.35);
+  border: 2px solid #00f5d4 !important;
+  border-bottom-color: #1b212d !important;
+  border-radius: 10px 10px 0 0 !important;
+  box-shadow: 0 -2px 10px rgba(0, 245, 212, 0.28) !important;
+  transform: none !important;
+}
+
+#btn-toggle-gui-tuner.is-open::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: calc(100% - 1px);
+  height: var(--tuner-bridge-h, 11px);
+  background: #1b212d;
+  border-left: 2px solid #00f5d4;
+  border-right: 2px solid #00f5d4;
+  z-index: 31;
+  pointer-events: none;
+}
+
+#btn-toggle-gui-tuner.is-open.no-bridge::after {
+  display: none;
 }
 
 #btn-toggle-gui-tuner.is-open .gui-style-caret {
@@ -2826,9 +2871,12 @@ html[data-ui-customized="true"] .superfip-modal-close-btn {
 }
 
 /* ============================================================
-   Compact Single-Bar Header & Custom FIP Branding
+   Compact Single-Bar Header & Custom FIP Branding (GUI Style aware)
    ============================================================ */
 body:not(.lyrics-popout-body) .app-header.superfip-header {
+  position: relative;
+  z-index: 25;
+  overflow: visible;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2836,12 +2884,62 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
   padding: 7px 14px;
   height: auto;
   min-height: 46px;
+  background: transparent;
+  border-bottom: none !important;
+  font-family: var(--ui-font);
+}
+
+body:not(.lyrics-popout-body) .app-header.superfip-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background-color: #fffdf9;
   border-bottom: 1px solid #e2d9cb;
   box-shadow: 0 1px 4px rgba(45, 40, 36, 0.05);
 }
 
+body:not(.lyrics-popout-body) .app-container.gui-tuner-open .app-header.superfip-header::before {
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-customized="true"] body:not(.lyrics-popout-body) .app-header.superfip-header::before {
+  background-color: var(--ui-surface) !important;
+  border-bottom: var(--ui-border-width) solid var(--ui-border) !important;
+}
+
+html[data-ui-customized="true"] .superfip-wordmark {
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .superfip-wordmark-accent {
+  color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] .superfip-settings-btn {
+  background-color: var(--ui-surface-alt) !important;
+  color: var(--ui-text) !important;
+  border-color: var(--ui-border-strong) !important;
+  border-radius: max(4px, calc(var(--ui-radius) * 0.7)) !important;
+}
+
+html[data-ui-customized="true"] .superfip-settings-btn:hover {
+  background-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
+  border-color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] .gui-style-trigger-btn:not(.is-open) {
+  background-color: var(--ui-surface-alt) !important;
+  color: var(--ui-text) !important;
+  border-color: var(--ui-accent) !important;
+}
+
 .superfip-header-left {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2849,6 +2947,8 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
 }
 
 .superfip-header-right {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2883,57 +2983,6 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
   color: #149688;
 }
 
-#nav-tabs.superfip-inline-nav {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  margin: 0;
-  background-color: #f1ebe1;
-  border: 1px solid #dfd5c5;
-  border-radius: 999px;
-}
-
-#nav-tabs.superfip-inline-nav .nav-link {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 12px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: #5b4f44;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  white-space: nowrap;
-  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
-}
-
-#nav-tabs.superfip-inline-nav .nav-link:hover {
-  color: #231d19;
-  background-color: rgba(255, 255, 255, 0.65);
-}
-
-#nav-tabs.superfip-inline-nav .nav-link.active {
-  background-color: #d61a6c;
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(214, 26, 108, 0.35);
-}
-
-#nav-tabs.superfip-inline-nav #library-count-badge {
-  font-size: 0.66rem;
-  padding: 2px 5px;
-  border-radius: 999px;
-  background-color: rgba(35, 29, 25, 0.14);
-  color: #3f362f;
-}
-
-#nav-tabs.superfip-inline-nav .nav-link.active #library-count-badge {
-  background-color: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-}
-
 .superfip-settings-btn {
   height: 28px;
 }
@@ -2951,11 +3000,6 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
 
   .superfip-wordmark {
     font-size: 0.96rem;
-  }
-
-  #nav-tabs.superfip-inline-nav .nav-link {
-    padding: 3px 10px;
-    font-size: 0.74rem;
   }
 }
 
@@ -3034,31 +3078,31 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
   color: #9b1c1c;
 }
 
-#tab-fip .fip-tap-sync-btn.is-active {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-tap-sync-btn.is-active {
   background-color: var(--k7-berry);
   border-color: var(--k7-berry-dark);
   color: #ffffff;
 }
 
-#tab-fip .fip-lyrics-box.is-tap-sync-mode .fip-lyric-line {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-box.is-tap-sync-mode .fip-lyric-line {
   cursor: pointer;
   border-left: 2px solid transparent;
   padding-left: 6px;
   transition: background-color 0.1s ease, border-color 0.1s ease;
 }
 
-#tab-fip .fip-lyrics-box.is-tap-sync-mode .fip-lyric-line:hover {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-box.is-tap-sync-mode .fip-lyric-line:hover {
   background-color: rgba(214, 51, 108, 0.1);
   border-left-color: var(--k7-berry);
 }
 
-#tab-fip .fip-lyrics-box .fip-lyric-line.is-tap-anchor {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-box .fip-lyric-line.is-tap-anchor {
   border-left: 3px solid #149688;
   padding-left: 6px;
   background-color: rgba(20, 150, 136, 0.09);
 }
 
-#tab-fip .fip-lyrics-alt-panel {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-panel {
   margin-bottom: 8px;
   padding: 8px;
   border: 1px solid var(--k7-border-strong);
@@ -3068,7 +3112,7 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
   overflow-y: auto;
 }
 
-#tab-fip .fip-lyrics-alt-item {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-item {
   width: 100%;
   text-align: left;
   display: flex;
@@ -3086,25 +3130,25 @@ body:not(.lyrics-popout-body) .app-header.superfip-header {
   transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 
-#tab-fip .fip-lyrics-alt-item:hover,
-#tab-fip .fip-lyrics-alt-item.is-selected {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-item:hover,
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-item.is-selected {
   border-color: var(--k7-berry);
   background-color: rgba(214, 51, 108, 0.07);
 }
 
-#tab-fip .fip-lyrics-alt-meta {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-meta {
   min-width: 0;
   flex: 1 1 auto;
 }
 
-#tab-fip .fip-lyrics-alt-title {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-title {
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-#tab-fip .fip-lyrics-alt-sub {
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-sub {
   font-size: 0.67rem;
   color: var(--k7-ink-muted);
   white-space: nowrap;
@@ -3154,14 +3198,14 @@ html[data-ui-customized="true"] #tab-fip .fip-preview-all-icon {
   color: var(--ui-accent) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-tap-sync-btn.is-active {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-tap-sync-btn.is-active {
   background-color: var(--ui-accent) !important;
   border-color: var(--ui-accent) !important;
   color: var(--ui-accent-contrast) !important;
 }
 
-html[data-ui-customized="true"] #tab-fip .fip-lyrics-alt-panel,
-html[data-ui-customized="true"] #tab-fip .fip-lyrics-alt-item {
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-panel,
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-alt-item {
   background-color: var(--ui-surface-alt) !important;
   border-color: var(--ui-border) !important;
   color: var(--ui-text) !important;
@@ -3229,4 +3273,431 @@ html[data-ui-customized="true"] .strike-history-card.is-strike {
   justify-content: space-between;
   gap: 12px;
   padding: 1px 0;
+}
+
+.rap-rej-details-list {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed currentColor;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rap-rej-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background-color: rgba(128, 128, 128, 0.06);
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+
+.rap-rej-detail-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rap-rej-time {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.67rem;
+  opacity: 0.78;
+}
+
+.rap-rej-station {
+  font-weight: 700;
+  color: var(--ui-accent, #d6336c);
+}
+
+.rap-rej-track {
+  word-break: break-word;
+}
+
+.rap-rej-copy-btn {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  padding: 1px 7px;
+}
+
+/* ============================================================
+   Unified Music Library Manager & Notes Combobox Dropdown
+   ============================================================ */
+#tab-fip .fip-notes-combobox {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#tab-fip .fip-notes-menu {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  right: 0;
+  z-index: 1045;
+  max-height: 180px;
+  overflow-y: auto;
+  background-color: var(--k7-paper);
+  border: 1.5px solid var(--k7-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  padding: 3px;
+}
+
+#tab-fip .fip-notes-menu-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--k7-ink);
+  font-size: 0.76rem;
+  padding: 5px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+#tab-fip .fip-notes-menu-item:hover,
+#tab-fip .fip-notes-menu-item:focus-visible {
+  background-color: var(--k7-surface);
+  color: var(--k7-berry);
+  outline: none;
+}
+
+#tab-fip .fip-library-tracks-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+#tab-fip .fip-lib-track-card {
+  background-color: var(--k7-surface);
+  border: 1px solid var(--k7-border);
+  border-left: 3px solid var(--k7-berry);
+  border-radius: 8px;
+  color: var(--k7-ink);
+}
+
+#tab-fip .fip-lib-track-card .fip-lib-track-title {
+  color: var(--k7-ink);
+  font-weight: 700;
+}
+
+#tab-fip .fip-lib-track-card .fip-lib-track-meta {
+  color: var(--k7-muted);
+}
+
+#tab-fip .fip-lib-track-card .tag-badge {
+  background-color: var(--k7-paper);
+  color: var(--k7-ink);
+  border: 1px solid var(--k7-border);
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-notes-menu {
+  background-color: var(--ui-surface) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-notes-menu-item {
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-notes-menu-item:hover,
+html[data-ui-customized="true"] #tab-fip .fip-notes-menu-item:focus-visible {
+  background-color: var(--ui-surface-alt) !important;
+  color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-lib-track-card {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border) !important;
+  border-left-color: var(--ui-accent) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-lib-track-card .fip-lib-track-title {
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-lib-track-card .fip-lib-track-meta {
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-lib-track-card .tag-badge {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-text) !important;
+  border-color: var(--ui-border) !important;
+}
+
+/* ============================================================
+   Dockable Lyrics Sidebar Layout (Left / Right / Inline)
+   ============================================================ */
+.app-workspace {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 100vh;
+}
+
+body.lyrics-docked:not(.lyrics-popout-body) .app-workspace {
+  max-width: 1440px;
+  margin: 0 auto;
+  align-items: stretch;
+}
+
+body.lyrics-docked:not(.lyrics-popout-body) .app-container {
+  flex: 1 1 0;
+  min-width: 480px;
+  max-width: 860px;
+  margin: 0;
+}
+
+.app-workspace[data-lyrics-dock="right"] .app-container {
+  order: 1;
+}
+
+.app-workspace[data-lyrics-dock="right"] .fip-lyrics-splitter {
+  order: 2;
+}
+
+.app-workspace[data-lyrics-dock="right"] .fip-lyrics-sidebar {
+  order: 3;
+  border-left: 1px solid var(--k7-border, #ddd3c2);
+}
+
+.app-workspace[data-lyrics-dock="left"] .fip-lyrics-sidebar {
+  order: 1;
+  border-right: 1px solid var(--k7-border, #ddd3c2);
+}
+
+.app-workspace[data-lyrics-dock="left"] .fip-lyrics-splitter {
+  order: 2;
+}
+
+.app-workspace[data-lyrics-dock="left"] .app-container {
+  order: 3;
+}
+
+.fip-lyrics-splitter {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  flex: 0 0 8px;
+  width: 8px;
+  cursor: col-resize;
+  background-color: transparent;
+  transition: background-color 0.14s ease;
+  z-index: 15;
+}
+
+.fip-lyrics-splitter::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background-color: rgba(148, 163, 184, 0.55);
+  transition: background-color 0.14s ease, height 0.14s ease;
+}
+
+.fip-lyrics-splitter:hover,
+.fip-lyrics-splitter.is-dragging {
+  background-color: color-mix(in srgb, var(--k7-berry, var(--ui-accent)) 14%, transparent);
+}
+
+.fip-lyrics-splitter:hover::after,
+.fip-lyrics-splitter.is-dragging::after {
+  height: 68px;
+  background-color: var(--k7-berry, var(--ui-accent));
+}
+
+body.is-resizing-sidebar {
+  user-select: none !important;
+  cursor: col-resize !important;
+}
+
+.fip-lyrics-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--lyrics-sidebar-width, 400px);
+  width: var(--lyrics-sidebar-width, 400px);
+  max-width: 50vw;
+  min-height: 0;
+  padding: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: #f7f3eb;
+  font-family: var(--ui-font);
+}
+
+#fip-lyrics-sidebar .fip-lyrics-box::-webkit-scrollbar {
+  width: 6px;
+}
+
+#fip-lyrics-sidebar .fip-lyrics-box::-webkit-scrollbar-track {
+  background: var(--ui-surface-alt, #f1f5f9);
+}
+
+#fip-lyrics-sidebar .fip-lyrics-box::-webkit-scrollbar-thumb {
+  background: var(--ui-border-strong, #cbd5e1);
+  border-radius: 4px;
+}
+
+#fip-lyrics-sidebar #fip-lyrics-card {
+  margin-bottom: 0 !important;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+#fip-lyrics-sidebar .fip-lyrics-sidebar-stripe {
+  display: block !important;
+  flex-shrink: 0;
+}
+
+#fip-lyrics-sidebar #fip-lyrics-header {
+  cursor: default;
+  padding: 8px 10px !important;
+  gap: 6px !important;
+}
+
+.fip-lyrics-sidebar-track {
+  width: 100%;
+  margin-top: 2px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--k7-border, var(--ui-border));
+}
+
+.fip-lyrics-sidebar-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--k7-ink, var(--ui-text));
+  line-height: 1.25;
+}
+
+.fip-lyrics-sidebar-artist {
+  font-size: 0.72rem;
+  color: var(--k7-muted, var(--ui-text-muted));
+  line-height: 1.25;
+}
+
+#fip-lyrics-sidebar #fip-lyrics-collapse-body {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 10px !important;
+}
+
+#fip-lyrics-sidebar #fip-lyrics-toolbar {
+  flex-shrink: 0;
+}
+
+#fip-lyrics-sidebar #fip-lyrics-body {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
+/* Segmented Dock Controls (Left / Right / Inline) */
+.fip-lyrics-dock-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--k7-border-strong, var(--ui-border-strong));
+  border-radius: 7px;
+  background-color: var(--k7-surface, var(--ui-surface-alt));
+  padding: 1px;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.fip-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 5px;
+  background-color: transparent;
+  color: var(--k7-muted, var(--ui-text-muted));
+  font-size: 0.67rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.fip-dock-btn:hover {
+  background-color: var(--k7-key-hover, var(--ui-surface));
+  color: var(--k7-ink, var(--ui-text));
+}
+
+.fip-dock-btn.is-active {
+  background-color: var(--k7-berry, var(--ui-accent));
+  color: var(--ui-accent-contrast, #ffffff);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.fip-dock-btn.fip-dock-undock-btn {
+  color: var(--k7-ink, var(--ui-text));
+  border-left: 1px solid var(--k7-border, var(--ui-border));
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-left: 7px;
+}
+
+.fip-dock-btn-label {
+  line-height: 1;
+}
+
+@media (max-width: 859px) {
+  body.lyrics-docked:not(.lyrics-popout-body) .app-workspace {
+    flex-direction: column;
+  }
+
+  body.lyrics-docked:not(.lyrics-popout-body) .app-container {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    order: 1 !important;
+  }
+
+  body.lyrics-docked:not(.lyrics-popout-body) .fip-lyrics-splitter {
+    display: none !important;
+  }
+
+  body.lyrics-docked:not(.lyrics-popout-body) .fip-lyrics-sidebar {
+    position: relative;
+    top: auto;
+    width: 100% !important;
+    max-width: none;
+    height: 55vh;
+    order: 2 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-top: 1px solid var(--k7-border, #ddd3c2);
+  }
 }

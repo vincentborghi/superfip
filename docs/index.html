@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./app.css">
 </head>
 <body class="bg-light">
+  <div class="app-workspace" id="app-workspace" data-lyrics-dock="inline">
   <div class="app-container">
     <!-- Compact Single-Bar Header -->
     <header class="app-header superfip-header border-bottom">
@@ -17,17 +18,8 @@
           <img src="./icons/superfip-logo.svg" alt="FIP logo" width="30" height="30" class="superfip-logo-img">
           <h1 class="superfip-wordmark mb-0">Super <span class="superfip-wordmark-accent">FIP</span></h1>
         </div>
-        <nav class="nav nav-pills superfip-inline-nav" id="nav-tabs" role="tablist" aria-label="Main navigation">
-          <button class="nav-link active" id="tab-fip-btn" data-bs-toggle="pill" data-bs-target="#tab-fip" type="button" role="tab">
-            Live
-          </button>
-          <button class="nav-link" id="tab-library-btn" data-bs-toggle="pill" data-bs-target="#tab-library" type="button" role="tab">
-            Library <span id="library-count-badge" class="badge ms-1">0</span>
-          </button>
-        </nav>
       </div>
       <div class="superfip-header-right">
-        <span class="header-brand-divider d-none d-sm-inline-block" id="header-gui-style-divider" aria-hidden="true"></span>
         <button id="btn-toggle-gui-tuner" type="button" class="gui-style-trigger-btn" title="Customize graphic appearance: colors, themes, borders, fonts and synth FX" aria-expanded="false" aria-controls="gui-tuner-panel">
           <span class="gui-style-dots" aria-hidden="true">
             <span class="gui-style-dot dot-a"></span>
@@ -425,8 +417,9 @@
           </div>
         </div>
 
-        <!-- Card 2: Lyrics (always visible header, collapsible body) -->
+        <!-- Card 2: Lyrics (always visible header, collapsible body or docked sidebar) -->
         <div class="card fip-card mb-3" id="fip-lyrics-card">
+          <div class="fip-cassette-stripe fip-lyrics-sidebar-stripe d-none"></div>
           <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2" id="fip-lyrics-header">
             <div class="d-flex align-items-center gap-2">
               <h3 class="fip-section-title mb-0">&#9835; Lyrics</h3>
@@ -440,7 +433,34 @@
                   <option value="always">Always</option>
                 </select>
               </div>
+              <div class="fip-lyrics-dock-group" role="group" aria-label="Lyrics sidebar position">
+                <button type="button" id="fip-lyrics-dock-left-btn" class="fip-dock-btn" data-dock-mode="left" aria-pressed="false" title="Dock lyrics as left sidebar">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                    <rect x="2.2" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
+                  </svg>
+                  <span class="fip-dock-btn-label">Left</span>
+                </button>
+                <button type="button" id="fip-lyrics-dock-right-btn" class="fip-dock-btn" data-dock-mode="right" aria-pressed="false" title="Dock lyrics as right sidebar">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                    <rect x="9.6" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
+                  </svg>
+                  <span class="fip-dock-btn-label">Right</span>
+                </button>
+                <button type="button" id="fip-lyrics-undock-btn" class="fip-dock-btn fip-dock-undock-btn d-none" title="Return lyrics inline" aria-label="Return lyrics inline">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                    <rect x="2.5" y="8.8" width="11" height="3.7" rx="0.8" fill="currentColor"/>
+                  </svg>
+                  <span class="fip-dock-btn-label">Inline</span>
+                </button>
+              </div>
               <button type="button" id="fip-lyrics-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-lyrics-collapse-body" title="Show or hide lyrics">&#9662;</button>
+            </div>
+            <div id="fip-lyrics-sidebar-track" class="fip-lyrics-sidebar-track d-none">
+              <div id="fip-lyrics-sidebar-title" class="fip-lyrics-sidebar-title text-truncate">No track loaded</div>
+              <div id="fip-lyrics-sidebar-artist" class="fip-lyrics-sidebar-artist text-truncate">Press Play on Super FIP</div>
             </div>
           </div>
           <div id="fip-lyrics-collapse-body" class="card-body p-2 px-3 d-none">
@@ -488,14 +508,15 @@
           </div>
         </div>
 
-        <!-- Card 3: Save to Music Library (visible by default, collapsible) -->
+        <!-- Card 3: Unified Music Library (quick save + full library manager) -->
         <div class="card fip-card" id="fip-save-card">
           <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex justify-content-between align-items-center gap-2" id="fip-save-header">
             <div class="d-flex align-items-center gap-2">
-              <h3 class="fip-section-title mb-0">&#9733; Save to Music Library</h3>
+              <h3 class="fip-section-title mb-0">&#9733; Music Library</h3>
+              <span id="library-count-badge" class="badge fip-status-badge">0</span>
               <span id="fip-save-alert" class="fip-saved-pill d-none">Saved to Library!</span>
             </div>
-            <button type="button" id="fip-save-collapse-btn" class="fip-chevron-btn" aria-expanded="true" aria-controls="fip-save-card-body" title="Collapse or expand Save to Music Library">&#9662;</button>
+            <button type="button" id="fip-save-collapse-btn" class="fip-chevron-btn" aria-expanded="true" aria-controls="fip-save-card-body" title="Collapse or expand Music Library">&#9662;</button>
           </div>
           <div id="fip-save-card-body" class="card-body p-3">
             <div class="row g-2 align-items-center mb-2">
@@ -521,13 +542,80 @@
               </div>
               <div class="col-sm-7 d-flex align-items-center gap-2">
                 <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-notes">Notes</label>
-                <input type="text" class="form-control form-control-sm" id="fip-input-notes" placeholder="Optional notes...">
+                <div class="fip-notes-combobox">
+                  <input type="text" class="form-control form-control-sm" id="fip-input-notes" placeholder="Optional notes..." autocomplete="off">
+                  <div id="fip-notes-menu" class="fip-notes-menu d-none" role="listbox" aria-label="Previous library notes"></div>
+                </div>
               </div>
             </div>
             <div class="d-flex justify-content-end mt-2">
               <button id="fip-save-library-btn" class="btn fip-btn fip-btn-primary px-3 py-1">
                 &#43; Add to Library
               </button>
+            </div>
+
+            <!-- Library Manager (Search, Filters, Saved Tracks & Import/Export) -->
+            <div class="fip-library-manager mt-3 pt-3 border-top fip-divider">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <span class="fip-label">Saved Tracks</span>
+                <div class="d-inline-flex align-items-center gap-1">
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-2" id="library-manual-add-btn">
+                    + Add Manual
+                  </button>
+                  <div class="dropdown">
+                    <button class="btn btn-sm fip-btn py-0 px-2 dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                      Data
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end small">
+                      <li><button class="dropdown-item" id="export-json-btn" type="button">Export JSON</button></li>
+                      <li><button class="dropdown-item" id="export-csv-btn" type="button">Export CSV</button></li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li><label class="dropdown-item mb-0 cursor-pointer" for="import-json-input">Import JSON...</label></li>
+                    </ul>
+                    <input type="file" id="import-json-input" accept=".json" class="d-none">
+                  </div>
+                </div>
+              </div>
+
+              <div class="fip-library-filters mb-2">
+                <div class="mb-2">
+                  <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag, notes...">
+                </div>
+                <div class="row g-1">
+                  <div class="col-4">
+                    <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin">
+                      <option value="">All Origins</option>
+                      <option value="FIP">FIP</option>
+                      <option value="Manual">Manual</option>
+                      <option value="Web Selection">Web</option>
+                      <option value="Spotify">Spotify</option>
+                      <option value="Radio">Radio</option>
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating">
+                      <option value="0">All Stars</option>
+                      <option value="1">&#9733; 1+</option>
+                      <option value="2">&#9733; 2+</option>
+                      <option value="3">&#9733; 3+</option>
+                      <option value="4">&#9733; 4+</option>
+                      <option value="5">&#9733; 5 only</option>
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag">
+                      <option value="">All Tags</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div id="library-tracks-container" class="d-flex flex-column gap-2 fip-library-tracks-list">
+                <!-- Dynamically populated -->
+              </div>
+              <div id="library-empty-msg" class="text-center py-3 text-muted small d-none">
+                No tracks saved yet or no match for search criteria.
+              </div>
             </div>
           </div>
         </div>
@@ -555,73 +643,6 @@
             <div id="fip-history-list" class="fip-history-list"></div>
             <div id="fip-history-empty" class="text-center text-muted small py-3">No tracks played yet.</div>
           </div>
-        </div>
-      </section>
-
-
-      <!-- ==================== TAB 2: GLOBAL MUSIC LIBRARY ==================== -->
-      <section class="tab-pane fade" id="tab-library" role="tabpanel">
-        <!-- Top Toolbar -->
-        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-          <button class="btn btn-sm btn-primary" id="library-manual-add-btn">
-            + Add Track
-          </button>
-          <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-              Data
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end small">
-              <li><button class="dropdown-item" id="export-json-btn">Export JSON</button></li>
-              <li><button class="dropdown-item" id="export-csv-btn">Export CSV</button></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><label class="dropdown-item mb-0 cursor-pointer" for="import-json-input">Import JSON...</label></li>
-            </ul>
-            <input type="file" id="import-json-input" accept=".json" class="d-none">
-          </div>
-        </div>
-
-        <!-- Filter / Search Bar -->
-        <div class="card shadow-sm mb-3">
-          <div class="card-body p-2">
-            <div class="mb-2">
-              <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag...">
-            </div>
-            <div class="row g-1">
-              <div class="col-4">
-                <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin">
-                  <option value="">All Origins</option>
-                  <option value="FIP">FIP</option>
-                  <option value="Manual">Manual</option>
-                  <option value="Web Selection">Web</option>
-                  <option value="Spotify">Spotify</option>
-                  <option value="Radio">Radio</option>
-                </select>
-              </div>
-              <div class="col-4">
-                <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating">
-                  <option value="0">All Stars</option>
-                  <option value="1">★ 1+</option>
-                  <option value="2">★ 2+</option>
-                  <option value="3">★ 3+</option>
-                  <option value="4">★ 4+</option>
-                  <option value="5">★ 5 only</option>
-                </select>
-              </div>
-              <div class="col-4">
-                <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag">
-                  <option value="">All Tags</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Track List Container -->
-        <div id="library-tracks-container" class="d-flex flex-column gap-2">
-          <!-- Dynamically populated -->
-        </div>
-        <div id="library-empty-msg" class="text-center py-4 text-muted small d-none">
-          No tracks saved yet or no match for search criteria.
         </div>
       </section>
 
@@ -762,10 +783,10 @@
             </div>
             <div class="border-top pt-3 mt-3 d-flex justify-content-between align-items-center gap-2">
               <div>
-                <div class="small fw-semibold text-dark">FIP Live GUI Style</div>
-                <div class="small text-muted" style="font-size: 0.72rem;">Live colors, presets, thick borders, mixer faders and wild FX (FIP Live only).</div>
+                <div class="small fw-semibold text-dark">Super FIP GUI Style</div>
+                <div class="small text-muted" style="font-size: 0.72rem;">Live colors, presets, thick borders, mixer faders and wild FX.</div>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="params-open-tuner-btn">Open in FIP Live</button>
+              <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="params-open-tuner-btn">Open GUI Style</button>
             </div>
           </div>
           <div class="modal-footer py-2">
@@ -944,6 +965,9 @@
       </div>
     </div>
 
+  </div>
+  <div id="fip-lyrics-splitter" class="fip-lyrics-splitter d-none" role="separator" aria-orientation="vertical" aria-label="Resize lyrics sidebar" title="Drag to resize lyrics sidebar (double-click to reset width)"></div>
+  <aside id="fip-lyrics-sidebar" class="fip-lyrics-sidebar d-none" aria-label="Lyrics sidebar"></aside>
   </div>
 
   <script src="./vendor/bootstrap.bundle.min.js"></script>

@@ -615,6 +615,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const translateToggle = document.getElementById("pop-lyrics-translate-toggle");
   const pinBtn = document.getElementById("pop-lyrics-pin-btn");
   const pinnedBadge = document.getElementById("pop-lyrics-pinned-badge");
+  const dockLeftBtn = document.getElementById("pop-lyrics-dock-left-btn");
+  const dockRightBtn = document.getElementById("pop-lyrics-dock-right-btn");
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") window.close();
@@ -622,6 +624,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (isPinnedMode) {
     if (pinBtn) pinBtn.classList.add("d-none");
+    if (dockLeftBtn) dockLeftBtn.classList.add("d-none");
+    if (dockRightBtn) dockRightBtn.classList.add("d-none");
     const altBtnPinned = document.getElementById("pop-lyrics-alt-btn");
     if (altBtnPinned) altBtnPinned.classList.add("d-none");
     if (pinnedBadge) pinnedBadge.classList.remove("d-none");
@@ -711,6 +715,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (pinBtn) {
     pinBtn.addEventListener("click", () => {
       openPinnedCopyFromPopout(pinBtn);
+    });
+  }
+  if (dockLeftBtn) {
+    dockLeftBtn.addEventListener("click", async () => {
+      await chrome.storage.local.set({ fipLyricsDockMode: "left" });
+      window.close();
+    });
+  }
+  if (dockRightBtn) {
+    dockRightBtn.addEventListener("click", async () => {
+      await chrome.storage.local.set({ fipLyricsDockMode: "right" });
+      window.close();
     });
   }
   setupPopAltLyrics();
