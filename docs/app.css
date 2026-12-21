@@ -3777,31 +3777,16 @@ body.is-resizing-sidebar {
   line-height: 1;
 }
 
-@media (max-width: 859px) {
-  body.lyrics-docked:not(.lyrics-popout-body) .app-workspace {
-    flex-direction: column;
-  }
-
-  body.lyrics-docked:not(.lyrics-popout-body) .app-container {
+@media (max-width: 599px) {
+  body:not(.lyrics-popout-body) .app-container {
     min-width: 0;
     max-width: none;
     width: 100%;
-    order: 1 !important;
   }
 
-  body.lyrics-docked:not(.lyrics-popout-body) .fip-lyrics-splitter {
+  .fip-lyrics-dock-group,
+  .fip-lyrics-splitter,
+  .fip-lyrics-sidebar {
     display: none !important;
-  }
-
-  body.lyrics-docked:not(.lyrics-popout-body) .fip-lyrics-sidebar {
-    position: relative;
-    top: auto;
-    width: 100% !important;
-    max-width: none;
-    height: 55vh;
-    order: 2 !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-top: 1px solid var(--k7-border, #ddd3c2);
   }
 }

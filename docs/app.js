@@ -387,12 +387,18 @@ let fipLyricsSearchMode = "chanson";
 let fipLyricsTranslateEnToFr = false;
 let fipLyricsTranslateFrToEn = false;
 let fipLyricsDockMode = "inline";
+let fipLyricsEffectiveDocked = false;
 let fipLyricsSidebarWidth = 400;
 const FIP_LYRICS_SIDEBAR_DEFAULT_WIDTH = 400;
 const FIP_LYRICS_SIDEBAR_MIN_WIDTH = 240;
 const FIP_LYRICS_SIDEBAR_MAX_WIDTH = 1100;
 const FIP_MAIN_PANEL_MIN_WIDTH = 320;
 const FIP_SPLITTER_WIDTH = 14;
+const FIP_LYRICS_SIDEBAR_BREAKPOINT = 600;
+
+function isFipLyricsEffectivelyDocked(mode = fipLyricsDockMode) {
+  return mode !== "inline" && window.innerWidth >= FIP_LYRICS_SIDEBAR_BREAKPOINT;
+}
 let fipLastLyricsRenderData = null;
 let fipLyricsActiveIndex = -1;
 const FIP_TRANS_CACHE_LIMIT = 100;
@@ -3027,17 +3033,19 @@ function clampFipSidebarWidth(widthPx) {
   return Math.max(FIP_LYRICS_SIDEBAR_MIN_WIDTH, Math.min(FIP_LYRICS_SIDEBAR_MAX_WIDTH, Math.round(num)));
 }
 
-function applyFipSidebarWidth(widthPx) {
+function applyFipSidebarWidth(widthPx, updatePreferred = true) {
   const clamped = clampFipSidebarWidth(widthPx);
   const workspace = document.getElementById("app-workspace");
   const sidebar = document.getElementById("fip-lyrics-sidebar");
   const wsWidth = workspace ? workspace.getBoundingClientRect().width : 0;
   const availableWidth = wsWidth > 0 ? wsWidth : Math.min(window.innerWidth, 1440);
-  const maxByWorkspace = window.innerWidth >= 860
+  const maxByWorkspace = window.innerWidth >= FIP_LYRICS_SIDEBAR_BREAKPOINT
     ? Math.max(FIP_LYRICS_SIDEBAR_MIN_WIDTH, Math.round(availableWidth - FIP_MAIN_PANEL_MIN_WIDTH - FIP_SPLITTER_WIDTH))
     : clamped;
   const effective = Math.min(clamped, maxByWorkspace);
-  fipLyricsSidebarWidth = effective;
+  if (updatePreferred) {
+    fipLyricsSidebarWidth = effective;
+  }
   if (workspace) {
     workspace.style.setProperty("--lyrics-sidebar-width", `${effective}px`);
   }
@@ -3103,7 +3111,8 @@ function renderDockedLyricsPlaceholder(reason) {
 
 function setFipLyricsDockMode(nextMode, options = {}) {
   const mode = nextMode === "left" || nextMode === "right" ? nextMode : "inline";
-  const isDocked = mode !== "inline";
+  const isDocked = isFipLyricsEffectivelyDocked(mode);
+  const effectiveMode = isDocked ? mode : "inline";
 
   const workspace = document.getElementById("app-workspace");
   const splitter = document.getElementById("fip-lyrics-splitter");
@@ -3119,9 +3128,10 @@ function setFipLyricsDockMode(nextMode, options = {}) {
   const undockBtn = document.getElementById("fip-lyrics-undock-btn");
 
   fipLyricsDockMode = mode;
+  fipLyricsEffectiveDocked = isDocked;
 
   if (workspace) {
-    workspace.setAttribute("data-lyrics-dock", mode);
+    workspace.setAttribute("data-lyrics-dock", effectiveMode);
   }
   document.body.classList.toggle("lyrics-docked", isDocked);
 
@@ -3133,12 +3143,12 @@ function setFipLyricsDockMode(nextMode, options = {}) {
   if (collapseBtn) collapseBtn.classList.toggle("d-none", isDocked);
 
   if (dockLeftBtn) {
-    const active = mode === "left";
+    const active = isDocked && mode === "left";
     dockLeftBtn.classList.toggle("is-active", active);
     dockLeftBtn.setAttribute("aria-pressed", active ? "true" : "false");
   }
   if (dockRightBtn) {
-    const active = mode === "right";
+    const active = isDocked && mode === "right";
     dockRightBtn.classList.toggle("is-active", active);
     dockRightBtn.setAttribute("aria-pressed", active ? "true" : "false");
   }
@@ -3155,7 +3165,7 @@ function setFipLyricsDockMode(nextMode, options = {}) {
     }
   }
 
-  applyFipSidebarWidth(fipLyricsSidebarWidth);
+  applyFipSidebarWidth(fipLyricsSidebarWidth, false);
 
   if (isDocked) {
     if (collapseBody) collapseBody.classList.remove("d-none");
@@ -3196,12 +3206,12 @@ function setupFipLyricsSplitter() {
   if (!splitter) return;
 
   splitter.addEventListener("dblclick", () => {
-    const resetWidth = applyFipSidebarWidth(FIP_LYRICS_SIDEBAR_DEFAULT_WIDTH);
+    const resetWidth = applyFipSidebarWidth(FIP_LYRICS_SIDEBAR_DEFAULT_WIDTH, true);
     chrome.storage.local.set({ fipLyricsSidebarWidth: resetWidth });
   });
 
   splitter.addEventListener("mousedown", (e) => {
-    if (e.button !== 0 || fipLyricsDockMode === "inline") return;
+    if (e.button !== 0 || !isFipLyricsEffectivelyDocked()) return;
     e.preventDefault();
 
     const sidebar = document.getElementById("fip-lyrics-sidebar");
@@ -3215,7 +3225,7 @@ function setupFipLyricsSplitter() {
     const onMouseMove = (moveEvent) => {
       const dx = moveEvent.clientX - startX;
       const nextWidth = dockSide === "left" ? startWidth + dx : startWidth - dx;
-      applyFipSidebarWidth(nextWidth);
+      applyFipSidebarWidth(nextWidth, true);
     };
 
     const onMouseUp = () => {
@@ -3231,15 +3241,22 @@ function setupFipLyricsSplitter() {
   });
 
   window.addEventListener("resize", () => {
-    if (fipLyricsDockMode !== "inline") {
-      applyFipSidebarWidth(fipLyricsSidebarWidth);
+    if (fipLyricsDockMode === "inline") return;
+    const shouldBeDocked = isFipLyricsEffectivelyDocked();
+    if (shouldBeDocked !== fipLyricsEffectiveDocked) {
+      setFipLyricsDockMode(fipLyricsDockMode, {
+        persist: false,
+        ensureLoaded: false
+      });
+    } else if (shouldBeDocked) {
+      applyFipSidebarWidth(fipLyricsSidebarWidth, false);
     }
   });
 }
 
 function closeFipLyricsCard(reason = "") {
   stopFipLyricsSync();
-  if (fipLyricsDockMode !== "inline") {
+  if (isFipLyricsEffectivelyDocked()) {
     renderDockedLyricsPlaceholder(reason);
     return;
   }
@@ -4130,7 +4147,7 @@ function setupFipLyricsControls() {
   }
   if (lyricsHeader) {
     lyricsHeader.addEventListener("click", (e) => {
-      if (fipLyricsDockMode !== "inline") return;
+      if (isFipLyricsEffectivelyDocked()) return;
       if (
         e.target.closest("#fip-lyrics-mode-select") ||
         e.target.closest("label[for='fip-lyrics-mode-select']") ||
@@ -4159,7 +4176,7 @@ function setupFipLyricsControls() {
     if (changes.fipLyricsSidebarWidth) {
       const nextWidth = clampFipSidebarWidth(changes.fipLyricsSidebarWidth.newValue);
       if (nextWidth !== fipLyricsSidebarWidth) {
-        applyFipSidebarWidth(nextWidth);
+        applyFipSidebarWidth(nextWidth, true);
       }
     }
     if (changes.fipLyricsOffsetSec) {
