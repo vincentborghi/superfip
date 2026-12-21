@@ -389,8 +389,10 @@ let fipLyricsTranslateFrToEn = false;
 let fipLyricsDockMode = "inline";
 let fipLyricsSidebarWidth = 400;
 const FIP_LYRICS_SIDEBAR_DEFAULT_WIDTH = 400;
-const FIP_LYRICS_SIDEBAR_MIN_WIDTH = 290;
-const FIP_LYRICS_SIDEBAR_MAX_WIDTH = 640;
+const FIP_LYRICS_SIDEBAR_MIN_WIDTH = 240;
+const FIP_LYRICS_SIDEBAR_MAX_WIDTH = 1100;
+const FIP_MAIN_PANEL_MIN_WIDTH = 320;
+const FIP_SPLITTER_WIDTH = 14;
 let fipLastLyricsRenderData = null;
 let fipLyricsActiveIndex = -1;
 const FIP_TRANS_CACHE_LIMIT = 100;
@@ -411,6 +413,7 @@ const FIP_STRIKE_HISTORY_LIMIT = 50;
 const FIP_RAP_REJECTIONS_LIMIT = 500;
 let fipRapRejections = [];
 let fipRapDetailsExpanded = true;
+let fipRapShowUnblocked = true;
 let fipStrikeHistory = [];
 let strikeHelpModalInstance = null;
 let strikeHistoryModalInstance = null;
@@ -1267,15 +1270,17 @@ async function setupFipModule() {
       const shouldPlay = Boolean(fipPreviewStationKey ? fipPreviewWasPlaying : isFipAudioPlaying(audioEl));
       stopFipPreview(false);
 
-      const cacheKey = getFipTrackCacheKey(fipLastSkippedTrack.artist, fipLastSkippedTrack.title);
+      const skippedTrack = fipLastSkippedTrack;
+      const revertStationKey = fipLastSkippedFromStation;
+      const cacheKey = getFipTrackCacheKey(skippedTrack.artist, skippedTrack.title);
       await saveFipRapCacheEntry(cacheKey, {
         isRap: false,
         genre: "Not rap (manual)",
         userOverride: true,
         ts: Date.now()
       });
-      const revertStationKey = fipLastSkippedFromStation;
-      const label = formatFipTrackLabel(fipLastSkippedTrack);
+      await markFipRapRejectionUnblocked(skippedTrack, revertStationKey);
+      const label = formatFipTrackLabel(skippedTrack);
       fipLastSkippedTrack = null;
       fipLastSkippedFromStation = null;
 
@@ -1538,22 +1543,100 @@ function getFipStrikeTier(rapCount, totalCount = FIP_STRIKE_STATIONS.length) {
   return null;
 }
 
+function getRapRejectionTrackKey(rec) {
+  if (!rec) return "";
+  if (rec.artist || rec.title) {
+    return getFipTrackCacheKey(rec.artist || "", rec.title || "");
+  }
+  const raw = String(rec.trackLabel || "").trim();
+  const sepIdx = raw.indexOf(" - ");
+  if (sepIdx > 0) {
+    return getFipTrackCacheKey(raw.slice(0, sepIdx), raw.slice(sepIdx + 3));
+  }
+  return getFipTrackCacheKey("", raw);
+}
+
+function syncRapRejectionsWithWhitelistCache(rapCache) {
+  if (!rapCache || typeof rapCache !== "object") return false;
+  let changed = false;
+  fipRapRejections.forEach((r) => {
+    if (!r || r.unblocked) return;
+    const key = getRapRejectionTrackKey(r);
+    const entry = key ? rapCache[key] : null;
+    if (entry && entry.userOverride === true && entry.isRap === false) {
+      r.unblocked = true;
+      r.unblockedAt = Number(r.unblockedAt || entry.ts || 0);
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+async function markFipRapRejectionUnblocked(track, stationKey) {
+  if (!track) return;
+  const nowMs = Date.now();
+  const targetKey = getFipTrackCacheKey(track.artist, track.title);
+  const targetLabel = formatFipTrackLabel(track);
+  let matched = false;
+
+  fipRapRejections.forEach((r) => {
+    if (!r) return;
+    if (getRapRejectionTrackKey(r) === targetKey || (targetLabel && r.trackLabel === targetLabel)) {
+      r.unblocked = true;
+      r.unblockedAt = nowMs;
+      matched = true;
+    }
+  });
+
+  if (!matched) {
+    const stKey = stationKey || "";
+    const stName = stKey && FIP_STATIONS[stKey] ? FIP_STATIONS[stKey].name : (track.origin || "");
+    fipRapRejections.unshift({
+      ts: nowMs,
+      stationKey: stKey,
+      stationName: stName,
+      trackLabel: targetLabel,
+      artist: track.artist || "",
+      title: track.title || "",
+      genre: track.genre || "Rap",
+      switchedTo: "",
+      unblocked: true,
+      unblockedAt: nowMs
+    });
+    if (fipRapRejections.length > FIP_RAP_REJECTIONS_LIMIT) {
+      fipRapRejections = fipRapRejections.slice(0, FIP_RAP_REJECTIONS_LIMIT);
+    }
+  }
+
+  updateFipStrikeHistoryBadge();
+  await chrome.storage.local.set({ fipRapRejections });
+
+  const histModalEl = document.getElementById("strikeHistoryModal");
+  if (histModalEl && histModalEl.classList.contains("show")) {
+    renderFipStrikeHistoryModal();
+  }
+}
+
 function updateFipStrikeHistoryBadge() {
   const countEl = document.getElementById("fip-strike-history-count");
   const btnEl = document.getElementById("fip-strike-history-btn");
-  const blockedCount = fipRapRejections.length;
+  const activeBlocked = fipRapRejections.filter((r) => !r.unblocked).length;
+  const unblockedCount = fipRapRejections.length - activeBlocked;
   const strikeCount = fipStrikeHistory.length;
-  const displayCount = blockedCount > 0 ? blockedCount : strikeCount;
+  const displayCount = activeBlocked > 0 ? activeBlocked : (strikeCount > 0 ? strikeCount : 0);
   if (countEl) countEl.textContent = String(displayCount);
   if (btnEl) {
-    btnEl.classList.toggle("has-strikes", blockedCount > 0 || strikeCount > 0);
-    btnEl.title = `Rap tracks blocked: ${blockedCount} | Bonus & Strikes: ${strikeCount} (click for details & copy)`;
+    btnEl.classList.toggle("has-strikes", activeBlocked > 0 || strikeCount > 0);
+    btnEl.title = `Rap tracks blocked: ${activeBlocked}${unblockedCount > 0 ? ` (+${unblockedCount} manually unblocked)` : ""} | Bonus & Strikes: ${strikeCount} (click for details & copy)`;
   }
 }
 
 async function loadFipStrikeHistory() {
-  const resRej = await chrome.storage.local.get({ fipRapRejections: [] });
+  const resRej = await chrome.storage.local.get({ fipRapRejections: [], fipRapCache: {} });
   fipRapRejections = Array.isArray(resRej.fipRapRejections) ? resRej.fipRapRejections : [];
+  if (syncRapRejectionsWithWhitelistCache(resRej.fipRapCache)) {
+    chrome.storage.local.set({ fipRapRejections });
+  }
   const res = await chrome.storage.local.get({ fipStrikeHistory: [] });
   const raw = Array.isArray(res.fipStrikeHistory) ? res.fipStrikeHistory : [];
   fipStrikeHistory = raw
@@ -1632,7 +1715,10 @@ function formatRapRejectionLine(r) {
   const track = r.trackLabel || [r.artist, r.title].filter(Boolean).join(" - ") || "Unknown Track";
   const genrePart = r.genre ? ` (${r.genre})` : "";
   const switchPart = r.switchedTo ? ` -> ${r.switchedTo}` : "";
-  return `[${dt || "unknown time"}] ${st} | ${track}${genrePart}${switchPart}`;
+  const unblockPart = r.unblocked
+    ? ` [Manually unblocked${r.unblockedAt ? " " + formatFullDateTime(r.unblockedAt) : ""}]`
+    : "";
+  return `[${dt || "unknown time"}] ${st} | ${track}${genrePart}${switchPart}${unblockPart}`;
 }
 
 // Log every rap track that Anti-Rap rejected (one record per station + track, deduplicated)
@@ -1669,12 +1755,20 @@ function renderFipRapRejectionSummary() {
   if (!box) return;
   box.innerHTML = "";
 
+  const activeCount = fipRapRejections.filter((r) => !r.unblocked).length;
+  const unblockedCount = fipRapRejections.length - activeCount;
+  const visibleRejections = fipRapShowUnblocked
+    ? fipRapRejections
+    : fipRapRejections.filter((r) => !r.unblocked);
+
   const header = document.createElement("div");
   header.className = "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1";
 
   const title = document.createElement("div");
   title.className = "fw-bold";
-  title.textContent = `Rap tracks blocked: ${fipRapRejections.length}`;
+  title.textContent = unblockedCount > 0
+    ? `Rap tracks blocked: ${activeCount} (${unblockedCount} manually unblocked)`
+    : `Rap tracks blocked: ${activeCount}`;
   header.appendChild(title);
 
   if (fipRapRejections.length === 0) {
@@ -1687,7 +1781,32 @@ function renderFipRapRejectionSummary() {
   }
 
   const actions = document.createElement("div");
-  actions.className = "d-inline-flex align-items-center gap-1";
+  actions.className = "d-inline-flex align-items-center flex-wrap gap-2";
+
+  if (unblockedCount > 0) {
+    const unblockedToggleWrap = document.createElement("div");
+    unblockedToggleWrap.className = "form-check form-switch mb-0 d-inline-flex align-items-center gap-1";
+    const unblockedChk = document.createElement("input");
+    unblockedChk.type = "checkbox";
+    unblockedChk.role = "switch";
+    unblockedChk.className = "form-check-input mt-0";
+    unblockedChk.id = "rap-rej-show-unblocked-toggle";
+    unblockedChk.checked = fipRapShowUnblocked;
+    unblockedChk.style.cursor = "pointer";
+    const unblockedLbl = document.createElement("label");
+    unblockedLbl.className = "form-check-label small";
+    unblockedLbl.htmlFor = "rap-rej-show-unblocked-toggle";
+    unblockedLbl.style.cursor = "pointer";
+    unblockedLbl.style.fontSize = "0.71rem";
+    unblockedLbl.textContent = `Show unblocked (${unblockedCount})`;
+    unblockedChk.addEventListener("change", () => {
+      fipRapShowUnblocked = Boolean(unblockedChk.checked);
+      renderFipRapRejectionSummary();
+    });
+    unblockedToggleWrap.appendChild(unblockedChk);
+    unblockedToggleWrap.appendChild(unblockedLbl);
+    actions.appendChild(unblockedToggleWrap);
+  }
 
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
@@ -1698,8 +1817,9 @@ function renderFipRapRejectionSummary() {
   copyAllBtn.type = "button";
   copyAllBtn.className = "btn btn-sm superfip-modal-primary-btn py-0 px-2";
   copyAllBtn.textContent = "Copy all";
+  copyAllBtn.disabled = visibleRejections.length === 0;
   copyAllBtn.addEventListener("click", async () => {
-    const lines = fipRapRejections.map(formatRapRejectionLine);
+    const lines = visibleRejections.map(formatRapRejectionLine);
     const ok = await copyTextToClipboard(lines.join("\n"));
     const prev = copyAllBtn.textContent;
     copyAllBtn.textContent = ok ? "\u2713 Copied!" : "Copy failed";
@@ -1713,8 +1833,16 @@ function renderFipRapRejectionSummary() {
   header.appendChild(actions);
   box.appendChild(header);
 
+  if (visibleRejections.length === 0 && unblockedCount > 0) {
+    const hiddenMsg = document.createElement("div");
+    hiddenMsg.className = "superfip-modal-muted small mt-1";
+    hiddenMsg.textContent = "All recorded tracks were manually unblocked (currently hidden).";
+    box.appendChild(hiddenMsg);
+    return;
+  }
+
   const counts = {};
-  fipRapRejections.forEach((r) => {
+  visibleRejections.forEach((r) => {
     counts[r.stationKey] = (counts[r.stationKey] || 0) + 1;
   });
   Object.keys(counts)
@@ -1734,9 +1862,9 @@ function renderFipRapRejectionSummary() {
   const detailsList = document.createElement("div");
   detailsList.className = `rap-rej-details-list${fipRapDetailsExpanded ? "" : " d-none"}`;
 
-  fipRapRejections.forEach((r) => {
+  visibleRejections.forEach((r) => {
     const item = document.createElement("div");
-    item.className = "rap-rej-detail-row";
+    item.className = `rap-rej-detail-row${r.unblocked ? " is-unblocked" : ""}`;
 
     const main = document.createElement("div");
     main.className = "rap-rej-detail-main";
@@ -1750,6 +1878,15 @@ function renderFipRapRejectionSummary() {
     stationSpan.textContent = r.stationName || (FIP_STATIONS[r.stationKey] ? FIP_STATIONS[r.stationKey].name : r.stationKey) || "Unknown";
     metaLine.appendChild(timeSpan);
     metaLine.appendChild(stationSpan);
+
+    if (r.unblocked) {
+      const unblockedBadge = document.createElement("span");
+      unblockedBadge.className = "rap-rej-unblocked-badge";
+      unblockedBadge.textContent = r.unblockedAt
+        ? `Unblocked manually (${formatFullDateTime(r.unblockedAt)})`
+        : "Unblocked manually";
+      metaLine.appendChild(unblockedBadge);
+    }
 
     const trackLine = document.createElement("div");
     trackLine.className = "rap-rej-track";
@@ -2812,20 +2949,22 @@ function clampFipSidebarWidth(widthPx) {
 
 function applyFipSidebarWidth(widthPx) {
   const clamped = clampFipSidebarWidth(widthPx);
-  fipLyricsSidebarWidth = clamped;
-  const maxByViewport = window.innerWidth > 860
-    ? Math.max(FIP_LYRICS_SIDEBAR_MIN_WIDTH, window.innerWidth - 480)
-    : clamped;
-  const effective = Math.min(clamped, maxByViewport);
   const workspace = document.getElementById("app-workspace");
   const sidebar = document.getElementById("fip-lyrics-sidebar");
+  const wsWidth = workspace ? workspace.getBoundingClientRect().width : 0;
+  const availableWidth = wsWidth > 0 ? wsWidth : Math.min(window.innerWidth, 1440);
+  const maxByWorkspace = window.innerWidth >= 860
+    ? Math.max(FIP_LYRICS_SIDEBAR_MIN_WIDTH, Math.round(availableWidth - FIP_MAIN_PANEL_MIN_WIDTH - FIP_SPLITTER_WIDTH))
+    : clamped;
+  const effective = Math.min(clamped, maxByWorkspace);
+  fipLyricsSidebarWidth = effective;
   if (workspace) {
     workspace.style.setProperty("--lyrics-sidebar-width", `${effective}px`);
   }
   if (sidebar) {
     sidebar.style.setProperty("--lyrics-sidebar-width", `${effective}px`);
   }
-  return clamped;
+  return effective;
 }
 
 function updateFipLyricsSidebarTrackMeta(track) {
