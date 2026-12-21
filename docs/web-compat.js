@@ -222,7 +222,10 @@
     ].filter(Boolean).join(",");
 
     const isPinned = url.includes("pinned=");
-    const winName = isPinned ? `superfip_pin_${Date.now()}_${nextWindowId}` : "superfip_lyrics_live";
+    const isLibrary = url.includes("library.html");
+    const winName = isPinned
+      ? `superfip_pin_${Date.now()}_${nextWindowId}`
+      : (isLibrary ? "superfip_library_live" : "superfip_lyrics_live");
     const win = window.open(url, winName, features);
     if (!win) {
       return Promise.reject(new Error("Popup blocked by browser. Please allow pop-ups for this site."));
@@ -253,6 +256,19 @@
     return Promise.resolve({ id: windowId });
   }
 
+  function windowsRemove(windowId) {
+    const win = openedWindows.get(windowId);
+    openedWindows.delete(windowId);
+    if (win && !win.closed) {
+      try {
+        win.close();
+      } catch (_err) {
+        // Ignore cross-window close restrictions
+      }
+    }
+    return Promise.resolve();
+  }
+
   window.chrome = {
     storage: {
       local: {
@@ -277,7 +293,8 @@
     },
     windows: {
       create: windowsCreate,
-      update: windowsUpdate
+      update: windowsUpdate,
+      remove: windowsRemove
     }
   };
 })();

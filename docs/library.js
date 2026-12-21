@@ -405,10 +405,44 @@ document.addEventListener("DOMContentLoaded", async () => {
   const filterRating = document.getElementById("library-filter-rating");
   const filterTag = document.getElementById("library-filter-tag");
   const addBtn = document.getElementById("library-manual-add-btn");
+  const dockBackBtn = document.getElementById("library-dock-back-btn");
   const modalSaveBtn = document.getElementById("modal-track-save-btn");
   const exportJsonBtn = document.getElementById("export-json-btn");
   const exportCsvBtn = document.getElementById("export-csv-btn");
   const importInput = document.getElementById("import-json-input");
+
+  let libExplicitReturn = false;
+  let libCloseNotified = false;
+
+  const notifyLibraryClosed = () => {
+    if (libExplicitReturn || libCloseNotified) return;
+    libCloseNotified = true;
+    try {
+      chrome.storage.local.set({ fipLibraryPopoutClosed: { ts: Date.now() } });
+    } catch (_err) {
+      // Ignore unload storage errors
+    }
+  };
+
+  window.addEventListener("pagehide", notifyLibraryClosed);
+  window.addEventListener("beforeunload", notifyLibraryClosed);
+
+  if (dockBackBtn) {
+    dockBackBtn.addEventListener("click", async () => {
+      libExplicitReturn = true;
+      await chrome.storage.local.set({
+        fipLibraryReturnRequest: { expand: true, ts: Date.now() }
+      });
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.focus();
+        }
+      } catch (_err) {
+        // Ignore focus errors
+      }
+      window.close();
+    });
+  }
 
   if (searchInput) searchInput.addEventListener("input", filterAndRenderLibrary);
   if (filterOrigin) filterOrigin.addEventListener("change", filterAndRenderLibrary);

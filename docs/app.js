@@ -591,6 +591,8 @@ function refreshDynamicI18nUI() {
 
   updateFipLyricsSidebarTrackMeta(currentFipTrack);
   updateFipLyricsSpeedLabel();
+  syncFipLyricsPlacementUI();
+  syncFipLibraryPopoutUI();
   updateFipPreviewButtonsUI();
   updateFipStrikeHistoryBadge();
 
@@ -3294,7 +3296,59 @@ function renderDockedLyricsPlaceholder(reason) {
   updateFipLyricsToggleLabel();
 }
 
+let fipLyricsPoppedOut = false;
+let fipLyricsPrePopoutMode = "inline";
+
+function closeLyricsPopoutWindowIfOpen() {
+  if (fipLyricsPopoutWindowId !== null && chrome.windows && typeof chrome.windows.remove === "function") {
+    const wid = fipLyricsPopoutWindowId;
+    fipLyricsPopoutWindowId = null;
+    chrome.windows.remove(wid).catch(() => {});
+  } else {
+    fipLyricsPopoutWindowId = null;
+  }
+  fipLyricsPoppedOut = false;
+}
+
+function syncFipLyricsPlacementUI() {
+  const isDocked = !fipLyricsPoppedOut && isFipLyricsEffectivelyDocked(fipLyricsDockMode);
+  const mode = fipLyricsDockMode;
+  const dockLeftBtn = document.getElementById("fip-lyrics-dock-left-btn");
+  const dockRightBtn = document.getElementById("fip-lyrics-dock-right-btn");
+  const undockBtn = document.getElementById("fip-lyrics-undock-btn");
+  const popoutBtn = document.getElementById("fip-lyrics-popout-btn");
+  const poppedBadge = document.getElementById("fip-lyrics-popped-badge");
+
+  if (undockBtn) {
+    const active = !fipLyricsPoppedOut && !isDocked;
+    undockBtn.classList.toggle("is-active", active);
+    undockBtn.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+  if (dockLeftBtn) {
+    const active = !fipLyricsPoppedOut && isDocked && mode === "left";
+    dockLeftBtn.classList.toggle("is-active", active);
+    dockLeftBtn.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+  if (dockRightBtn) {
+    const active = !fipLyricsPoppedOut && isDocked && mode === "right";
+    dockRightBtn.classList.toggle("is-active", active);
+    dockRightBtn.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+  if (popoutBtn) {
+    popoutBtn.classList.toggle("is-active", fipLyricsPoppedOut);
+    popoutBtn.setAttribute("aria-pressed", fipLyricsPoppedOut ? "true" : "false");
+    popoutBtn.title = i18nT(fipLyricsPoppedOut ? "lyrics.popOutActiveTitle" : "lyrics.popOutTitle");
+  }
+  if (poppedBadge) {
+    poppedBadge.classList.toggle("d-none", !fipLyricsPoppedOut);
+  }
+}
+
 function setFipLyricsDockMode(nextMode, options = {}) {
+  if (!options.keepPopoutOpen && fipLyricsPoppedOut) {
+    closeLyricsPopoutWindowIfOpen();
+  }
+
   const mode = nextMode === "left" || nextMode === "right" ? nextMode : "inline";
   const isDocked = isFipLyricsEffectivelyDocked(mode);
   const effectiveMode = isDocked ? mode : "inline";
@@ -3308,9 +3362,6 @@ function setFipLyricsDockMode(nextMode, options = {}) {
   const collapseBtn = document.getElementById("fip-lyrics-collapse-btn");
   const stripe = lyricsCard ? lyricsCard.querySelector(".fip-lyrics-sidebar-stripe") : null;
   const trackMeta = document.getElementById("fip-lyrics-sidebar-track");
-  const dockLeftBtn = document.getElementById("fip-lyrics-dock-left-btn");
-  const dockRightBtn = document.getElementById("fip-lyrics-dock-right-btn");
-  const undockBtn = document.getElementById("fip-lyrics-undock-btn");
 
   fipLyricsDockMode = mode;
   fipLyricsEffectiveDocked = isDocked;
@@ -3324,19 +3375,9 @@ function setFipLyricsDockMode(nextMode, options = {}) {
   if (sidebar) sidebar.classList.toggle("d-none", !isDocked);
   if (stripe) stripe.classList.toggle("d-none", !isDocked);
   if (trackMeta) trackMeta.classList.toggle("d-none", !isDocked);
-  if (undockBtn) undockBtn.classList.toggle("d-none", !isDocked);
   if (collapseBtn) collapseBtn.classList.toggle("d-none", isDocked);
 
-  if (dockLeftBtn) {
-    const active = isDocked && mode === "left";
-    dockLeftBtn.classList.toggle("is-active", active);
-    dockLeftBtn.setAttribute("aria-pressed", active ? "true" : "false");
-  }
-  if (dockRightBtn) {
-    const active = isDocked && mode === "right";
-    dockRightBtn.classList.toggle("is-active", active);
-    dockRightBtn.setAttribute("aria-pressed", active ? "true" : "false");
-  }
+  syncFipLyricsPlacementUI();
 
   if (lyricsCard) {
     if (isDocked && sidebar) {
@@ -3480,42 +3521,53 @@ function flashPinCopyFeedback(btnEl) {
 }
 
 async function openLyricsPopoutWindow() {
-  if (fipLyricsDockMode !== "inline") {
-    setFipLyricsDockMode("inline", {
-      persist: true,
-      collapseInline: true
-    });
-  }
-
-  const popWidth = 460;
-  const popHeight = Math.min(720, Math.max(520, Math.round(window.outerHeight || 640)));
-
   if (fipLyricsPopoutWindowId !== null) {
     try {
       await chrome.windows.update(fipLyricsPopoutWindowId, { focused: true });
-      closeFipLyricsCard();
+      fipLyricsPoppedOut = true;
+      syncFipLyricsPlacementUI();
       return;
-    } catch (err) {
+    } catch (_err) {
       fipLyricsPopoutWindowId = null;
+      fipLyricsPoppedOut = false;
     }
   }
 
-  // Place pop-out beside the FIP Live window so it never covers the player
+  fipLyricsPrePopoutMode = fipLyricsDockMode;
+  const popWidth = 460;
+  const popHeight = Math.min(720, Math.max(520, Math.round(window.outerHeight || 640)));
   const pos = computeLyricsSideWindowBounds(popWidth, popHeight, 0);
 
-  const created = await chrome.windows.create({
-    url: chrome.runtime.getURL("lyrics.html"),
-    type: "popup",
-    width: popWidth,
-    height: popHeight,
-    left: pos.left,
-    top: pos.top
+  // Move main view to collapsed inline while detached, preserving saved dock preference
+  setFipLyricsDockMode("inline", {
+    persist: false,
+    collapseInline: true,
+    keepPopoutOpen: true
   });
-  if (created && created.id) {
-    fipLyricsPopoutWindowId = created.id;
+
+  try {
+    const created = await chrome.windows.create({
+      url: chrome.runtime.getURL("lyrics.html"),
+      type: "popup",
+      width: popWidth,
+      height: popHeight,
+      left: pos.left,
+      top: pos.top
+    });
+    if (created && created.id !== undefined) {
+      fipLyricsPopoutWindowId = created.id;
+    }
+    fipLyricsPoppedOut = true;
+    syncFipLyricsPlacementUI();
+  } catch (_err) {
+    fipLyricsPoppedOut = false;
+    fipLyricsPopoutWindowId = null;
+    setFipLyricsDockMode(fipLyricsPrePopoutMode, {
+      persist: false,
+      ensureLoaded: true
+    });
+    alert(i18nT("pop.popupBlocked"));
   }
-  // Collapse inline lyrics card after popping out (user can re-open it via Show Lyrics)
-  closeFipLyricsCard();
 }
 
 function buildLyricsSnapshotFromRenderData(state) {
@@ -4298,7 +4350,10 @@ function setupFipLyricsControls() {
     });
   }
   if (popoutBtn) {
-    popoutBtn.addEventListener("click", openLyricsPopoutWindow);
+    popoutBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openLyricsPopoutWindow();
+    });
   }
   if (pinBtn) {
     pinBtn.addEventListener("click", openPinnedLyricsCopyWindow);
@@ -4306,24 +4361,34 @@ function setupFipLyricsControls() {
   if (dockLeftBtn) {
     dockLeftBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const targetMode = fipLyricsDockMode === "left" ? "inline" : "left";
-      setFipLyricsDockMode(targetMode, { triggerFetch: true });
+      setFipLyricsDockMode("left", { triggerFetch: true });
     });
   }
   if (dockRightBtn) {
     dockRightBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const targetMode = fipLyricsDockMode === "right" ? "inline" : "right";
-      setFipLyricsDockMode(targetMode, { triggerFetch: true });
+      setFipLyricsDockMode("right", { triggerFetch: true });
     });
   }
   if (undockBtn) {
     undockBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      setFipLyricsDockMode("inline");
+      const wasPopped = fipLyricsPoppedOut;
+      const wasSidebar = fipLyricsDockMode !== "inline";
+      setFipLyricsDockMode("inline", { triggerFetch: wasPopped || wasSidebar });
+      if (!wasPopped && !wasSidebar && currentFipTrack) {
+        const curKey = getFipTrackCacheKey(currentFipTrack.artist, currentFipTrack.title);
+        if (fipLastLyricsRenderData && fipLyricsCurrentTrackKey === curKey && collapseBody) {
+          collapseBody.classList.remove("d-none");
+          updateFipLyricsToggleLabel();
+        } else {
+          openFipLyricsForTrack(currentFipTrack, { scrollIntoView: true });
+        }
+      }
     });
   }
   setupFipLyricsSplitter();
+  syncFipLyricsPlacementUI();
   if (collapseBtn) {
     collapseBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -4348,10 +4413,40 @@ function setupFipLyricsControls() {
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;
+    if (changes.fipLyricsReturnRequest && changes.fipLyricsReturnRequest.newValue) {
+      const req = changes.fipLyricsReturnRequest.newValue;
+      const targetMode = req.mode === "left" || req.mode === "right" ? req.mode : "inline";
+      fipLyricsPopoutWindowId = null;
+      fipLyricsPoppedOut = false;
+      setFipLyricsDockMode(targetMode, {
+        persist: true,
+        triggerFetch: true,
+        keepPopoutOpen: true
+      });
+      if (targetMode === "inline" && currentFipTrack) {
+        const curKey = getFipTrackCacheKey(currentFipTrack.artist, currentFipTrack.title);
+        if (fipLastLyricsRenderData && fipLyricsCurrentTrackKey === curKey && collapseBody) {
+          collapseBody.classList.remove("d-none");
+          updateFipLyricsToggleLabel();
+        }
+      }
+    }
+    if (changes.fipLyricsPopoutClosed && changes.fipLyricsPopoutClosed.newValue) {
+      if (fipLyricsPoppedOut) {
+        fipLyricsPopoutWindowId = null;
+        fipLyricsPoppedOut = false;
+        const restoreMode = fipLyricsPrePopoutMode || "inline";
+        setFipLyricsDockMode(restoreMode, {
+          persist: false,
+          ensureLoaded: true,
+          keepPopoutOpen: true
+        });
+      }
+    }
     if (changes.fipLyricsDockMode) {
       const rawMode = changes.fipLyricsDockMode.newValue;
       const nextMode = rawMode === "left" || rawMode === "right" ? rawMode : "inline";
-      if (nextMode !== fipLyricsDockMode) {
+      if (!fipLyricsPoppedOut && nextMode !== fipLyricsDockMode) {
         setFipLyricsDockMode(nextMode, {
           persist: false,
           triggerFetch: false
@@ -5142,7 +5237,6 @@ async function applyLyricsCandidate(track, data, options = {}) {
   bodyEl.classList.remove("fip-lyrics-compact");
   if (toolbar) toolbar.classList.remove("d-none");
   if (altBtn) altBtn.classList.remove("d-none");
-  if (popoutBtn) popoutBtn.classList.remove("d-none");
   if (pinBtn) pinBtn.classList.remove("d-none");
   renderInlineLyricsFromState(fipLastLyricsRenderData);
   saveFipLyricsCacheAndMarkHistory(fipLastLyricsRenderData);
@@ -5208,7 +5302,6 @@ async function openFipLyricsForTrack(track, options = {}) {
   if (syncControls) syncControls.classList.add("d-none");
   if (autoScrollWrap) autoScrollWrap.classList.add("d-none");
   if (translateWrap) translateWrap.classList.add("d-none");
-  if (popoutBtn) popoutBtn.classList.add("d-none");
   if (pinBtn) pinBtn.classList.add("d-none");
   bodyEl.classList.add("fip-lyrics-compact");
   bodyEl.innerHTML = `<div class="fip-lyrics-empty-row"><span><span class="spinner-border spinner-border-sm me-2"></span>${escapeHtml(i18nT("lyrics.searchingProviders"))}</span></div>`;
@@ -5897,9 +5990,38 @@ function setupFipNotesAutocomplete() {
 
 // 2. GLOBAL MUSIC LIBRARY MODULE
 let fipLibraryPopoutWindowId = null;
+let fipLibraryPoppedOut = false;
 let fipSavedTracksExpanded = false;
 
-function setFipSavedTracksExpanded(expanded) {
+function closeLibraryPopoutWindowIfOpen() {
+  if (fipLibraryPopoutWindowId !== null && chrome.windows && typeof chrome.windows.remove === "function") {
+    const wid = fipLibraryPopoutWindowId;
+    fipLibraryPopoutWindowId = null;
+    chrome.windows.remove(wid).catch(() => {});
+  } else {
+    fipLibraryPopoutWindowId = null;
+  }
+  fipLibraryPoppedOut = false;
+  syncFipLibraryPopoutUI();
+}
+
+function syncFipLibraryPopoutUI() {
+  const popoutBtn = document.getElementById("library-popout-btn");
+  const poppedBadge = document.getElementById("library-popped-badge");
+  if (popoutBtn) {
+    popoutBtn.classList.toggle("is-active", fipLibraryPoppedOut);
+    popoutBtn.setAttribute("aria-pressed", fipLibraryPoppedOut ? "true" : "false");
+    popoutBtn.title = i18nT(fipLibraryPoppedOut ? "lib.popOutActiveTitle" : "lib.popOutTitle");
+  }
+  if (poppedBadge) {
+    poppedBadge.classList.toggle("d-none", !fipLibraryPoppedOut);
+  }
+}
+
+function setFipSavedTracksExpanded(expanded, options = {}) {
+  if (expanded && fipLibraryPoppedOut && !options.keepPopoutOpen) {
+    closeLibraryPopoutWindowIfOpen();
+  }
   fipSavedTracksExpanded = Boolean(expanded);
   const bodyEl = document.getElementById("fip-saved-tracks-body");
   const collapseBtn = document.getElementById("library-saved-collapse-btn");
@@ -5916,31 +6038,42 @@ function setFipSavedTracksExpanded(expanded) {
 }
 
 async function openLibraryPopoutWindow() {
-  setFipSavedTracksExpanded(false);
-
-  const popWidth = 520;
-  const popHeight = Math.min(760, Math.max(540, Math.round(window.outerHeight || 680)));
-
   if (fipLibraryPopoutWindowId !== null) {
     try {
       await chrome.windows.update(fipLibraryPopoutWindowId, { focused: true });
+      fipLibraryPoppedOut = true;
+      syncFipLibraryPopoutUI();
       return;
     } catch (_err) {
       fipLibraryPopoutWindowId = null;
+      fipLibraryPoppedOut = false;
     }
   }
 
+  const popWidth = 520;
+  const popHeight = Math.min(760, Math.max(540, Math.round(window.outerHeight || 680)));
   const pos = computeLyricsSideWindowBounds(popWidth, popHeight, 16);
-  const created = await chrome.windows.create({
-    url: chrome.runtime.getURL("library.html"),
-    type: "popup",
-    width: popWidth,
-    height: popHeight,
-    left: pos.left,
-    top: pos.top
-  });
-  if (created && created.id !== undefined) {
-    fipLibraryPopoutWindowId = created.id;
+
+  try {
+    const created = await chrome.windows.create({
+      url: chrome.runtime.getURL("library.html"),
+      type: "popup",
+      width: popWidth,
+      height: popHeight,
+      left: pos.left,
+      top: pos.top
+    });
+    if (created && created.id !== undefined) {
+      fipLibraryPopoutWindowId = created.id;
+    }
+    fipLibraryPoppedOut = true;
+    setFipSavedTracksExpanded(false, { keepPopoutOpen: true });
+    syncFipLibraryPopoutUI();
+  } catch (_err) {
+    fipLibraryPoppedOut = false;
+    fipLibraryPopoutWindowId = null;
+    syncFipLibraryPopoutUI();
+    alert(i18nT("pop.popupBlocked"));
   }
 }
 
@@ -5960,6 +6093,7 @@ function setupLibraryModule() {
   const importInput = document.getElementById("import-json-input");
 
   setFipSavedTracksExpanded(false);
+  syncFipLibraryPopoutUI();
 
   if (savedCollapseBtn) {
     savedCollapseBtn.addEventListener("click", (e) => {
@@ -5993,13 +6127,36 @@ function setupLibraryModule() {
   importInput.addEventListener("change", handleImportJson);
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes.musicLibrary) return;
-    currentLibrary = Array.isArray(changes.musicLibrary.newValue)
-      ? changes.musicLibrary.newValue
-      : [];
-    updateLibraryBadge();
-    populateTagFilter();
-    filterAndRenderLibrary();
+    if (areaName !== "local") return;
+    if (changes.fipLibraryReturnRequest && changes.fipLibraryReturnRequest.newValue) {
+      fipLibraryPopoutWindowId = null;
+      fipLibraryPoppedOut = false;
+      syncFipLibraryPopoutUI();
+      const saveBody = document.getElementById("fip-save-card-body");
+      const saveBtn = document.getElementById("fip-save-collapse-btn");
+      if (saveBody && saveBody.classList.contains("d-none")) {
+        saveBody.classList.remove("d-none");
+        if (saveBtn) {
+          saveBtn.classList.remove("is-collapsed");
+          saveBtn.setAttribute("aria-expanded", "true");
+        }
+        chrome.storage.local.set({ fipSaveCardCollapsed: false });
+      }
+      setFipSavedTracksExpanded(true, { keepPopoutOpen: true });
+    }
+    if (changes.fipLibraryPopoutClosed && changes.fipLibraryPopoutClosed.newValue) {
+      fipLibraryPopoutWindowId = null;
+      fipLibraryPoppedOut = false;
+      syncFipLibraryPopoutUI();
+    }
+    if (changes.musicLibrary) {
+      currentLibrary = Array.isArray(changes.musicLibrary.newValue)
+        ? changes.musicLibrary.newValue
+        : [];
+      updateLibraryBadge();
+      populateTagFilter();
+      filterAndRenderLibrary();
+    }
   });
 }
 

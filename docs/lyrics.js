@@ -657,6 +657,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const translateToggle = document.getElementById("pop-lyrics-translate-toggle");
   const pinBtn = document.getElementById("pop-lyrics-pin-btn");
   const pinnedBadge = document.getElementById("pop-lyrics-pinned-badge");
+  const dockGroup = document.getElementById("pop-lyrics-dock-group");
+  const dockInlineBtn = document.getElementById("pop-lyrics-dock-inline-btn");
   const dockLeftBtn = document.getElementById("pop-lyrics-dock-left-btn");
   const dockRightBtn = document.getElementById("pop-lyrics-dock-right-btn");
 
@@ -666,8 +668,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (isPinnedMode) {
     if (pinBtn) pinBtn.classList.add("d-none");
-    if (dockLeftBtn) dockLeftBtn.classList.add("d-none");
-    if (dockRightBtn) dockRightBtn.classList.add("d-none");
+    if (dockGroup) dockGroup.classList.add("d-none");
     const altBtnPinned = document.getElementById("pop-lyrics-alt-btn");
     if (altBtnPinned) altBtnPinned.classList.add("d-none");
     if (pinnedBadge) pinnedBadge.classList.remove("d-none");
@@ -754,22 +755,51 @@ document.addEventListener("DOMContentLoaded", async () => {
   popTranslateFrToEn = Boolean(res.fipLyricsTranslateFrToEn);
   const initialStopped = Boolean(res.fipIsStopped);
 
+  let popExplicitReturn = false;
+  let popCloseNotified = false;
+
+  const returnLyricsToMainWindow = async (targetMode) => {
+    popExplicitReturn = true;
+    await chrome.storage.local.set({
+      fipLyricsReturnRequest: { mode: targetMode, ts: Date.now() }
+    });
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.focus();
+      }
+    } catch (_err) {
+      // Ignore focus errors
+    }
+    window.close();
+  };
+
+  const notifyPopoutClosed = () => {
+    if (popExplicitReturn || popCloseNotified) return;
+    popCloseNotified = true;
+    try {
+      chrome.storage.local.set({ fipLyricsPopoutClosed: { ts: Date.now() } });
+    } catch (_err) {
+      // Ignore unload storage errors
+    }
+  };
+
+  window.addEventListener("pagehide", notifyPopoutClosed);
+  window.addEventListener("beforeunload", notifyPopoutClosed);
+  chrome.storage.local.set({ fipLyricsPopoutAlive: { ts: Date.now() } });
+
   if (pinBtn) {
     pinBtn.addEventListener("click", () => {
       openPinnedCopyFromPopout(pinBtn);
     });
   }
+  if (dockInlineBtn) {
+    dockInlineBtn.addEventListener("click", () => returnLyricsToMainWindow("inline"));
+  }
   if (dockLeftBtn) {
-    dockLeftBtn.addEventListener("click", async () => {
-      await chrome.storage.local.set({ fipLyricsDockMode: "left" });
-      window.close();
-    });
+    dockLeftBtn.addEventListener("click", () => returnLyricsToMainWindow("left"));
   }
   if (dockRightBtn) {
-    dockRightBtn.addEventListener("click", async () => {
-      await chrome.storage.local.set({ fipLyricsDockMode: "right" });
-      window.close();
-    });
+    dockRightBtn.addEventListener("click", () => returnLyricsToMainWindow("right"));
   }
   setupPopAltLyrics();
   updateOffsetLabel();

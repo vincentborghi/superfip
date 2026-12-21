@@ -6,7 +6,7 @@
   <title>Super FIP Lyrics</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261221c">
+  <link rel="stylesheet" href="./app.css?v=20261221d">
   <style>
     body.lyrics-popout-body {
       width: 100vw;
@@ -50,19 +50,30 @@
             <div id="pop-lyrics-artist" class="small text-muted text-truncate" data-i18n="pop.waitingTrack">Waiting for track...</div>
             <div id="pop-lyrics-meta" class="small text-muted text-truncate d-none" style="font-size: 0.7rem;"></div>
           </div>
-          <div class="d-inline-flex align-items-center gap-1 flex-shrink-0">
-            <button type="button" id="pop-lyrics-dock-left-btn" class="btn btn-sm fip-btn py-0 px-1 d-inline-flex align-items-center" title="Dock lyrics as left sidebar in main window" data-i18n-title="pop.dockLeftTitle" aria-label="Dock lyrics as left sidebar" data-i18n-aria="pop.dockLeftTitle">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
-                <rect x="2.2" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
-              </svg>
-            </button>
-            <button type="button" id="pop-lyrics-dock-right-btn" class="btn btn-sm fip-btn py-0 px-1 d-inline-flex align-items-center" title="Dock lyrics as right sidebar in main window" data-i18n-title="pop.dockRightTitle" aria-label="Dock lyrics as right sidebar" data-i18n-aria="pop.dockRightTitle">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
-                <rect x="9.6" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
-              </svg>
-            </button>
+          <div class="d-inline-flex align-items-center gap-1 flex-shrink-0 flex-wrap justify-content-end">
+            <div id="pop-lyrics-dock-group" class="fip-lyrics-dock-group" role="group" aria-label="Lyrics display layout" data-i18n-aria="lyrics.layoutGroupAria">
+              <button type="button" id="pop-lyrics-dock-inline-btn" class="fip-dock-btn" title="Return lyrics inline inside main window" data-i18n-title="pop.dockInlineTitle">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <rect x="2.5" y="8.8" width="11" height="3.7" rx="0.8" fill="currentColor"/>
+                </svg>
+                <span class="fip-dock-btn-label" data-i18n="pop.dockInline">Inline</span>
+              </button>
+              <button type="button" id="pop-lyrics-dock-left-btn" class="fip-dock-btn" title="Dock lyrics as left sidebar in main window" data-i18n-title="pop.dockLeftTitle">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <rect x="2.2" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
+                </svg>
+                <span class="fip-dock-btn-label" data-i18n="pop.dockLeft">Left</span>
+              </button>
+              <button type="button" id="pop-lyrics-dock-right-btn" class="fip-dock-btn" title="Dock lyrics as right sidebar in main window" data-i18n-title="pop.dockRightTitle">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <rect x="9.6" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
+                </svg>
+                <span class="fip-dock-btn-label" data-i18n="pop.dockRight">Right</span>
+              </button>
+            </div>
             <button type="button" id="pop-lyrics-alt-btn" class="btn btn-sm fip-btn py-0 px-2" title="Find alternate lyrics versions (searched by the main window)" data-i18n="pop.altBtn" data-i18n-title="pop.altBtnTitle" style="font-size: 0.7rem;">&#128260; Alt lyrics</button>
             <button type="button" id="pop-lyrics-pin-btn" class="btn btn-sm fip-btn py-0 px-2" title="Duplicate these lyrics into a separate pinned window (this window stays synced)" data-i18n="lyrics.pinCopy" data-i18n-title="pop.pinBtnTitle" style="font-size: 0.7rem;">
               &#128204; Pin Copy
@@ -114,9 +125,9 @@
       </div>
     </div>
   </div>
-  <script src="./web-compat.js?v=20261221c"></script>
-  <script src="./i18n.js?v=20261221c"></script>
-  <script src="./theme-engine.js?v=20261221c"></script>
-  <script src="./lyrics.js?v=20261221c"></script>
+  <script src="./web-compat.js?v=20261221d"></script>
+  <script src="./i18n.js?v=20261221d"></script>
+  <script src="./theme-engine.js?v=20261221d"></script>
+  <script src="./lyrics.js?v=20261221d"></script>
 </body>
 </html>
