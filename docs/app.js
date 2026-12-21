@@ -6497,6 +6497,8 @@ function setupGuiTunerModule(initialCfg) {
   const resetFaderBtns = Array.from(document.querySelectorAll("#gui-tuner-panel .mixer-reset-btn"));
   const pads = Array.from(document.querySelectorAll("#gui-tuner-panel .synth-pad"));
   const fxBurstTimers = {};
+  const GUI_TUNER_IDLE_CLOSE_MS = 30000;
+  let tunerIdleTimer = null;
 
   let currentCfg = engine.normalizeConfig(initialCfg || engine.DEFAULT_CONFIG);
   let lastCustomCfg = currentCfg.customColors ? engine.normalizeConfig(currentCfg) : null;
@@ -6552,6 +6554,24 @@ function setupGuiTunerModule(initialCfg) {
     toggleBtn.style.setProperty("--tuner-bridge-h", `${gapPx}px`);
   }
 
+  function clearTunerIdleTimer() {
+    if (tunerIdleTimer) {
+      clearTimeout(tunerIdleTimer);
+      tunerIdleTimer = null;
+    }
+  }
+
+  function resetTunerIdleTimer() {
+    clearTunerIdleTimer();
+    if (!panel || panel.classList.contains("d-none")) return;
+    tunerIdleTimer = setTimeout(() => {
+      tunerIdleTimer = null;
+      if (panel && !panel.classList.contains("d-none")) {
+        setPanelOpen(false);
+      }
+    }, GUI_TUNER_IDLE_CLOSE_MS);
+  }
+
   function setPanelOpen(isOpen) {
     if (!panel) return;
     panel.classList.toggle("d-none", !isOpen);
@@ -6565,7 +6585,20 @@ function setupGuiTunerModule(initialCfg) {
     }
     if (isOpen) {
       requestAnimationFrame(updateGuiTunerBridge);
+      resetTunerIdleTimer();
+    } else {
+      clearTunerIdleTimer();
     }
+  }
+
+  if (panel) {
+    ["pointerdown", "click", "input", "change", "keydown", "wheel", "focusin"].forEach((evtName) => {
+      panel.addEventListener(evtName, () => {
+        if (!panel.classList.contains("d-none")) {
+          resetTunerIdleTimer();
+        }
+      });
+    });
   }
 
   window.addEventListener("resize", () => {
@@ -6740,6 +6773,7 @@ function setupGuiTunerModule(initialCfg) {
       rememberCustomConfig(currentCfg, Boolean(immediate));
     }
     syncControlsFromConfig(currentCfg);
+    resetTunerIdleTimer();
   }
 
   function renderPresetButtons() {

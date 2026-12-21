@@ -144,7 +144,7 @@
 
       // Lyrics Card & Sidebar
       "lyrics.title": "\u266b Lyrics",
-      "lyrics.autoLabel": "Auto:",
+      "lyrics.autoLabel": "Auto Search:",
       "lyrics.autoTitle": "When to automatically search lyrics (0 tokens)",
       "lyrics.modeChanson": "Chanson only",
       "lyrics.modeAlways": "Always",
@@ -577,7 +577,7 @@
 
       // Lyrics Card & Sidebar
       "lyrics.title": "\u266b Paroles",
-      "lyrics.autoLabel": "Auto :",
+      "lyrics.autoLabel": "Recherche Auto :",
       "lyrics.autoTitle": "Quand rechercher automatiquement les paroles (0 token)",
       "lyrics.modeChanson": "Chanson seulement",
       "lyrics.modeAlways": "Toujours",
