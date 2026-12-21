@@ -1290,6 +1290,7 @@ body.lyrics-popout-body,
 body:not(.lyrics-popout-body) .app-header.superfip-header::before,
 body:not(.lyrics-popout-body) .app-header.superfip-header .superfip-header-left,
 body:not(.lyrics-popout-body) .app-header.superfip-header .superfip-settings-btn,
+body:not(.lyrics-popout-body) .app-header.superfip-header .superfip-lang-toggle,
 body:not(.lyrics-popout-body) #btn-toggle-gui-tuner:not(.is-open) {
   filter: hue-rotate(var(--synth-hue, 0deg)) saturate(var(--synth-sat, 100%)) invert(var(--synth-invert, 0));
 }
@@ -2990,6 +2991,69 @@ html[data-ui-customized="true"] .gui-style-trigger-btn:not(.is-open) {
 
 .superfip-settings-btn {
   height: 28px;
+}
+
+.superfip-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 7px;
+  background-color: #f3ece0;
+  border: 1.5px solid #d5cab8;
+  box-shadow: 0 1px 2px rgba(45, 40, 36, 0.08);
+  flex-shrink: 0;
+}
+
+.superfip-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 21px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #5c5146;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.superfip-lang-btn:hover:not(.is-active) {
+  background-color: #e6dccb;
+  color: #231d19;
+}
+
+.superfip-lang-btn.is-active {
+  background-color: #149688;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+html[data-ui-customized="true"] .superfip-lang-toggle {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border-strong) !important;
+  border-radius: max(4px, calc(var(--ui-radius) * 0.7)) !important;
+}
+
+html[data-ui-customized="true"] .superfip-lang-btn {
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-ui-customized="true"] .superfip-lang-btn:hover:not(.is-active) {
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] .superfip-lang-btn.is-active {
+  background-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
 }
 
 @media (max-width: 600px) {

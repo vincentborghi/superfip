@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,18 +20,22 @@
         </div>
       </div>
       <div class="superfip-header-right">
-        <button id="btn-toggle-gui-tuner" type="button" class="gui-style-trigger-btn" title="Customize graphic appearance: colors, themes, borders, fonts and synth FX" aria-expanded="false" aria-controls="gui-tuner-panel">
+        <div class="superfip-lang-toggle" role="group" aria-label="Language" data-i18n-aria="header.langGroupAria">
+          <button type="button" id="btn-lang-fr" class="superfip-lang-btn is-active" data-lang="fr" aria-pressed="true" title="Passer en fran&#231;ais" data-i18n-title="header.switchToFr">FR</button>
+          <button type="button" id="btn-lang-en" class="superfip-lang-btn" data-lang="en" aria-pressed="false" title="Switch to English" data-i18n-title="header.switchToEn">EN</button>
+        </div>
+        <button id="btn-toggle-gui-tuner" type="button" class="gui-style-trigger-btn" title="Customize graphic appearance: colors, themes, borders, fonts and synth FX" data-i18n-title="header.guiStyleTitle" aria-expanded="false" aria-controls="gui-tuner-panel">
           <span class="gui-style-dots" aria-hidden="true">
             <span class="gui-style-dot dot-a"></span>
             <span class="gui-style-dot dot-b"></span>
             <span class="gui-style-dot dot-c"></span>
           </span>
-          <span>GUI Style</span>
+          <span data-i18n="header.guiStyle">GUI Style</span>
           <span class="gui-style-caret" aria-hidden="true">&#9662;</span>
         </button>
-        <button id="btn-open-parameters" class="btn btn-sm btn-outline-secondary py-0 px-2 d-flex align-items-center gap-1 superfip-settings-btn" title="AI &amp; App Settings" aria-label="Settings">
+        <button id="btn-open-parameters" class="btn btn-sm btn-outline-secondary py-0 px-2 d-flex align-items-center gap-1 superfip-settings-btn" title="AI &amp; App Settings" data-i18n-title="header.settingsTitle" aria-label="Settings" data-i18n-aria="header.settings">
           <span style="font-size: 0.95rem; line-height: 1;">&#9881;</span>
-          <span class="small d-none d-sm-inline">Settings</span>
+          <span class="small d-none d-sm-inline" data-i18n="header.settings">Settings</span>
         </button>
       </div>
     </header>
@@ -41,155 +45,155 @@
       <div class="tuner-rack-header">
         <div class="tuner-brand">
           <span class="tuner-power-led" aria-hidden="true"></span>
-          <span class="tuner-brand-title">GUI STYLE SYNTH</span>
-          <span class="tuner-brand-sub">LIVE</span>
+          <span class="tuner-brand-title" data-i18n="tuner.title">GUI STYLE SYNTH</span>
+          <span class="tuner-brand-sub" data-i18n="tuner.live">LIVE</span>
         </div>
         <div class="tuner-rack-actions">
-          <button type="button" id="tuner-random-btn" class="tuner-action-btn tuner-action-surprise" title="Generate a random visual style">Surprise</button>
-          <button type="button" id="tuner-reset-btn" class="tuner-action-btn" title="Restore default Classic style">Reset</button>
-          <button type="button" id="tuner-close-btn" class="tuner-action-btn tuner-action-close" title="Close tuner" aria-label="Close tuner">&times;</button>
+          <button type="button" id="tuner-random-btn" class="tuner-action-btn tuner-action-surprise" title="Generate a random visual style" data-i18n="tuner.surprise" data-i18n-title="tuner.surpriseTitle">Surprise</button>
+          <button type="button" id="tuner-reset-btn" class="tuner-action-btn" title="Restore default Classic style" data-i18n="tuner.reset" data-i18n-title="tuner.resetTitle">Reset</button>
+          <button type="button" id="tuner-close-btn" class="tuner-action-btn tuner-action-close" title="Close tuner" data-i18n-title="tuner.closeTitle" aria-label="Close tuner" data-i18n-aria="tuner.closeTitle">&times;</button>
         </div>
       </div>
 
       <div class="tuner-row">
-        <div class="tuner-row-label">PRESETS</div>
+        <div class="tuner-row-label" data-i18n="tuner.presets">PRESETS</div>
         <div id="tuner-presets-grid" class="tuner-presets-grid" role="group" aria-label="Theme presets"></div>
       </div>
 
       <div class="tuner-row tuner-row-favorites">
-        <div class="tuner-row-label">FAVORITES</div>
+        <div class="tuner-row-label" data-i18n="tuner.favorites">FAVORITES</div>
         <div class="tuner-favorites-body">
           <div id="tuner-favorites-grid" class="tuner-favorites-grid" role="group" aria-label="Saved favorite GUI styles"></div>
           <div class="tuner-fav-save-box">
-            <input type="text" id="tuner-fav-name-input" class="tuner-fav-input" maxlength="24" placeholder="Favorite name..." aria-label="Favorite style name">
-            <button type="button" id="tuner-fav-save-btn" class="tuner-fav-save-btn" title="Save current GUI Style as a favorite preset">&#9733; Save</button>
+            <input type="text" id="tuner-fav-name-input" class="tuner-fav-input" maxlength="24" placeholder="Favorite name..." data-i18n-placeholder="tuner.favPlaceholder" aria-label="Favorite style name">
+            <button type="button" id="tuner-fav-save-btn" class="tuner-fav-save-btn" title="Save current GUI Style as a favorite preset" data-i18n="tuner.favSave" data-i18n-title="tuner.favSaveTitle">&#9733; Save</button>
           </div>
         </div>
       </div>
 
       <div class="tuner-row tuner-row-colors">
         <div class="tuner-colors-group">
-          <label class="tuner-color-chip" for="tuner-color-bg" title="Background color (replaces white)">
+          <label class="tuner-color-chip" for="tuner-color-bg" title="Background color (replaces white)" data-i18n-title="tuner.colorBgTitle">
             <input type="color" id="tuner-color-bg" value="#edf2f7">
-            <span>BG</span>
+            <span data-i18n="tuner.colorBg">BG</span>
           </label>
-          <label class="tuner-color-chip" for="tuner-color-surface" title="Card and panel surface color">
+          <label class="tuner-color-chip" for="tuner-color-surface" title="Card and panel surface color" data-i18n-title="tuner.colorCardsTitle">
             <input type="color" id="tuner-color-surface" value="#ffffff">
-            <span>Cards</span>
+            <span data-i18n="tuner.colorCards">Cards</span>
           </label>
-          <label class="tuner-color-chip" for="tuner-color-accent" title="Accent and active button color">
+          <label class="tuner-color-chip" for="tuner-color-accent" title="Accent and active button color" data-i18n-title="tuner.colorAccentTitle">
             <input type="color" id="tuner-color-accent" value="#4f46e5">
-            <span>Accent</span>
+            <span data-i18n="tuner.colorAccent">Accent</span>
           </label>
-          <label class="tuner-color-chip" for="tuner-color-text" title="Main text color">
+          <label class="tuner-color-chip" for="tuner-color-text" title="Main text color" data-i18n-title="tuner.colorTextTitle">
             <input type="color" id="tuner-color-text" value="#1e293b">
-            <span>Text</span>
+            <span data-i18n="tuner.colorText">Text</span>
           </label>
-          <label class="tuner-color-chip" for="tuner-color-border" title="Section border color">
+          <label class="tuner-color-chip" for="tuner-color-border" title="Section border color" data-i18n-title="tuner.colorBordersTitle">
             <input type="color" id="tuner-color-border" value="#b8c4d4">
-            <span>Borders</span>
+            <span data-i18n="tuner.colorBorders">Borders</span>
           </label>
         </div>
         <div class="tuner-font-group">
-          <label class="tuner-row-label" for="tuner-font-select">FONT</label>
+          <label class="tuner-row-label" for="tuner-font-select" data-i18n="tuner.font">FONT</label>
           <select id="tuner-font-select" class="tuner-font-select" aria-label="Font family">
-            <option value="system">System Sans</option>
-            <option value="serif">Editorial Serif</option>
-            <option value="mono">Studio Mono</option>
-            <option value="rounded">Soft Rounded</option>
-            <option value="geometric">Geometric</option>
-            <option value="poster">Poster Display</option>
+            <option value="system" data-i18n="tuner.fontSystem">System Sans</option>
+            <option value="serif" data-i18n="tuner.fontSerif">Editorial Serif</option>
+            <option value="mono" data-i18n="tuner.fontMono">Studio Mono</option>
+            <option value="rounded" data-i18n="tuner.fontRounded">Soft Rounded</option>
+            <option value="geometric" data-i18n="tuner.fontGeometric">Geometric</option>
+            <option value="poster" data-i18n="tuner.fontPoster">Poster Display</option>
           </select>
         </div>
       </div>
 
       <div class="tuner-rack-modules">
         <div class="tuner-module">
-          <div class="tuner-module-label">MIXER <span class="tuner-hint">faders + quick reset</span></div>
+          <div class="tuner-module-label"><span data-i18n="tuner.mixer">MIXER</span> <span class="tuner-hint" data-i18n="tuner.mixerHint">faders + quick reset</span></div>
           <div class="tuner-mixer-row">
             <div class="mixer-channel">
               <span class="mixer-val" id="fader-val-borderWidth">2px</span>
               <div class="mixer-fader-wrap">
                 <input type="range" class="mixer-fader" data-fader="borderWidth" min="1" max="5" step="0.5" value="2" data-default="2" aria-label="Section border thickness">
               </div>
-              <span class="mixer-label">FILETS</span>
-              <button type="button" class="mixer-reset-btn" data-reset-fader="borderWidth" title="Reset FILETS to default (2px)" aria-label="Reset FILETS">&#8634;</button>
+              <span class="mixer-label" data-i18n="tuner.faderFilets">FILETS</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="borderWidth" title="Reset FILETS to default (2px)" data-i18n-title="tuner.resetFaderFiletsTitle" aria-label="Reset FILETS">&#8634;</button>
             </div>
             <div class="mixer-channel">
               <span class="mixer-val" id="fader-val-radius">10px</span>
               <div class="mixer-fader-wrap">
                 <input type="range" class="mixer-fader" data-fader="radius" min="0" max="24" step="1" value="10" data-default="10" aria-label="Corner roundness">
               </div>
-              <span class="mixer-label">CORNERS</span>
-              <button type="button" class="mixer-reset-btn" data-reset-fader="radius" title="Reset CORNERS to default (10px)" aria-label="Reset CORNERS">&#8634;</button>
+              <span class="mixer-label" data-i18n="tuner.faderCorners">CORNERS</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="radius" title="Reset CORNERS to default (10px)" data-i18n-title="tuner.resetFaderCornersTitle" aria-label="Reset CORNERS">&#8634;</button>
             </div>
             <div class="mixer-channel">
               <span class="mixer-val" id="fader-val-hue">0&deg;</span>
               <div class="mixer-fader-wrap">
                 <input type="range" class="mixer-fader" data-fader="hue" min="0" max="360" step="5" value="0" data-default="0" aria-label="Global hue shift">
               </div>
-              <span class="mixer-label">HUE</span>
-              <button type="button" class="mixer-reset-btn" data-reset-fader="hue" title="Reset HUE to default (0 deg)" aria-label="Reset HUE">&#8634;</button>
+              <span class="mixer-label" data-i18n="tuner.faderHue">HUE</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="hue" title="Reset HUE to default (0 deg)" data-i18n-title="tuner.resetFaderHueTitle" aria-label="Reset HUE">&#8634;</button>
             </div>
             <div class="mixer-channel">
               <span class="mixer-val" id="fader-val-saturation">100%</span>
               <div class="mixer-fader-wrap">
                 <input type="range" class="mixer-fader" data-fader="saturation" min="0" max="240" step="5" value="100" data-default="100" aria-label="Color saturation">
               </div>
-              <span class="mixer-label">JUICE</span>
-              <button type="button" class="mixer-reset-btn" data-reset-fader="saturation" title="Reset JUICE to default (100%)" aria-label="Reset JUICE">&#8634;</button>
+              <span class="mixer-label" data-i18n="tuner.faderJuice">JUICE</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="saturation" title="Reset JUICE to default (100%)" data-i18n-title="tuner.resetFaderJuiceTitle" aria-label="Reset JUICE">&#8634;</button>
             </div>
             <div class="mixer-channel">
               <span class="mixer-val" id="fader-val-warp">0</span>
               <div class="mixer-fader-wrap">
                 <input type="range" class="mixer-fader" data-fader="warp" min="0" max="10" step="1" value="0" data-default="0" aria-label="Playful card warp tilt">
               </div>
-              <span class="mixer-label">WARP</span>
-              <button type="button" class="mixer-reset-btn" data-reset-fader="warp" title="Reset WARP to default (0)" aria-label="Reset WARP">&#8634;</button>
+              <span class="mixer-label" data-i18n="tuner.faderWarp">WARP</span>
+              <button type="button" class="mixer-reset-btn" data-reset-fader="warp" title="Reset WARP to default (0)" data-i18n-title="tuner.resetFaderWarpTitle" aria-label="Reset WARP">&#8634;</button>
             </div>
           </div>
         </div>
 
         <div class="tuner-module tuner-module-fx">
-          <div class="tuner-module-label">CRAZY FX</div>
+          <div class="tuner-module-label" data-i18n="tuner.crazyFx">CRAZY FX</div>
           <div class="tuner-pads-grid">
-            <button type="button" class="synth-pad" data-fx="crt" aria-pressed="false" title="CRT scanlines and phosphor glow">
+            <button type="button" class="synth-pad" data-fx="crt" aria-pressed="false" title="CRT scanlines and phosphor glow" data-i18n-title="tuner.fxCrtTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">CRT</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="boing" aria-pressed="false" title="Elastic jelly wobble burst plus bouncy hover and click physics">
+            <button type="button" class="synth-pad" data-fx="boing" aria-pressed="false" title="Elastic jelly wobble burst plus bouncy hover and click physics" data-i18n-title="tuner.fxBoingTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">BOING</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="disco" aria-pressed="false" title="Animated rainbow trim and accent pulse">
+            <button type="button" class="synth-pad" data-fx="disco" aria-pressed="false" title="Animated rainbow trim and accent pulse" data-i18n-title="tuner.fxDiscoTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">DISCO</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="grid" aria-pressed="false" title="Blueprint synth grid backdrop">
+            <button type="button" class="synth-pad" data-fx="grid" aria-pressed="false" title="Blueprint synth grid backdrop" data-i18n-title="tuner.fxGridTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">GRID</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="pop3d" aria-pressed="false" title="Chunky arcade hard drop shadows">
+            <button type="button" class="synth-pad" data-fx="pop3d" aria-pressed="false" title="Chunky arcade hard drop shadows" data-i18n-title="tuner.fxPop3dTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">3D POP</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="neon" aria-pressed="false" title="Electric neon glow on borders, titles and active buttons">
+            <button type="button" class="synth-pad" data-fx="neon" aria-pressed="false" title="Electric neon glow on borders, titles and active buttons" data-i18n-title="tuner.fxNeonTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">NEON</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="glitch" aria-pressed="false" title="Cyberpunk chromatic glitch split and jitter">
+            <button type="button" class="synth-pad" data-fx="glitch" aria-pressed="false" title="Cyberpunk chromatic glitch split and jitter" data-i18n-title="tuner.fxGlitchTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">GLITCH</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="matrix" aria-pressed="false" title="Animated digital rain backdrop">
+            <button type="button" class="synth-pad" data-fx="matrix" aria-pressed="false" title="Animated digital rain backdrop" data-i18n-title="tuner.fxMatrixTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">MATRIX</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="wave" aria-pressed="false" title="Gentle floating wave motion on cards">
+            <button type="button" class="synth-pad" data-fx="wave" aria-pressed="false" title="Gentle floating wave motion on cards" data-i18n-title="tuner.fxWaveTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">WAVE</span>
             </button>
-            <button type="button" class="synth-pad" data-fx="invert" aria-pressed="false" title="Invert interface colors (photo negative)">
+            <button type="button" class="synth-pad" data-fx="invert" aria-pressed="false" title="Invert interface colors (photo negative)" data-i18n-title="tuner.fxInvertTitle">
               <span class="synth-pad-led"></span>
               <span class="synth-pad-text">INVERT</span>
             </button>
@@ -213,35 +217,35 @@
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <div class="d-flex align-items-center flex-wrap gap-2">
                   <span class="fip-label fip-deck-title">&#128251; <span id="fip-active-station-name">FIP Direct</span></span>
-                  <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website">FIP Web &#8599;</a>
-                  <span class="fip-peek-hint-label">&middot; Hover station to peek</span>
+                  <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website" data-i18n-title="deck.fipWebTitle">FIP Web &#8599;</a>
+                  <span class="fip-peek-hint-label" data-i18n="deck.hoverPeek">&middot; Hover station to peek</span>
                 </div>
                 <div class="d-flex align-items-center flex-wrap gap-2">
                   <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
                     <span class="fip-safety-cross" aria-hidden="true">&#10010;</span>
                     <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
                       <input class="form-check-input mt-0" type="checkbox" role="switch" id="fip-antirap-toggle" style="cursor: pointer;">
-                      <label class="form-check-label small" for="fip-antirap-toggle">
+                      <label class="form-check-label small" for="fip-antirap-toggle" data-i18n="deck.antiRap">
                         Anti-Rap First Aid
                       </label>
                     </div>
-                    <div class="fip-safety-tooltip" role="tooltip">
+                    <div class="fip-safety-tooltip" role="tooltip" data-i18n-html="deck.antiRapTooltipHtml">
                       <strong>Anti-Rap Safety &amp; Strike Scope</strong><br>
                       Monitors the <strong>5 core FIP stations</strong>: Direct, Nouveautes, Sacre Francais, Cultes, and Monde.<br>
                       <strong>2/5</strong> Double Bonus &middot; <strong>3/5</strong> Triple &middot; <strong>4/5</strong> Quadruple &middot; <strong>5/5 STRIKE!</strong> (pauses audio).
                     </div>
                   </div>
                   <div class="d-inline-flex align-items-center gap-1">
-                    <button type="button" id="fip-strike-help-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="How Anti-Rap Bonus &amp; Strike work" aria-label="Strike rules help">?</button>
-                    <button type="button" id="fip-strike-history-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="View Bonus &amp; Strike history and FIP emails">
+                    <button type="button" id="fip-strike-help-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="How Anti-Rap Bonus &amp; Strike work" data-i18n-title="deck.strikeHelpTitle" aria-label="Strike rules help" data-i18n-aria="deck.strikeHelpAria">?</button>
+                    <button type="button" id="fip-strike-history-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="View Bonus &amp; Strike history and FIP emails" data-i18n-title="deck.strikeHistoryTitle">
                       &#127923; <span id="fip-strike-history-count">0</span>
                     </button>
                   </div>
                   <div class="fip-transport-bar" role="group" aria-label="Playback controls">
-                    <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" aria-label="Play">
-                      <span class="fip-key-icon">&#9654;</span><span class="fip-key-label">Play</span>
+                    <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" data-i18n-title="deck.playTitle" aria-label="Play">
+                      <span class="fip-key-icon">&#9654;</span><span class="fip-key-label" data-i18n="deck.play">Play</span>
                     </button>
-                    <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" aria-label="Refresh">
+                    <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" data-i18n-title="deck.refreshTitle" aria-label="Refresh" data-i18n-aria="deck.refreshAria">
                       <span class="fip-key-icon">&#8635;</span>
                     </button>
                     <audio id="fip-audio-element" preload="none"></audio>
@@ -326,13 +330,13 @@
                   <div>
                     <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-hiphop" value="fip_hip_hop">
                     <label class="fip-station-btn" for="fip-radio-hiphop" data-station="fip_hip_hop">
-                      <span class="fip-led"></span><span>Hip-Hop</span>
+                      <span class="fip-led"></span><span>Hip-Hop &#129314;</span>
                     </label>
                   </div>
                 </div>
-                <button type="button" id="fip-preview-all-btn" class="fip-preview-all-side-btn" title="Preview live tracks across all 13 FIP stations">
+                <button type="button" id="fip-preview-all-btn" class="fip-preview-all-side-btn" title="Preview live tracks across all 13 FIP stations" data-i18n-title="deck.previewAllTitle">
                   <span class="fip-preview-all-icon" aria-hidden="true">&#8862;</span>
-                  <span class="fip-preview-all-label">Preview<br>All</span>
+                  <span class="fip-preview-all-label" data-i18n-html="deck.previewAllHtml">Preview<br>All</span>
                 </button>
                 </div>
                 <div id="fip-station-peek" class="fip-station-peek d-none" role="status" aria-live="polite" aria-hidden="true">
@@ -343,9 +347,9 @@
                         <span class="fip-peek-dot" aria-hidden="true"></span>
                         <span id="fip-peek-station">FIP</span>
                       </span>
-                      <span id="fip-peek-cta" class="fip-peek-cta">Click to switch</span>
+                      <span id="fip-peek-cta" class="fip-peek-cta" data-i18n="deck.clickToSwitch">Click to switch</span>
                     </div>
-                    <div id="fip-peek-title" class="fip-peek-title">Loading...</div>
+                    <div id="fip-peek-title" class="fip-peek-title" data-i18n="deck.loading">Loading...</div>
                     <div id="fip-peek-artist" class="fip-peek-artist"></div>
                   </div>
                 </div>
@@ -359,12 +363,12 @@
                   <span id="fip-antirap-emoji" class="fs-5 lh-1 flex-shrink-0">🤢</span>
                   <span id="fip-antirap-message"></span>
                 </div>
-                <button type="button" id="fip-antirap-dismiss-btn" class="fip-alert-close-btn flex-shrink-0" aria-label="Dismiss message" title="Dismiss this message">&times;</button>
+                <button type="button" id="fip-antirap-dismiss-btn" class="fip-alert-close-btn flex-shrink-0" aria-label="Dismiss message" data-i18n-aria="antirap.dismissTitle" title="Dismiss this message" data-i18n-title="antirap.dismissTitle">&times;</button>
               </div>
               <div id="fip-antirap-email-wrap" class="mt-2 pt-2 border-top d-none">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span class="small fw-bold" style="font-size: 0.72rem;">&#9993; Ready-to-send complaint email to FIP</span>
-                  <button type="button" id="fip-antirap-copy-email-btn" class="btn btn-sm fip-btn py-0 px-2" style="font-size: 0.7rem;">
+                  <span class="small fw-bold" style="font-size: 0.72rem;" data-i18n="antirap.emailHeading">&#9993; Ready-to-send complaint email to FIP</span>
+                  <button type="button" id="fip-antirap-copy-email-btn" class="btn btn-sm fip-btn py-0 px-2" style="font-size: 0.7rem;" data-i18n="antirap.copyEmail">
                     Copy email
                   </button>
                 </div>
@@ -372,10 +376,10 @@
               </div>
               <div class="mt-2 d-flex flex-wrap justify-content-end gap-1">
                 <div id="fip-antirap-preview-btns" class="d-inline-flex flex-wrap gap-1"></div>
-                <button type="button" id="fip-antirap-params-btn" class="btn btn-sm fip-btn fip-btn-primary d-none" style="font-size: 0.72rem;">
+                <button type="button" id="fip-antirap-params-btn" class="btn btn-sm fip-btn fip-btn-primary d-none" style="font-size: 0.72rem;" data-i18n="antirap.openParams">
                   &#9881; Open Parameters
                 </button>
-                <button type="button" id="fip-antirap-whitelist-btn" class="btn btn-sm fip-btn d-none" style="font-size: 0.72rem;">
+                <button type="button" id="fip-antirap-whitelist-btn" class="btn btn-sm fip-btn d-none" style="font-size: 0.72rem;" data-i18n="antirap.notRapBtn">
                   Not rap (whitelist &amp; revert)
                 </button>
               </div>
@@ -385,14 +389,14 @@
             <div class="fip-now-playing-section pt-3">
               <div id="fip-loading" class="text-center py-3 d-none">
                 <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
-                <p class="small text-muted mt-2 mb-0" id="fip-loading-text">Fetching live track...</p>
+                <p class="small text-muted mt-2 mb-0" id="fip-loading-text" data-i18n="deck.fetchingLive">Fetching live track...</p>
               </div>
 
               <div id="fip-content" class="d-flex gap-3 align-items-start">
                 <img id="fip-cover" src="./icons/superfip-logo.svg" alt="Cover" class="fip-cover-img flex-shrink-0" width="76" height="76" style="object-fit: cover;">
                 <div class="flex-grow-1 min-w-0">
                   <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
-                    <h2 id="fip-title" class="fip-track-title mb-0 text-truncate">Loading track...</h2>
+                    <h2 id="fip-title" class="fip-track-title mb-0 text-truncate" data-i18n="deck.loadingTrack">Loading track...</h2>
                   </div>
                   <div id="fip-artist" class="fip-track-artist text-truncate mb-1">Artist Name</div>
                   <div id="fip-album" class="fip-track-album text-truncate">Album / Year</div>
@@ -407,7 +411,7 @@
 
             <!-- Quick external search links -->
             <div class="mt-3 pt-2 border-top fip-divider d-flex flex-wrap align-items-center gap-1" id="fip-links-container">
-              <span class="fip-search-label me-1">Search:</span>
+              <span class="fip-search-label me-1" data-i18n="deck.searchLabel">Search:</span>
               <a id="fip-link-yt" href="#" target="_blank" class="fip-chip-link">YouTube</a>
               <a id="fip-link-discogs" href="#" target="_blank" class="fip-chip-link">Discogs</a>
               <a id="fip-link-spotify" href="#" target="_blank" class="fip-chip-link">Spotify</a>
@@ -422,83 +426,83 @@
           <div class="fip-cassette-stripe fip-lyrics-sidebar-stripe d-none"></div>
           <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2" id="fip-lyrics-header">
             <div class="d-flex align-items-center gap-2">
-              <h3 class="fip-section-title mb-0">&#9835; Lyrics</h3>
+              <h3 class="fip-section-title mb-0" data-i18n="lyrics.title">&#9835; Lyrics</h3>
               <span id="fip-lyrics-mode-badge" class="badge fip-status-badge d-none"></span>
             </div>
             <div class="d-flex align-items-center flex-wrap gap-2">
-              <div class="d-inline-flex align-items-center gap-1" title="When to automatically search lyrics (0 tokens)">
-                <label class="fip-inline-label mb-0" for="fip-lyrics-mode-select">Auto:</label>
+              <div class="d-inline-flex align-items-center gap-1" title="When to automatically search lyrics (0 tokens)" data-i18n-title="lyrics.autoTitle">
+                <label class="fip-inline-label mb-0" for="fip-lyrics-mode-select" data-i18n="lyrics.autoLabel">Auto:</label>
                 <select id="fip-lyrics-mode-select" class="form-select form-select-sm fip-compact-select">
-                  <option value="chanson" selected>Chanson only</option>
-                  <option value="always">Always</option>
+                  <option value="chanson" selected data-i18n="lyrics.modeChanson">Chanson only</option>
+                  <option value="always" data-i18n="lyrics.modeAlways">Always</option>
                 </select>
               </div>
               <div class="fip-lyrics-dock-group" role="group" aria-label="Lyrics sidebar position">
-                <button type="button" id="fip-lyrics-dock-left-btn" class="fip-dock-btn" data-dock-mode="left" aria-pressed="false" title="Dock lyrics as left sidebar">
+                <button type="button" id="fip-lyrics-dock-left-btn" class="fip-dock-btn" data-dock-mode="left" aria-pressed="false" title="Dock lyrics as left sidebar" data-i18n-title="lyrics.dockLeftTitle">
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
                     <rect x="2.2" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
                   </svg>
-                  <span class="fip-dock-btn-label">Left</span>
+                  <span class="fip-dock-btn-label" data-i18n="lyrics.dockLeft">Left</span>
                 </button>
-                <button type="button" id="fip-lyrics-dock-right-btn" class="fip-dock-btn" data-dock-mode="right" aria-pressed="false" title="Dock lyrics as right sidebar">
+                <button type="button" id="fip-lyrics-dock-right-btn" class="fip-dock-btn" data-dock-mode="right" aria-pressed="false" title="Dock lyrics as right sidebar" data-i18n-title="lyrics.dockRightTitle">
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
                     <rect x="9.6" y="3.2" width="4.2" height="9.6" rx="1" fill="currentColor"/>
                   </svg>
-                  <span class="fip-dock-btn-label">Right</span>
+                  <span class="fip-dock-btn-label" data-i18n="lyrics.dockRight">Right</span>
                 </button>
-                <button type="button" id="fip-lyrics-undock-btn" class="fip-dock-btn fip-dock-undock-btn d-none" title="Return lyrics inline" aria-label="Return lyrics inline">
+                <button type="button" id="fip-lyrics-undock-btn" class="fip-dock-btn fip-dock-undock-btn d-none" title="Return lyrics inline" data-i18n-title="lyrics.dockInlineTitle" aria-label="Return lyrics inline" data-i18n-aria="lyrics.dockInlineTitle">
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
                     <rect x="2.5" y="8.8" width="11" height="3.7" rx="0.8" fill="currentColor"/>
                   </svg>
-                  <span class="fip-dock-btn-label">Inline</span>
+                  <span class="fip-dock-btn-label" data-i18n="lyrics.dockInline">Inline</span>
                 </button>
               </div>
-              <button type="button" id="fip-lyrics-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-lyrics-collapse-body" title="Show or hide lyrics">&#9662;</button>
+              <button type="button" id="fip-lyrics-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-lyrics-collapse-body" title="Show or hide lyrics" data-i18n-title="lyrics.collapseTitle">&#9662;</button>
             </div>
             <div id="fip-lyrics-sidebar-track" class="fip-lyrics-sidebar-track d-none">
-              <div id="fip-lyrics-sidebar-title" class="fip-lyrics-sidebar-title text-truncate">No track loaded</div>
-              <div id="fip-lyrics-sidebar-artist" class="fip-lyrics-sidebar-artist text-truncate">Press Play on Super FIP</div>
+              <div id="fip-lyrics-sidebar-title" class="fip-lyrics-sidebar-title text-truncate" data-i18n="lyrics.noTrackLoaded">No track loaded</div>
+              <div id="fip-lyrics-sidebar-artist" class="fip-lyrics-sidebar-artist text-truncate" data-i18n="lyrics.pressPlaySuperFip">Press Play on Super FIP</div>
             </div>
           </div>
           <div id="fip-lyrics-collapse-body" class="card-body p-2 px-3 d-none">
             <div id="fip-lyrics-toolbar" class="fip-lyrics-toolbar d-none">
               <div class="fip-lyrics-controls-left">
-                <div class="d-inline-flex align-items-center gap-1 d-none" id="fip-lyrics-sync-controls" title="Adjust lyrics timing relative to radio stream">
-                  <span class="fip-inline-label me-1">Sync:</span>
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-minus3" title="Delay lyrics by 3 seconds" style="font-size: 0.69rem;">-3s</button>
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-minus" title="Delay lyrics by 1 second" style="font-size: 0.69rem;">-1s</button>
-                  <button type="button" class="fip-sync-reset-btn" id="fip-lyrics-offset-label" title="Click to reset sync offset to 0s">0s</button>
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus" title="Advance lyrics by 1 second" style="font-size: 0.69rem;">+1s</button>
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" style="font-size: 0.69rem;">+3s</button>
+                <div class="d-inline-flex align-items-center gap-1 d-none" id="fip-lyrics-sync-controls" title="Adjust lyrics timing relative to radio stream" data-i18n-title="lyrics.syncTitle">
+                  <span class="fip-inline-label me-1" data-i18n="lyrics.syncLabel">Sync:</span>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-minus3" title="Delay lyrics by 3 seconds" data-i18n-title="lyrics.offsetMinus3Title" style="font-size: 0.69rem;">-3s</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-minus" title="Delay lyrics by 1 second" data-i18n-title="lyrics.offsetMinus1Title" style="font-size: 0.69rem;">-1s</button>
+                  <button type="button" class="fip-sync-reset-btn" id="fip-lyrics-offset-label" title="Click to reset sync offset to 0s" data-i18n-title="lyrics.offsetResetTitle">0s</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus" title="Advance lyrics by 1 second" data-i18n-title="lyrics.offsetPlus1Title" style="font-size: 0.69rem;">+1s</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" data-i18n-title="lyrics.offsetPlus3Title" style="font-size: 0.69rem;">+3s</button>
                 </div>
-                <div class="d-inline-flex align-items-center gap-1 d-none" id="fip-lyrics-speed-controls" title="Adjust lyrics scroll speed or click lines as they are sung to auto-calibrate">
-                  <span class="fip-inline-label me-1">Speed:</span>
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-speed-minus" title="Slow down lyrics by 2%" style="font-size: 0.69rem;">-2%</button>
-                  <button type="button" class="fip-sync-reset-btn" id="fip-lyrics-speed-label" title="Click to reset speed to 100% and clear calibration points">100%</button>
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-speed-plus" title="Speed up lyrics by 2%" style="font-size: 0.69rem;">+2%</button>
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-1 fip-tap-sync-btn" id="fip-lyrics-tap-btn" title="Tap-to-sync: click lines as they are sung to calibrate offset and speed" style="font-size: 0.69rem;">&#127919; Tap line to sync</button>
+                <div class="d-inline-flex align-items-center gap-1 d-none" id="fip-lyrics-speed-controls" title="Adjust lyrics scroll speed or click lines as they are sung to auto-calibrate" data-i18n-title="lyrics.speedTitle">
+                  <span class="fip-inline-label me-1" data-i18n="lyrics.speedLabel">Speed:</span>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-speed-minus" title="Slow down lyrics by 2%" data-i18n-title="lyrics.speedMinusTitle" style="font-size: 0.69rem;">-2%</button>
+                  <button type="button" class="fip-sync-reset-btn" id="fip-lyrics-speed-label" title="Click to reset speed to 100% and clear calibration points" data-i18n-title="lyrics.speedResetTitle">100%</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-speed-plus" title="Speed up lyrics by 2%" data-i18n-title="lyrics.speedPlusTitle" style="font-size: 0.69rem;">+2%</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1 fip-tap-sync-btn" id="fip-lyrics-tap-btn" title="Tap-to-sync: click lines as they are sung to calibrate offset and speed" data-i18n="lyrics.tapToSync" data-i18n-title="lyrics.tapToSyncTitle" style="font-size: 0.69rem;">&#127919; Tap line to sync</button>
                   <span id="fip-lyrics-tap-status" class="badge bg-light text-secondary border fw-normal d-none" style="font-size: 0.63rem;">0 pts</span>
                 </div>
                 <div class="form-check form-switch fip-switch-item d-none" id="fip-lyrics-autoscroll-wrap">
-                  <label class="form-check-label small text-secondary" for="fip-lyrics-autoscroll-toggle" style="font-size: 0.73rem;">Auto-scroll</label>
+                  <label class="form-check-label small text-secondary" for="fip-lyrics-autoscroll-toggle" data-i18n="lyrics.autoScroll" style="font-size: 0.73rem;">Auto-scroll</label>
                   <input class="form-check-input" type="checkbox" role="switch" id="fip-lyrics-autoscroll-toggle" checked>
                 </div>
-                <div class="form-check form-switch fip-switch-item d-none" id="fip-lyrics-translate-wrap" title="Translate lyrics side-by-side (1 cached Gemini call per song)">
+                <div class="form-check form-switch fip-switch-item d-none" id="fip-lyrics-translate-wrap" title="Translate lyrics side-by-side (1 cached Gemini call per song)" data-i18n-title="lyrics.translateTitle">
                   <label class="form-check-label small text-secondary" id="fip-lyrics-translate-label" for="fip-lyrics-translate-toggle" style="font-size: 0.73rem;">EN&rarr;FR</label>
                   <input class="form-check-input" type="checkbox" role="switch" id="fip-lyrics-translate-toggle">
                 </div>
               </div>
               <div class="d-inline-flex align-items-center gap-1 flex-wrap">
-                <button type="button" id="fip-lyrics-alt-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Find alternate lyrics versions from LRCLIB &amp; lyrics.ovh (0 tokens)" style="font-size: 0.71rem;">
+                <button type="button" id="fip-lyrics-alt-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Find alternate lyrics versions from LRCLIB &amp; lyrics.ovh (0 tokens)" data-i18n="lyrics.altLyrics" data-i18n-title="lyrics.altLyricsTitle" style="font-size: 0.71rem;">
                   &#8635; Alt lyrics
                 </button>
-                <button type="button" id="fip-lyrics-pin-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Duplicate these lyrics into a separate pinned window (main Lyrics stays synced)" style="font-size: 0.71rem;">
+                <button type="button" id="fip-lyrics-pin-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Duplicate these lyrics into a separate pinned window (main Lyrics stays synced)" data-i18n="lyrics.pinCopy" data-i18n-title="lyrics.pinCopyTitle" style="font-size: 0.71rem;">
                   &#128204; Pin Copy
                 </button>
-                <button type="button" id="fip-lyrics-popout-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Open live-synced lyrics in a side window" style="font-size: 0.71rem;">
+                <button type="button" id="fip-lyrics-popout-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Open live-synced lyrics in a side window" data-i18n="lyrics.popOut" data-i18n-title="lyrics.popOutTitle" style="font-size: 0.71rem;">
                   &#x29C9; Pop out
                 </button>
               </div>
@@ -512,16 +516,16 @@
         <div class="card fip-card" id="fip-save-card">
           <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex justify-content-between align-items-center gap-2" id="fip-save-header">
             <div class="d-flex align-items-center gap-2">
-              <h3 class="fip-section-title mb-0">&#9733; Music Library</h3>
+              <h3 class="fip-section-title mb-0" data-i18n="lib.title">&#9733; Music Library</h3>
               <span id="library-count-badge" class="badge fip-status-badge">0</span>
-              <span id="fip-save-alert" class="fip-saved-pill d-none">Saved to Library!</span>
+              <span id="fip-save-alert" class="fip-saved-pill d-none" data-i18n="lib.savedPill">Saved to Library!</span>
             </div>
-            <button type="button" id="fip-save-collapse-btn" class="fip-chevron-btn" aria-expanded="true" aria-controls="fip-save-card-body" title="Collapse or expand Music Library">&#9662;</button>
+            <button type="button" id="fip-save-collapse-btn" class="fip-chevron-btn" aria-expanded="true" aria-controls="fip-save-card-body" title="Collapse or expand Music Library" data-i18n-title="lib.collapseTitle">&#9662;</button>
           </div>
           <div id="fip-save-card-body" class="card-body p-3">
             <div class="row g-2 align-items-center mb-2">
               <div class="col-sm-5 d-flex align-items-center gap-2">
-                <label class="fip-field-label mb-0 flex-shrink-0">Rating</label>
+                <label class="fip-field-label mb-0 flex-shrink-0" data-i18n="lib.rating">Rating</label>
                 <div class="star-rating d-inline-flex gap-1" id="fip-star-rating" data-rating="0">
                   <span class="star-item" data-val="1">&#9733;</span>
                   <span class="star-item" data-val="2">&#9733;</span>
@@ -531,25 +535,25 @@
                 </div>
               </div>
               <div class="col-sm-7 d-flex align-items-center gap-2">
-                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-tags">Tags</label>
-                <input type="text" class="form-control form-control-sm" id="fip-input-tags" placeholder="e.g. jazz, funk, chill">
+                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-tags" data-i18n="lib.tags">Tags</label>
+                <input type="text" class="form-control form-control-sm" id="fip-input-tags" placeholder="e.g. jazz, funk, chill" data-i18n-placeholder="lib.tagsPlaceholder">
               </div>
             </div>
             <div class="row g-2 align-items-center mb-2">
               <div class="col-sm-5 d-flex align-items-center gap-2">
-                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-genre">Genre</label>
-                <input type="text" class="form-control form-control-sm" id="fip-input-genre" placeholder="Auto-detected...">
+                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-genre" data-i18n="lib.genre">Genre</label>
+                <input type="text" class="form-control form-control-sm" id="fip-input-genre" placeholder="Auto-detected..." data-i18n-placeholder="lib.genrePlaceholder">
               </div>
               <div class="col-sm-7 d-flex align-items-center gap-2">
-                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-notes">Notes</label>
+                <label class="fip-field-label mb-0 flex-shrink-0" for="fip-input-notes" data-i18n="lib.notes">Notes</label>
                 <div class="fip-notes-combobox">
-                  <input type="text" class="form-control form-control-sm" id="fip-input-notes" placeholder="Optional notes..." autocomplete="off">
+                  <input type="text" class="form-control form-control-sm" id="fip-input-notes" placeholder="Optional notes..." data-i18n-placeholder="lib.notesPlaceholder" autocomplete="off">
                   <div id="fip-notes-menu" class="fip-notes-menu d-none" role="listbox" aria-label="Previous library notes"></div>
                 </div>
               </div>
             </div>
             <div class="d-flex justify-content-end mt-2">
-              <button id="fip-save-library-btn" class="btn fip-btn fip-btn-primary px-3 py-1">
+              <button id="fip-save-library-btn" class="btn fip-btn fip-btn-primary px-3 py-1" data-i18n="lib.addToLibrary">
                 &#43; Add to Library
               </button>
             </div>
@@ -557,20 +561,20 @@
             <!-- Library Manager (Search, Filters, Saved Tracks & Import/Export) -->
             <div class="fip-library-manager mt-3 pt-3 border-top fip-divider">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <span class="fip-label">Saved Tracks</span>
+                <span class="fip-label" data-i18n="lib.savedTracks">Saved Tracks</span>
                 <div class="d-inline-flex align-items-center gap-1">
-                  <button type="button" class="btn btn-sm fip-btn py-0 px-2" id="library-manual-add-btn">
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-2" id="library-manual-add-btn" data-i18n="lib.addManual">
                     + Add Manual
                   </button>
                   <div class="dropdown">
-                    <button class="btn btn-sm fip-btn py-0 px-2 dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <button class="btn btn-sm fip-btn py-0 px-2 dropdown-toggle" type="button" data-bs-toggle="dropdown" data-i18n="lib.data">
                       Data
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end small">
-                      <li><button class="dropdown-item" id="export-json-btn" type="button">Export JSON</button></li>
-                      <li><button class="dropdown-item" id="export-csv-btn" type="button">Export CSV</button></li>
+                      <li><button class="dropdown-item" id="export-json-btn" type="button" data-i18n="lib.exportJson">Export JSON</button></li>
+                      <li><button class="dropdown-item" id="export-csv-btn" type="button" data-i18n="lib.exportCsv">Export CSV</button></li>
                       <li><hr class="dropdown-divider"></li>
-                      <li><label class="dropdown-item mb-0 cursor-pointer" for="import-json-input">Import JSON...</label></li>
+                      <li><label class="dropdown-item mb-0 cursor-pointer" for="import-json-input" data-i18n="lib.importJson">Import JSON...</label></li>
                     </ul>
                     <input type="file" id="import-json-input" accept=".json" class="d-none">
                   </div>
@@ -579,32 +583,32 @@
 
               <div class="fip-library-filters mb-2">
                 <div class="mb-2">
-                  <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag, notes...">
+                  <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag, notes..." data-i18n-placeholder="lib.searchPlaceholder">
                 </div>
                 <div class="row g-1">
                   <div class="col-4">
-                    <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin">
-                      <option value="">All Origins</option>
+                    <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin" data-i18n-title="lib.filterOriginTitle">
+                      <option value="" data-i18n="lib.allOrigins">All Origins</option>
                       <option value="FIP">FIP</option>
-                      <option value="Manual">Manual</option>
-                      <option value="Web Selection">Web</option>
+                      <option value="Manual" data-i18n="lib.originManual">Manual</option>
+                      <option value="Web Selection" data-i18n="lib.originWeb">Web</option>
                       <option value="Spotify">Spotify</option>
-                      <option value="Radio">Radio</option>
+                      <option value="Radio" data-i18n="lib.originRadio">Radio</option>
                     </select>
                   </div>
                   <div class="col-4">
-                    <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating">
-                      <option value="0">All Stars</option>
+                    <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating" data-i18n-title="lib.filterRatingTitle">
+                      <option value="0" data-i18n="lib.allStars">All Stars</option>
                       <option value="1">&#9733; 1+</option>
                       <option value="2">&#9733; 2+</option>
                       <option value="3">&#9733; 3+</option>
                       <option value="4">&#9733; 4+</option>
-                      <option value="5">&#9733; 5 only</option>
+                      <option value="5" data-i18n="lib.starsOnly5">&#9733; 5 only</option>
                     </select>
                   </div>
                   <div class="col-4">
-                    <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag">
-                      <option value="">All Tags</option>
+                    <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag" data-i18n-title="lib.filterTagTitle">
+                      <option value="" data-i18n="lib.allTags">All Tags</option>
                     </select>
                   </div>
                 </div>
@@ -613,7 +617,7 @@
               <div id="library-tracks-container" class="d-flex flex-column gap-2 fip-library-tracks-list">
                 <!-- Dynamically populated -->
               </div>
-              <div id="library-empty-msg" class="text-center py-3 text-muted small d-none">
+              <div id="library-empty-msg" class="text-center py-3 text-muted small d-none" data-i18n="lib.emptyMsg">
                 No tracks saved yet or no match for search criteria.
               </div>
             </div>
@@ -624,24 +628,24 @@
         <div class="card fip-card mt-3" id="fip-history-card">
           <div class="card-header fip-card-header fip-collapsible-header py-2 px-3 d-flex justify-content-between align-items-center gap-2" id="fip-history-header">
             <div class="d-flex align-items-center gap-2">
-              <h3 class="fip-section-title mb-0">&#128337; History</h3>
+              <h3 class="fip-section-title mb-0" data-i18n="hist.title">&#128337; History</h3>
               <span id="fip-history-count-badge" class="badge fip-status-badge">0</span>
             </div>
-            <button type="button" id="fip-history-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-history-card-body" title="Show or hide play history">&#9662;</button>
+            <button type="button" id="fip-history-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-history-card-body" title="Show or hide play history" data-i18n-title="hist.collapseTitle">&#9662;</button>
           </div>
           <div id="fip-history-card-body" class="card-body p-2 px-3 d-none">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-              <input type="search" id="fip-history-filter-input" class="form-control form-control-sm fip-history-search" placeholder="Filter title, artist, genre, station...">
+              <input type="search" id="fip-history-filter-input" class="form-control form-control-sm fip-history-search" placeholder="Filter title, artist, genre, station..." data-i18n-placeholder="hist.filterPlaceholder">
               <div class="d-inline-flex align-items-center gap-2">
                 <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
                   <input class="form-check-input mt-0" type="checkbox" role="switch" id="fip-history-lyrics-only" style="cursor: pointer;">
-                  <label class="form-check-label small text-muted" for="fip-history-lyrics-only" style="cursor: pointer; font-size: 0.72rem;">With lyrics</label>
+                  <label class="form-check-label small text-muted" for="fip-history-lyrics-only" data-i18n="hist.withLyrics" style="cursor: pointer; font-size: 0.72rem;">With lyrics</label>
                 </div>
-                <button type="button" id="fip-history-clear-btn" class="btn btn-sm fip-btn py-0 px-2" title="Clear play history" style="font-size: 0.7rem;">Clear</button>
+                <button type="button" id="fip-history-clear-btn" class="btn btn-sm fip-btn py-0 px-2" title="Clear play history" data-i18n="hist.clear" data-i18n-title="hist.clearTitle" style="font-size: 0.7rem;">Clear</button>
               </div>
             </div>
             <div id="fip-history-list" class="fip-history-list"></div>
-            <div id="fip-history-empty" class="text-center text-muted small py-3">No tracks played yet.</div>
+            <div id="fip-history-empty" class="text-center text-muted small py-3" data-i18n="hist.emptyNoTracks">No tracks played yet.</div>
           </div>
         </div>
       </section>
@@ -653,39 +657,39 @@
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold" id="trackModalLabel">Track Details</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h5 class="modal-title h6 fw-bold" id="trackModalLabel" data-i18n="modal.trackDetails">Track Details</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria"></button>
           </div>
           <div class="modal-body p-3">
             <input type="hidden" id="modal-track-id">
             <div class="row g-2 align-items-center mb-2">
-              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-title">Title *</label>
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-title" data-i18n="modal.titleReq">Title *</label>
               <div class="col-sm-9">
                 <input type="text" id="modal-track-title" class="form-control form-control-sm" required>
               </div>
             </div>
             <div class="row g-2 align-items-center mb-2">
-              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-artist">Artist *</label>
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-artist" data-i18n="modal.artistReq">Artist *</label>
               <div class="col-sm-9">
                 <input type="text" id="modal-track-artist" class="form-control form-control-sm" required>
               </div>
             </div>
             <div class="row g-2 align-items-center mb-2">
-              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-album">Album</label>
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-album" data-i18n="modal.album">Album</label>
               <div class="col-sm-4">
                 <input type="text" id="modal-track-album" class="form-control form-control-sm">
               </div>
-              <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end" for="modal-track-year">Year</label>
+              <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end" for="modal-track-year" data-i18n="modal.year">Year</label>
               <div class="col-sm-3">
                 <input type="text" id="modal-track-year" class="form-control form-control-sm">
               </div>
             </div>
             <div class="row g-2 align-items-center mb-2">
-              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-origin">Origin</label>
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-origin" data-i18n="modal.origin">Origin</label>
               <div class="col-sm-4">
-                <input type="text" id="modal-track-origin" class="form-control form-control-sm" placeholder="e.g. FIP, Manual, Vinyl, Spotify">
+                <input type="text" id="modal-track-origin" class="form-control form-control-sm" placeholder="e.g. FIP, Manual, Vinyl, Spotify" data-i18n-placeholder="modal.originPlaceholder">
               </div>
-              <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end">Rating</label>
+              <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end" data-i18n="modal.rating">Rating</label>
               <div class="col-sm-3">
                 <div class="star-rating d-flex gap-1 pt-1" id="modal-star-rating" data-rating="0">
                   <span class="star-item" data-val="1">&#9733;</span>
@@ -697,21 +701,21 @@
               </div>
             </div>
             <div class="row g-2 align-items-center mb-2">
-              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-tags">Tags</label>
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-tags" data-i18n="modal.tags">Tags</label>
               <div class="col-sm-9">
-                <input type="text" id="modal-track-tags" class="form-control form-control-sm" placeholder="jazz, 70s, favorite">
+                <input type="text" id="modal-track-tags" class="form-control form-control-sm" placeholder="jazz, 70s, favorite" data-i18n-placeholder="modal.tagsPlaceholder">
               </div>
             </div>
             <div class="row g-2 align-items-center mb-2">
-              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-notes">Notes</label>
+              <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-notes" data-i18n="modal.notes">Notes</label>
               <div class="col-sm-9">
-                <textarea id="modal-track-notes" class="form-control form-control-sm" rows="2" placeholder="Heard on radio, recommended by..."></textarea>
+                <textarea id="modal-track-notes" class="form-control form-control-sm" rows="2" placeholder="Heard on radio, recommended by..." data-i18n-placeholder="modal.notesPlaceholder"></textarea>
               </div>
             </div>
           </div>
           <div class="modal-footer py-2">
-            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-primary btn-sm" id="modal-track-save-btn">Save Track</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="modal.cancel">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="modal-track-save-btn" data-i18n="modal.saveTrack">Save Track</button>
           </div>
         </div>
       </div>
@@ -723,74 +727,74 @@
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold">&#9881; Settings</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h5 class="modal-title h6 fw-bold" data-i18n="settings.title">&#9881; Settings</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria"></button>
           </div>
           <div class="modal-body p-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="small fw-semibold text-dark">AI Features (Anti-Rap &amp; Lyrics Translation)</span>
-              <span id="gemini-status-badge" class="badge bg-secondary" style="font-size: 0.68rem;">Optional</span>
+              <span class="small fw-semibold text-dark" data-i18n="settings.aiFeatures">AI Features (Anti-Rap &amp; Lyrics Translation)</span>
+              <span id="gemini-status-badge" class="badge bg-secondary" style="font-size: 0.68rem;" data-i18n="settings.optional">Optional</span>
             </div>
             <div class="row g-2 align-items-center mb-1">
-              <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="gemini-api-key-input">Personal Gemini Key</label>
+              <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="gemini-api-key-input" data-i18n="settings.personalKey">Personal Gemini Key</label>
               <div class="col-sm-8">
                 <div class="input-group input-group-sm">
-                  <input type="password" id="gemini-api-key-input" class="form-control form-control-sm" placeholder="Optional: AIzaSy... (stored locally)">
-                  <button type="button" class="btn btn-outline-primary" id="gemini-save-key-btn">Save</button>
+                  <input type="password" id="gemini-api-key-input" class="form-control form-control-sm" placeholder="Optional: AIzaSy... (stored locally)" data-i18n-placeholder="settings.personalKeyPlaceholder">
+                  <button type="button" class="btn btn-outline-primary" id="gemini-save-key-btn" data-i18n="settings.save">Save</button>
                 </div>
               </div>
             </div>
             <div class="row g-2 mb-2">
               <div class="col-sm-8 offset-sm-4 d-flex justify-content-between align-items-center">
-                <span id="gemini-key-saved-msg" class="small text-success d-none">Saved!</span>
-                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="small text-muted" style="font-size:0.72rem;">Get free API key on Google AI Studio &rarr;</a>
+                <span id="gemini-key-saved-msg" class="small text-success d-none" data-i18n="settings.saved">Saved!</span>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="small text-muted" style="font-size:0.72rem;" data-i18n="settings.getFreeKey">Get free API key on Google AI Studio &rarr;</a>
               </div>
             </div>
             <div class="row g-2 align-items-center mb-1 pt-2 border-top">
-              <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="ai-proxy-url-input">Shared Proxy URL</label>
+              <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="ai-proxy-url-input" data-i18n="settings.sharedProxy">Shared Proxy URL</label>
               <div class="col-sm-8">
                 <div class="input-group input-group-sm">
                   <input type="url" id="ai-proxy-url-input" class="form-control form-control-sm" placeholder="https://superfip-ai-proxy.<you>.workers.dev">
-                  <button type="button" class="btn btn-outline-secondary" id="ai-proxy-save-btn">Save</button>
+                  <button type="button" class="btn btn-outline-secondary" id="ai-proxy-save-btn" data-i18n="settings.save">Save</button>
                 </div>
               </div>
             </div>
             <div class="row g-2 mb-2">
               <div class="col-sm-8 offset-sm-4">
-                <span id="ai-proxy-saved-msg" class="small text-success d-none">Saved!</span>
+                <span id="ai-proxy-saved-msg" class="small text-success d-none" data-i18n="settings.saved">Saved!</span>
                 <div id="ai-proxy-effective-note" class="small text-muted" style="font-size: 0.70rem;"></div>
               </div>
             </div>
-            <div class="small text-muted border-top pt-2 mt-2">
+            <div class="small text-muted border-top pt-2 mt-2" data-i18n-html="settings.freeNoticeHtml">
               Radio streaming (13 FIP stations, HLS Hi-Fi), Hover Peek, synced lyrics, GUI Style Synth, and your local Library work with <strong>no key or proxy</strong>.
               If a personal Gemini key is set, it is used directly from your browser; otherwise the shared Cloudflare Worker proxy is used when configured.
             </div>
             <div class="border-top pt-3 mt-3">
               <div class="row g-2 align-items-center">
-                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="startup-mode-select">On Startup</label>
+                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold" for="startup-mode-select" data-i18n="settings.onStartup">On Startup</label>
                 <div class="col-sm-8">
                   <select id="startup-mode-select" class="form-select form-select-sm">
-                    <option value="preview_all">Last station + 12-station mosaic (default)</option>
-                    <option value="prompt_last">Last station only (load mosaic on demand)</option>
+                    <option value="preview_all" data-i18n="settings.startupPreviewAll">Last station + 12-station mosaic (default)</option>
+                    <option value="prompt_last" data-i18n="settings.startupPromptLast">Last station only (load mosaic on demand)</option>
                   </select>
                 </div>
               </div>
               <div class="row g-2 mt-1">
                 <div class="col-sm-8 offset-sm-4">
-                  <span id="startup-mode-saved-msg" class="small text-success d-none">Saved!</span>
+                  <span id="startup-mode-saved-msg" class="small text-success d-none" data-i18n="settings.saved">Saved!</span>
                 </div>
               </div>
             </div>
             <div class="border-top pt-3 mt-3 d-flex justify-content-between align-items-center gap-2">
               <div>
-                <div class="small fw-semibold text-dark">Super FIP GUI Style</div>
-                <div class="small text-muted" style="font-size: 0.72rem;">Live colors, presets, thick borders, mixer faders and wild FX.</div>
+                <div class="small fw-semibold text-dark" data-i18n="settings.guiStyleTitle">Super FIP GUI Style</div>
+                <div class="small text-muted" style="font-size: 0.72rem;" data-i18n="settings.guiStyleDesc">Live colors, presets, thick borders, mixer faders and wild FX.</div>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="params-open-tuner-btn">Open GUI Style</button>
+              <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="params-open-tuner-btn" data-i18n="settings.openGuiStyle">Open GUI Style</button>
             </div>
           </div>
           <div class="modal-footer py-2">
-            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="settings.close">Close</button>
           </div>
         </div>
       </div>
@@ -802,15 +806,15 @@
         <div class="modal-content superfip-overlay-modal">
           <div class="fip-cassette-stripe"></div>
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold mb-0" id="dangerZoneModalTitle">&#9888;&#65039; Highway to the Danger Zone</h5>
+            <h5 class="modal-title h6 fw-bold mb-0" id="dangerZoneModalTitle" data-i18n="danger.title">&#129314; Highway to the Danger Zone</h5>
           </div>
           <div class="modal-body p-3 small">
-            <p class="mb-2">You are about to enter <strong>FIP Hip-Hop</strong>, where Anti-Rap First Aid is, let's say, <em>professionally challenged</em>.</p>
-            <p class="mb-0 superfip-modal-muted">Keep it armed and it will spot rap here and bail you out to a core FIP station (a nice way to test it!), or disarm it just for this visit (it re-arms when you leave).</p>
+            <p class="mb-2" data-i18n-html="danger.body1Html">You are about to enter <strong>FIP Hip-Hop</strong>, where Anti-Rap First Aid is, let's say, <em>professionally challenged</em>.</p>
+            <p class="mb-0 superfip-modal-muted" data-i18n="danger.body2">Keep it armed and it will spot rap here and bail you out to a core FIP station (a nice way to test it!), or disarm it just for this visit (it re-arms when you leave).</p>
           </div>
           <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2">
-            <button type="button" id="danger-keep-btn" class="btn btn-sm superfip-modal-primary-btn">&#128737; Keep Anti-Rap armed</button>
-            <button type="button" id="danger-disarm-btn" class="btn btn-sm superfip-modal-secondary-btn">&#128520; Disarm this time</button>
+            <button type="button" id="danger-keep-btn" class="btn btn-sm superfip-modal-primary-btn" data-i18n="danger.keepBtn">&#128737; Keep Anti-Rap armed</button>
+            <button type="button" id="danger-disarm-btn" class="btn btn-sm superfip-modal-secondary-btn" data-i18n="danger.disarmBtn">&#128520; Disarm this time</button>
           </div>
         </div>
       </div>
@@ -822,24 +826,24 @@
         <div class="modal-content superfip-overlay-modal">
           <div class="fip-cassette-stripe"></div>
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold mb-0" id="previewAllModalTitle">&#128251; Preview All &mdash; 13 FIP stations</h5>
+            <h5 class="modal-title h6 fw-bold mb-0" id="previewAllModalTitle" data-i18n="preview.title">&#128251; Preview All &mdash; 13 FIP stations</h5>
             <div class="d-flex align-items-center gap-2 ms-auto me-2">
-              <button type="button" id="preview-all-refresh-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Refresh all 13 stations">
+              <button type="button" id="preview-all-refresh-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Refresh all 13 stations" data-i18n="preview.refresh" data-i18n-title="preview.refreshTitle">
                 &#8635; Refresh
               </button>
             </div>
-            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria">&times;</button>
           </div>
           <div class="modal-body p-3">
-            <div id="preview-all-status" class="superfip-modal-muted small mb-2">Click any station to switch and start listening.</div>
+            <div id="preview-all-status" class="superfip-modal-muted small mb-2" data-i18n="preview.clickAny">Click any station to switch and start listening.</div>
             <div id="preview-all-grid" class="preview-all-grid"></div>
           </div>
           <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
             <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
               <input class="form-check-input mt-0" type="checkbox" role="switch" id="preview-all-startup-toggle" style="cursor: pointer;">
-              <label class="form-check-label small superfip-modal-muted" for="preview-all-startup-toggle" style="cursor: pointer;">Show all 13 stations mosaic on startup</label>
+              <label class="form-check-label small superfip-modal-muted" for="preview-all-startup-toggle" style="cursor: pointer;" data-i18n="preview.showOnStartup">Show all 13 stations mosaic on startup</label>
             </div>
-            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal" data-i18n="preview.close">Close</button>
           </div>
         </div>
       </div>
@@ -851,35 +855,35 @@
         <div class="modal-content superfip-overlay-modal">
           <div class="fip-cassette-stripe"></div>
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold mb-0" id="startupModalTitle">&#128251; Welcome back to Super FIP</h5>
-            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            <h5 class="modal-title h6 fw-bold mb-0" id="startupModalTitle" data-i18n="startup.title">&#128251; Welcome back to Super FIP</h5>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria">&times;</button>
           </div>
           <div class="modal-body p-3">
             <div class="startup-station-card mb-3">
               <img id="startup-cover" class="startup-cover" src="./icons/superfip-logo.svg" alt="Station cover" width="58" height="58">
               <div class="min-w-0 flex-grow-1">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                  <span class="startup-last-pill">Last played</span>
+                  <span class="startup-last-pill" data-i18n="startup.lastPlayed">Last played</span>
                   <span class="startup-station-badge" id="startup-station-name">FIP Direct</span>
                 </div>
-                <div class="startup-track-title" id="startup-track-title">Checking what is playing...</div>
+                <div class="startup-track-title" id="startup-track-title" data-i18n="startup.checkingPlaying">Checking what is playing...</div>
                 <div class="startup-track-artist" id="startup-track-artist"></div>
               </div>
-              <button type="button" id="startup-play-btn" class="btn superfip-modal-primary-btn flex-shrink-0">
+              <button type="button" id="startup-play-btn" class="btn superfip-modal-primary-btn flex-shrink-0" data-i18n="startup.playLast">
                 &#9654; Play Last Station
               </button>
             </div>
 
             <div id="startup-expand-mosaic-wrap" class="d-none text-center py-2">
-              <button type="button" id="startup-expand-mosaic-btn" class="btn btn-sm superfip-modal-secondary-btn px-3">
+              <button type="button" id="startup-expand-mosaic-btn" class="btn btn-sm superfip-modal-secondary-btn px-3" data-i18n="startup.expandMosaic">
                 &#8862; Show live mosaic of all 13 stations
               </button>
             </div>
 
             <div id="startup-mosaic-section">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <span id="startup-mosaic-status" class="superfip-modal-muted small fw-semibold">Live on all 13 FIP stations &mdash; click any card to play</span>
-                <button type="button" id="startup-refresh-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Refresh all 13 stations">
+                <span id="startup-mosaic-status" class="superfip-modal-muted small fw-semibold" data-i18n="startup.liveMosaic">Live on all 13 FIP stations &mdash; click any card to play</span>
+                <button type="button" id="startup-refresh-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Refresh all 13 stations" data-i18n="preview.refresh" data-i18n-title="preview.refreshTitle">
                   &#8635; Refresh
                 </button>
               </div>
@@ -889,9 +893,9 @@
           <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
             <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
               <input class="form-check-input mt-0" type="checkbox" role="switch" id="startup-prefer-preview-toggle" style="cursor: pointer;">
-              <label class="form-check-label small superfip-modal-muted" for="startup-prefer-preview-toggle" style="cursor: pointer;">Show all 13 stations mosaic on startup</label>
+              <label class="form-check-label small superfip-modal-muted" for="startup-prefer-preview-toggle" style="cursor: pointer;" data-i18n="preview.showOnStartup">Show all 13 stations mosaic on startup</label>
             </div>
-            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Dismiss</button>
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal" data-i18n="startup.dismiss">Dismiss</button>
           </div>
         </div>
       </div>
@@ -903,14 +907,14 @@
         <div class="modal-content superfip-overlay-modal">
           <div class="fip-cassette-stripe"></div>
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold mb-0" id="strikeHelpModalTitle">&#127923; How Anti-Rap Bonus &amp; Strike Work</h5>
-            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            <h5 class="modal-title h6 fw-bold mb-0" id="strikeHelpModalTitle" data-i18n="strikeHelp.title">&#127923; How Anti-Rap Bonus &amp; Strike Work</h5>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria">&times;</button>
           </div>
           <div class="modal-body p-3 small">
-            <p class="mb-2">When <strong>Anti-Rap First Aid</strong> is ON, Super FIP checks the current genre and automatically skips to the next safe core station if rap is detected.</p>
+            <p class="mb-2" data-i18n-html="strikeHelp.introHtml">When <strong>Anti-Rap First Aid</strong> is ON, Super FIP checks the current genre and automatically skips to the next safe core station if rap is detected.</p>
             <div class="mb-2">
-              <div class="fw-bold mb-1">Scope: 5 Core FIP Stations Only</div>
-              <p class="superfip-modal-muted mb-1">Only these 5 generalist/eclectic stations count toward Bonus &amp; Strike (the 8 specialized genre stations like Rock, Jazz, Metal, Reggae, etc. are excluded):</p>
+              <div class="fw-bold mb-1" data-i18n="strikeHelp.scopeHeading">Scope: 5 Core FIP Stations Only</div>
+              <p class="superfip-modal-muted mb-1" data-i18n="strikeHelp.scopeDesc">Only these 5 generalist/eclectic stations count toward Bonus &amp; Strike (the 8 specialized genre stations like Rock, Jazz, Metal, Reggae, etc. are excluded):</p>
               <div class="d-flex flex-wrap gap-1">
                 <span class="badge bg-light text-dark border">FIP Direct</span>
                 <span class="badge bg-light text-dark border">FIP Nouveautes</span>
@@ -920,21 +924,21 @@
               </div>
             </div>
             <div class="mb-2">
-              <div class="fw-bold mb-1">Scoring Tiers (Simultaneous Rap)</div>
+              <div class="fw-bold mb-1" data-i18n="strikeHelp.tiersHeading">Scoring Tiers (Simultaneous Rap)</div>
               <table class="table table-sm mb-0 strike-tier-table">
                 <tbody>
-                  <tr><td><span class="badge bg-warning text-dark">2 / 5</span></td><td><strong>Double Bonus</strong></td><td class="superfip-modal-muted">Switches to safe station + drafts FIP email</td></tr>
-                  <tr><td><span class="badge bg-warning text-dark">3 / 5</span></td><td><strong>Triple Bonus</strong></td><td class="superfip-modal-muted">Switches to safe station + drafts FIP email</td></tr>
-                  <tr><td><span class="badge bg-danger">4 / 5</span></td><td><strong>Quadruple Bonus</strong></td><td class="superfip-modal-muted">Last safe refuge! Drafts FIP email</td></tr>
-                  <tr><td><span class="badge bg-dark">5 / 5</span></td><td><strong>STRIKE!</strong></td><td class="superfip-modal-muted">All 5 playing rap &mdash; pauses audio + drafts email</td></tr>
+                  <tr><td><span class="badge bg-warning text-dark">2 / 5</span></td><td><strong>Double Bonus</strong></td><td class="superfip-modal-muted" data-i18n="strikeHelp.doubleDesc">Switches to safe station + drafts FIP email</td></tr>
+                  <tr><td><span class="badge bg-warning text-dark">3 / 5</span></td><td><strong>Triple Bonus</strong></td><td class="superfip-modal-muted" data-i18n="strikeHelp.tripleDesc">Switches to safe station + drafts FIP email</td></tr>
+                  <tr><td><span class="badge bg-danger">4 / 5</span></td><td><strong>Quadruple Bonus</strong></td><td class="superfip-modal-muted" data-i18n="strikeHelp.quadDesc">Last safe refuge! Drafts FIP email</td></tr>
+                  <tr><td><span class="badge bg-dark">5 / 5</span></td><td><strong>STRIKE!</strong></td><td class="superfip-modal-muted" data-i18n="strikeHelp.strikeDesc">All 5 playing rap &mdash; pauses audio + drafts email</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="superfip-modal-muted mb-0">Every Double, Triple, Quadruple Bonus and Strike is saved locally in the <strong>Strike History</strong> with its ready-to-copy email for FIP.</p>
+            <p class="superfip-modal-muted mb-0" data-i18n-html="strikeHelp.footerHtml">Every Double, Triple, Quadruple Bonus and Strike is saved locally in the <strong>Strike History</strong> with its ready-to-copy email for FIP.</p>
           </div>
           <div class="modal-footer py-2 d-flex justify-content-between align-items-center gap-2">
-            <button type="button" id="strike-help-open-history-btn" class="btn btn-sm superfip-modal-primary-btn">&#127923; Open Strike History</button>
-            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Close</button>
+            <button type="button" id="strike-help-open-history-btn" class="btn btn-sm superfip-modal-primary-btn" data-i18n="strikeHelp.openHistory">&#127923; Open Strike History</button>
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal" data-i18n="settings.close">Close</button>
           </div>
         </div>
       </div>
@@ -946,27 +950,27 @@
         <div class="modal-content superfip-overlay-modal">
           <div class="fip-cassette-stripe"></div>
           <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold mb-0" id="strikeHistoryModalTitle">&#127923; Rap Blocked, Bonus &amp; Strike History</h5>
+            <h5 class="modal-title h6 fw-bold mb-0" id="strikeHistoryModalTitle" data-i18n="strikeHist.title">&#127923; Rap Blocked, Bonus &amp; Strike History</h5>
             <div class="d-flex align-items-center gap-1 ms-auto me-2">
-              <button type="button" id="strike-history-rules-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Read Strike rules">? Rules</button>
-              <button type="button" id="strike-history-clear-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Clear Strike history">Clear</button>
+              <button type="button" id="strike-history-rules-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Read Strike rules" data-i18n="strikeHist.rulesBtn" data-i18n-title="strikeHist.rulesTitle">? Rules</button>
+              <button type="button" id="strike-history-clear-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Clear Strike history" data-i18n="strikeHist.clear" data-i18n-title="strikeHist.clearTitle">Clear</button>
             </div>
-            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria">&times;</button>
           </div>
           <div class="modal-body p-3">
             <div id="rap-rejection-summary" class="rap-rejection-summary mb-3"></div>
             <div id="strike-history-list" class="d-flex flex-column gap-2"></div>
-            <div id="strike-history-empty" class="text-center superfip-modal-muted small py-4">No Bonus or Strike recorded yet. Lucky ears!</div>
+            <div id="strike-history-empty" class="text-center superfip-modal-muted small py-4" data-i18n="strikeHist.empty">No Bonus or Strike recorded yet. Lucky ears!</div>
           </div>
           <div class="modal-footer py-2">
-            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal" data-i18n="settings.close">Close</button>
           </div>
         </div>
       </div>
     </div>
 
   </div>
-  <div id="fip-lyrics-splitter" class="fip-lyrics-splitter d-none" role="separator" aria-orientation="vertical" aria-label="Resize lyrics sidebar" title="Drag to resize panels (double-click to reset)">
+  <div id="fip-lyrics-splitter" class="fip-lyrics-splitter d-none" role="separator" aria-orientation="vertical" aria-label="Resize lyrics sidebar" data-i18n-aria="lyrics.splitterAria" title="Drag to resize panels (double-click to reset)" data-i18n-title="lyrics.splitterTitle">
     <div class="fip-splitter-handle" aria-hidden="true">
       <svg width="10" height="40" viewBox="0 0 10 40" fill="none">
         <path d="M3.5 6L1 9L3.5 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -982,13 +986,14 @@
       </svg>
     </div>
   </div>
-  <aside id="fip-lyrics-sidebar" class="fip-lyrics-sidebar d-none" aria-label="Lyrics sidebar"></aside>
+  <aside id="fip-lyrics-sidebar" class="fip-lyrics-sidebar d-none" aria-label="Lyrics sidebar" data-i18n-aria="lyrics.sidebarAria"></aside>
   </div>
 
   <script src="./vendor/bootstrap.bundle.min.js"></script>
   <script src="./vendor/hls.light.min.js"></script>
   <script src="./config.js"></script>
   <script src="./web-compat.js"></script>
+  <script src="./i18n.js"></script>
   <script src="./theme-engine.js"></script>
   <script src="./app.js"></script>
 </body>

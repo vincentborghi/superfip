@@ -4,6 +4,10 @@ const urlParams = new URLSearchParams(window.location.search);
 const pinnedSnapId = urlParams.get("pinned") || "";
 const isPinnedMode = Boolean(pinnedSnapId);
 
+function i18nT(key, vars) {
+  return window.SuperFipI18n ? window.SuperFipI18n.t(key, vars) : key;
+}
+
 let popLines = [];
 let popTrackStartTs = 0;
 let popOffsetSec = 0;
@@ -66,7 +70,7 @@ function updatePopSpeedLabel() {
   if (statusEl) {
     const n = popTapPoints.length;
     statusEl.classList.toggle("d-none", !popTapMode && n === 0);
-    statusEl.textContent = n === 1 ? "1 pt" : `${n} pts`;
+    statusEl.textContent = n === 1 ? i18nT("lyrics.ptsSingular") : i18nT("lyrics.ptsPlural", { n });
   }
 }
 
@@ -264,7 +268,7 @@ function buildSafeMailtoHref(subject, fullBody, maxUriLen = 1900) {
     return { href: fullHref, truncated: false };
   }
 
-  const notice = "\n\n[Truncated for email link limit - full lyrics copied to clipboard, press Ctrl+V]";
+  const notice = i18nT("pop.truncNotice");
   const budget = Math.max(0, maxUriLen - prefix.length);
   const bodyStr = String(fullBody || "");
   let low = 0;
@@ -347,8 +351,8 @@ function renderFrozenPinnedState(snap) {
   if (autoScrollWrap) autoScrollWrap.classList.add("d-none");
 
   if (!snap || typeof snap.plainText !== "string") {
-    document.title = "\ud83d\udccc Pinned Lyrics";
-    if (titleEl) titleEl.textContent = "Pinned Lyrics";
+    document.title = "\ud83d\udccc " + i18nT("pop.pinnedTitle");
+    if (titleEl) titleEl.textContent = i18nT("pop.pinnedTitle");
     if (artistEl) artistEl.textContent = "";
     if (metaEl) {
       metaEl.textContent = "";
@@ -357,19 +361,19 @@ function renderFrozenPinnedState(snap) {
     if (badgeEl) badgeEl.textContent = "";
     if (translateWrap) translateWrap.classList.add("d-none");
     if (pinnedActions) pinnedActions.classList.add("d-none");
-    bodyEl.innerHTML = `<div class="text-center text-muted py-4">Pinned lyrics snapshot is no longer available.</div>`;
+    bodyEl.innerHTML = `<div class="text-center text-muted py-4">${escapePopHtml(i18nT("pop.pinnedUnavailable"))}</div>`;
     return;
   }
 
-  document.title = snap.title ? `\ud83d\udccc Lyrics - ${snap.title}` : "\ud83d\udccc Pinned Lyrics";
-  if (titleEl) titleEl.textContent = snap.title || "Lyrics";
+  document.title = snap.title ? `\ud83d\udccc ${i18nT("pop.heading")} - ${snap.title}` : `\ud83d\udccc ${i18nT("pop.pinnedTitle")}`;
+  if (titleEl) titleEl.textContent = snap.title || i18nT("pop.heading");
   if (artistEl) artistEl.textContent = snap.artist || "";
   if (metaEl) {
     const metaLine = buildLyricsMetaLine(snap);
     metaEl.textContent = metaLine;
     metaEl.classList.toggle("d-none", !metaLine);
   }
-  if (badgeEl) badgeEl.textContent = snap.modeLabel || "Saved snapshot";
+  if (badgeEl) badgeEl.textContent = snap.modeLabel || i18nT("pop.savedSnapshot");
   if (pinnedActions) pinnedActions.classList.toggle("d-none", !snap.plainText.trim());
 
   const translations = Array.isArray(snap.translations) ? snap.translations : [];
@@ -403,19 +407,19 @@ function renderPopLyricsState(state) {
   popActiveIdx = -1;
 
   if (!state || (!Array.isArray(state.syncedLines) && !state.plainText)) {
-    if (titleEl) titleEl.textContent = "Lyrics";
-    if (artistEl) artistEl.textContent = "Waiting for lyrics from FIP Live...";
+    if (titleEl) titleEl.textContent = i18nT("pop.heading");
+    if (artistEl) artistEl.textContent = i18nT("pop.waitingFipLive");
     if (badgeEl) badgeEl.textContent = "";
     if (syncControls) syncControls.classList.add("d-none");
     if (speedControls) speedControls.classList.add("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.add("d-none");
     if (translateWrap) translateWrap.classList.add("d-none");
-    bodyEl.innerHTML = `<div class="text-center text-muted py-4">No lyrics currently loaded.</div>`;
+    bodyEl.innerHTML = `<div class="text-center text-muted py-4">${escapePopHtml(i18nT("pop.noLyricsLoaded"))}</div>`;
     return;
   }
 
-  document.title = state.title ? `Lyrics - ${state.title}` : "FIP Lyrics";
-  if (titleEl) titleEl.textContent = state.title || "Lyrics";
+  document.title = state.title ? `${i18nT("pop.heading")} - ${state.title}` : i18nT("pop.pageTitle");
+  if (titleEl) titleEl.textContent = state.title || i18nT("pop.heading");
   if (artistEl) artistEl.textContent = state.artist || "";
   if (badgeEl) badgeEl.textContent = state.modeLabel || "";
   popTrackStartTs = Number(state.trackStartTs) || 0;
@@ -462,6 +466,14 @@ function renderPopLyricsState(state) {
   }
 }
 
+function escapePopHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function renderPopAltPanel(data) {
   const panel = document.getElementById("pop-lyrics-alt-panel");
   if (!panel || !data) return;
@@ -474,8 +486,8 @@ function renderPopAltPanel(data) {
   lbl.className = "small fw-bold";
   const items = Array.isArray(data.items) ? data.items : [];
   lbl.textContent = data.loading
-    ? "Searching alternate lyrics versions..."
-    : (items.length > 0 ? `Alternate versions (${items.length}) - click to switch` : "No alternate versions found");
+    ? i18nT("lyrics.altSearching")
+    : (items.length > 0 ? i18nT("lyrics.altVersionsFound", { count: items.length }) : i18nT("lyrics.altNoneFound"));
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "btn btn-sm fip-btn py-0 px-1";
@@ -504,7 +516,7 @@ function renderPopAltPanel(data) {
     badge.className = item.isSynced
       ? "badge bg-success-subtle text-success border border-success-subtle"
       : "badge bg-light text-secondary border";
-    badge.textContent = item.isSynced ? "Synced" : "Text";
+    badge.textContent = item.isSynced ? i18nT("lyrics.altSynced") : i18nT("lyrics.altText");
     btn.appendChild(meta);
     btn.appendChild(badge);
     btn.addEventListener("click", () => {
@@ -590,17 +602,29 @@ async function openPinnedCopyFromPopout(pinBtn) {
   });
 
   if (pinBtn) {
-    pinBtn.textContent = "\u2713 Pinned copy";
+    pinBtn.textContent = i18nT("lyrics.pinnedCopy");
     pinBtn.classList.add("fip-btn-primary");
     clearTimeout(pinBtn._pinFlashTimer);
     pinBtn._pinFlashTimer = setTimeout(() => {
-      pinBtn.textContent = "\ud83d\udccc Pin Copy";
+      pinBtn.textContent = i18nT("lyrics.pinCopy");
       pinBtn.classList.remove("fip-btn-primary");
     }, 1300);
   }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  if (window.SuperFipI18n) {
+    await window.SuperFipI18n.loadLang();
+    window.SuperFipI18n.subscribeLangChanges();
+    window.SuperFipI18n.onLangChange(() => {
+      if (isPinnedMode) {
+        renderFrozenPinnedState(popCurrentState);
+      } else {
+        updatePopSpeedLabel();
+        renderPopLyricsState(popCurrentState);
+      }
+    });
+  }
   if (window.GuiThemeEngine) {
     await window.GuiThemeEngine.loadGuiThemeConfig();
     window.GuiThemeEngine.subscribeGuiThemeChanges();
@@ -653,7 +677,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       copyBtn.addEventListener("click", async () => {
         const text = buildLyricsCopyText(popCurrentState, popPinnedTranslateEnabled);
         const ok = await copyTextToClipboard(text);
-        flashActionBtn(copyBtn, ok ? "\u2713 Copied!" : "Copy failed", "\ud83d\udccb Copy", 1500);
+        flashActionBtn(copyBtn, ok ? i18nT("pop.copied") : i18nT("pop.copyFailed"), i18nT("pop.copy"), 1500);
       });
     }
 
@@ -673,8 +697,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.body.removeChild(a);
         flashActionBtn(
           emailBtn,
-          mailto.truncated ? "\u2713 Mail opened (full copied)" : "\u2713 Mail opened",
-          "\u2709 Email lyrics",
+          mailto.truncated ? i18nT("pop.mailOpenedCopied") : i18nT("pop.mailOpened"),
+          i18nT("pop.emailLyrics"),
           2400
         );
       });
