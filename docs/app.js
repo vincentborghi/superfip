@@ -5693,7 +5693,58 @@ function setupFipNotesAutocomplete() {
 }
 
 // 2. GLOBAL MUSIC LIBRARY MODULE
+let fipLibraryPopoutWindowId = null;
+let fipSavedTracksExpanded = false;
+
+function setFipSavedTracksExpanded(expanded) {
+  fipSavedTracksExpanded = Boolean(expanded);
+  const bodyEl = document.getElementById("fip-saved-tracks-body");
+  const collapseBtn = document.getElementById("library-saved-collapse-btn");
+  if (bodyEl) {
+    bodyEl.classList.toggle("d-none", !fipSavedTracksExpanded);
+  }
+  if (collapseBtn) {
+    collapseBtn.classList.toggle("is-collapsed", !fipSavedTracksExpanded);
+    collapseBtn.setAttribute("aria-expanded", fipSavedTracksExpanded ? "true" : "false");
+  }
+  if (fipSavedTracksExpanded && bodyEl) {
+    scrollExpandedIntoView(bodyEl);
+  }
+}
+
+async function openLibraryPopoutWindow() {
+  setFipSavedTracksExpanded(false);
+
+  const popWidth = 520;
+  const popHeight = Math.min(760, Math.max(540, Math.round(window.outerHeight || 680)));
+
+  if (fipLibraryPopoutWindowId !== null) {
+    try {
+      await chrome.windows.update(fipLibraryPopoutWindowId, { focused: true });
+      return;
+    } catch (_err) {
+      fipLibraryPopoutWindowId = null;
+    }
+  }
+
+  const pos = computeLyricsSideWindowBounds(popWidth, popHeight, 16);
+  const created = await chrome.windows.create({
+    url: chrome.runtime.getURL("library.html"),
+    type: "popup",
+    width: popWidth,
+    height: popHeight,
+    left: pos.left,
+    top: pos.top
+  });
+  if (created && created.id !== undefined) {
+    fipLibraryPopoutWindowId = created.id;
+  }
+}
+
 function setupLibraryModule() {
+  const savedHeader = document.getElementById("fip-saved-tracks-header");
+  const savedCollapseBtn = document.getElementById("library-saved-collapse-btn");
+  const popoutBtn = document.getElementById("library-popout-btn");
   const searchInput = document.getElementById("library-search-input");
   const filterOrigin = document.getElementById("library-filter-origin");
   const filterRating = document.getElementById("library-filter-rating");
@@ -5704,6 +5755,27 @@ function setupLibraryModule() {
   const exportJsonBtn = document.getElementById("export-json-btn");
   const exportCsvBtn = document.getElementById("export-csv-btn");
   const importInput = document.getElementById("import-json-input");
+
+  setFipSavedTracksExpanded(false);
+
+  if (savedCollapseBtn) {
+    savedCollapseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFipSavedTracksExpanded(!fipSavedTracksExpanded);
+    });
+  }
+  if (savedHeader) {
+    savedHeader.addEventListener("click", (e) => {
+      if (e.target.closest("#library-popout-btn") || e.target.closest("#library-saved-collapse-btn")) return;
+      setFipSavedTracksExpanded(!fipSavedTracksExpanded);
+    });
+  }
+  if (popoutBtn) {
+    popoutBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openLibraryPopoutWindow();
+    });
+  }
 
   searchInput.addEventListener("input", filterAndRenderLibrary);
   filterOrigin.addEventListener("change", filterAndRenderLibrary);
@@ -5716,6 +5788,16 @@ function setupLibraryModule() {
   exportJsonBtn.addEventListener("click", exportLibraryAsJson);
   exportCsvBtn.addEventListener("click", exportLibraryAsCsv);
   importInput.addEventListener("change", handleImportJson);
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !changes.musicLibrary) return;
+    currentLibrary = Array.isArray(changes.musicLibrary.newValue)
+      ? changes.musicLibrary.newValue
+      : [];
+    updateLibraryBadge();
+    populateTagFilter();
+    filterAndRenderLibrary();
+  });
 }
 
 async function loadLibrary() {
@@ -5751,6 +5833,10 @@ function updateLibraryBadge() {
   const badge = document.getElementById("library-count-badge");
   if (badge) {
     badge.textContent = currentLibrary.length;
+  }
+  const savedBadge = document.getElementById("library-saved-count-badge");
+  if (savedBadge) {
+    savedBadge.textContent = currentLibrary.length;
   }
 }
 

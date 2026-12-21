@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="lib.popPageTitle">Super FIP - Saved Tracks</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
+  <link rel="stylesheet" href="./vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body class="lyrics-popout-body library-popout-body">
+  <div id="tab-fip" class="library-popout-wrap">
+    <div class="card fip-card library-popout-card">
+      <div class="fip-cassette-stripe"></div>
+      <div class="card-header fip-card-header py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <h1 class="fip-section-title mb-0 text-truncate" data-i18n="lib.popHeading">&#9733; Saved Tracks</h1>
+          <span id="library-count-badge" class="badge fip-status-badge">0</span>
+        </div>
+        <div class="d-inline-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" class="btn btn-sm fip-btn py-0 px-2" id="library-manual-add-btn" data-i18n="lib.addManual">+ Add Manual</button>
+          <div class="dropdown">
+            <button class="btn btn-sm fip-btn py-0 px-2 dropdown-toggle" type="button" data-bs-toggle="dropdown" data-i18n="lib.data">Data</button>
+            <ul class="dropdown-menu dropdown-menu-end small">
+              <li><button class="dropdown-item" id="export-json-btn" type="button" data-i18n="lib.exportJson">Export JSON</button></li>
+              <li><button class="dropdown-item" id="export-csv-btn" type="button" data-i18n="lib.exportCsv">Export CSV</button></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><label class="dropdown-item mb-0 cursor-pointer" for="import-json-input" data-i18n="lib.importJson">Import JSON...</label></li>
+            </ul>
+            <input type="file" id="import-json-input" accept=".json" class="d-none">
+          </div>
+        </div>
+      </div>
+      <div class="card-body p-3 d-flex flex-column" style="min-height: 0; flex: 1 1 auto;">
+        <div class="fip-library-filters mb-2 flex-shrink-0">
+          <div class="mb-2">
+            <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag, notes..." data-i18n-placeholder="lib.searchPlaceholder">
+          </div>
+          <div class="row g-1">
+            <div class="col-4">
+              <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin" data-i18n-title="lib.filterOriginTitle">
+                <option value="" data-i18n="lib.allOrigins">All Origins</option>
+                <option value="FIP">FIP</option>
+                <option value="Manual" data-i18n="lib.originManual">Manual</option>
+                <option value="Web Selection" data-i18n="lib.originWeb">Web</option>
+                <option value="Spotify">Spotify</option>
+                <option value="Radio" data-i18n="lib.originRadio">Radio</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating" data-i18n-title="lib.filterRatingTitle">
+                <option value="0" data-i18n="lib.allStars">All Stars</option>
+                <option value="1">&#9733; 1+</option>
+                <option value="2">&#9733; 2+</option>
+                <option value="3">&#9733; 3+</option>
+                <option value="4">&#9733; 4+</option>
+                <option value="5" data-i18n="lib.starsOnly5">&#9733; 5 only</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag" data-i18n-title="lib.filterTagTitle">
+                <option value="" data-i18n="lib.allTags">All Tags</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="library-tracks-container" class="d-flex flex-column gap-2 fip-library-tracks-list library-popout-list">
+          <!-- Dynamically populated -->
+        </div>
+        <div id="library-empty-msg" class="text-center py-3 text-muted small d-none" data-i18n="lib.emptyMsg">
+          No tracks saved yet or no match for search criteria.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Manual Add / Edit Track (outside filtered wrapper so position: fixed stays centered) -->
+  <div class="modal fade" id="trackModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h5 class="modal-title h6 fw-bold" id="trackModalLabel" data-i18n="modal.trackDetails">Track Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria"></button>
+        </div>
+        <div class="modal-body p-3">
+          <input type="hidden" id="modal-track-id">
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-title" data-i18n="modal.titleReq">Title *</label>
+            <div class="col-sm-9">
+              <input type="text" id="modal-track-title" class="form-control form-control-sm" required>
+            </div>
+          </div>
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-artist" data-i18n="modal.artistReq">Artist *</label>
+            <div class="col-sm-9">
+              <input type="text" id="modal-track-artist" class="form-control form-control-sm" required>
+            </div>
+          </div>
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-album" data-i18n="modal.album">Album</label>
+            <div class="col-sm-4">
+              <input type="text" id="modal-track-album" class="form-control form-control-sm">
+            </div>
+            <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end" for="modal-track-year" data-i18n="modal.year">Year</label>
+            <div class="col-sm-3">
+              <input type="text" id="modal-track-year" class="form-control form-control-sm">
+            </div>
+          </div>
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-origin" data-i18n="modal.origin">Origin</label>
+            <div class="col-sm-4">
+              <input type="text" id="modal-track-origin" class="form-control form-control-sm" placeholder="e.g. FIP, Manual, Vinyl, Spotify" data-i18n-placeholder="modal.originPlaceholder">
+            </div>
+            <label class="col-sm-2 col-form-label col-form-label-sm fw-semibold text-sm-end" data-i18n="modal.rating">Rating</label>
+            <div class="col-sm-3">
+              <div class="star-rating d-flex gap-1 pt-1" id="modal-star-rating" data-rating="0">
+                <span class="star-item" data-val="1">&#9733;</span>
+                <span class="star-item" data-val="2">&#9733;</span>
+                <span class="star-item" data-val="3">&#9733;</span>
+                <span class="star-item" data-val="4">&#9733;</span>
+                <span class="star-item" data-val="5">&#9733;</span>
+              </div>
+            </div>
+          </div>
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-tags" data-i18n="modal.tags">Tags</label>
+            <div class="col-sm-9">
+              <input type="text" id="modal-track-tags" class="form-control form-control-sm" placeholder="jazz, 70s, favorite" data-i18n-placeholder="modal.tagsPlaceholder">
+            </div>
+          </div>
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-sm-3 col-form-label col-form-label-sm fw-semibold" for="modal-track-notes" data-i18n="modal.notes">Notes</label>
+            <div class="col-sm-9">
+              <textarea id="modal-track-notes" class="form-control form-control-sm" rows="2" placeholder="Heard on radio, recommended by..." data-i18n-placeholder="modal.notesPlaceholder"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="modal.cancel">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="modal-track-save-btn" data-i18n="modal.saveTrack">Save Track</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/bootstrap.bundle.min.js"></script>
+  <script src="./web-compat.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./theme-engine.js"></script>
+  <script src="./library.js"></script>
+</body>
+</html>

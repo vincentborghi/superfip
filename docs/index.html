@@ -558,11 +558,21 @@
               </button>
             </div>
 
-            <!-- Library Manager (Search, Filters, Saved Tracks & Import/Export) -->
+            <!-- Library Manager (Collapsible on demand + Pop-out) -->
             <div class="fip-library-manager mt-3 pt-3 border-top fip-divider">
-              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <span class="fip-label" data-i18n="lib.savedTracks">Saved Tracks</span>
+              <div class="fip-saved-tracks-header d-flex justify-content-between align-items-center gap-2" id="fip-saved-tracks-header">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="fip-label" data-i18n="lib.savedTracks">Saved Tracks</span>
+                  <span id="library-saved-count-badge" class="badge fip-status-badge">0</span>
+                </div>
                 <div class="d-inline-flex align-items-center gap-1">
+                  <button type="button" id="library-popout-btn" class="btn btn-sm fip-btn py-0 px-2" title="Open Saved Tracks in a separate window" data-i18n="lib.popOut" data-i18n-title="lib.popOutTitle" style="font-size: 0.71rem;">&#x29C9; Pop out</button>
+                  <button type="button" id="library-saved-collapse-btn" class="fip-chevron-btn is-collapsed" aria-expanded="false" aria-controls="fip-saved-tracks-body" title="Show or hide saved tracks" data-i18n-title="lib.toggleSavedTitle">&#9662;</button>
+                </div>
+              </div>
+
+              <div id="fip-saved-tracks-body" class="d-none mt-2">
+                <div class="d-flex justify-content-end align-items-center flex-wrap gap-1 mb-2">
                   <button type="button" class="btn btn-sm fip-btn py-0 px-2" id="library-manual-add-btn" data-i18n="lib.addManual">
                     + Add Manual
                   </button>
@@ -579,46 +589,46 @@
                     <input type="file" id="import-json-input" accept=".json" class="d-none">
                   </div>
                 </div>
-              </div>
 
-              <div class="fip-library-filters mb-2">
-                <div class="mb-2">
-                  <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag, notes..." data-i18n-placeholder="lib.searchPlaceholder">
+                <div class="fip-library-filters mb-2">
+                  <div class="mb-2">
+                    <input type="search" id="library-search-input" class="form-control form-control-sm" placeholder="Search title, artist, tag, notes..." data-i18n-placeholder="lib.searchPlaceholder">
+                  </div>
+                  <div class="row g-1">
+                    <div class="col-4">
+                      <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin" data-i18n-title="lib.filterOriginTitle">
+                        <option value="" data-i18n="lib.allOrigins">All Origins</option>
+                        <option value="FIP">FIP</option>
+                        <option value="Manual" data-i18n="lib.originManual">Manual</option>
+                        <option value="Web Selection" data-i18n="lib.originWeb">Web</option>
+                        <option value="Spotify">Spotify</option>
+                        <option value="Radio" data-i18n="lib.originRadio">Radio</option>
+                      </select>
+                    </div>
+                    <div class="col-4">
+                      <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating" data-i18n-title="lib.filterRatingTitle">
+                        <option value="0" data-i18n="lib.allStars">All Stars</option>
+                        <option value="1">&#9733; 1+</option>
+                        <option value="2">&#9733; 2+</option>
+                        <option value="3">&#9733; 3+</option>
+                        <option value="4">&#9733; 4+</option>
+                        <option value="5" data-i18n="lib.starsOnly5">&#9733; 5 only</option>
+                      </select>
+                    </div>
+                    <div class="col-4">
+                      <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag" data-i18n-title="lib.filterTagTitle">
+                        <option value="" data-i18n="lib.allTags">All Tags</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
-                <div class="row g-1">
-                  <div class="col-4">
-                    <select id="library-filter-origin" class="form-select form-select-sm" title="Filter by Origin" data-i18n-title="lib.filterOriginTitle">
-                      <option value="" data-i18n="lib.allOrigins">All Origins</option>
-                      <option value="FIP">FIP</option>
-                      <option value="Manual" data-i18n="lib.originManual">Manual</option>
-                      <option value="Web Selection" data-i18n="lib.originWeb">Web</option>
-                      <option value="Spotify">Spotify</option>
-                      <option value="Radio" data-i18n="lib.originRadio">Radio</option>
-                    </select>
-                  </div>
-                  <div class="col-4">
-                    <select id="library-filter-rating" class="form-select form-select-sm" title="Filter by Rating" data-i18n-title="lib.filterRatingTitle">
-                      <option value="0" data-i18n="lib.allStars">All Stars</option>
-                      <option value="1">&#9733; 1+</option>
-                      <option value="2">&#9733; 2+</option>
-                      <option value="3">&#9733; 3+</option>
-                      <option value="4">&#9733; 4+</option>
-                      <option value="5" data-i18n="lib.starsOnly5">&#9733; 5 only</option>
-                    </select>
-                  </div>
-                  <div class="col-4">
-                    <select id="library-filter-tag" class="form-select form-select-sm" title="Filter by Tag" data-i18n-title="lib.filterTagTitle">
-                      <option value="" data-i18n="lib.allTags">All Tags</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
 
-              <div id="library-tracks-container" class="d-flex flex-column gap-2 fip-library-tracks-list">
-                <!-- Dynamically populated -->
-              </div>
-              <div id="library-empty-msg" class="text-center py-3 text-muted small d-none" data-i18n="lib.emptyMsg">
-                No tracks saved yet or no match for search criteria.
+                <div id="library-tracks-container" class="d-flex flex-column gap-2 fip-library-tracks-list">
+                  <!-- Dynamically populated -->
+                </div>
+                <div id="library-empty-msg" class="text-center py-3 text-muted small d-none" data-i18n="lib.emptyMsg">
+                  No tracks saved yet or no match for search criteria.
+                </div>
               </div>
             </div>
           </div>
