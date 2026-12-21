@@ -3941,3 +3941,58 @@ body.is-resizing-sidebar {
 #tab-fip .fip-unmute-cta-btn:active {
   transform: translateY(1px);
 }
+
+/* ============================================================
+   Obvious Inviting Hover Feedback on Collapsible Headers
+   ============================================================ */
+#tab-fip .fip-collapsible-header {
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#tab-fip .fip-collapsible-header:hover {
+  background-color: color-mix(in srgb, var(--k7-berry) 14%, #faf6ee);
+  box-shadow: inset 3px 0 0 var(--k7-berry);
+}
+
+#tab-fip .fip-collapsible-header:hover .fip-chevron-btn {
+  background-color: var(--k7-berry);
+  border-color: var(--k7-berry);
+  color: #ffffff;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-collapsible-header:hover {
+  background-color: color-mix(in srgb, var(--ui-accent) 22%, var(--ui-surface-alt)) !important;
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-collapsible-header:hover .fip-chevron-btn {
+  background-color: var(--ui-accent) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
+}
+
+#tab-fip .fip-saved-tracks-header {
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#tab-fip .fip-saved-tracks-header:hover {
+  background-color: color-mix(in srgb, var(--k7-berry) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--k7-berry);
+}
+
+#tab-fip .fip-saved-tracks-header:hover .fip-chevron-btn {
+  background-color: var(--k7-berry);
+  border-color: var(--k7-berry);
+  color: #ffffff;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-saved-tracks-header:hover {
+  background-color: color-mix(in srgb, var(--ui-accent) 22%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-saved-tracks-header:hover .fip-chevron-btn {
+  background-color: var(--ui-accent) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
+}
