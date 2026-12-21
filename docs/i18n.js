@@ -862,6 +862,14 @@
     return currentLang;
   }
 
+  function hasKey(key) {
+    if (!key) return false;
+    const dict = MESSAGES[currentLang] || MESSAGES[DEFAULT_LANG];
+    const fallback = MESSAGES.en || {};
+    return Object.prototype.hasOwnProperty.call(dict, key) ||
+      Object.prototype.hasOwnProperty.call(fallback, key);
+  }
+
   function t(key, vars) {
     const dict = MESSAGES[currentLang] || MESSAGES[DEFAULT_LANG];
     const fallback = MESSAGES.en || {};
@@ -899,23 +907,23 @@
 
     scope.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.getAttribute("data-i18n");
-      if (key) el.textContent = t(key);
+      if (key && hasKey(key)) el.textContent = t(key);
     });
     scope.querySelectorAll("[data-i18n-html]").forEach((el) => {
       const key = el.getAttribute("data-i18n-html");
-      if (key) el.innerHTML = t(key);
+      if (key && hasKey(key)) el.innerHTML = t(key);
     });
     scope.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       const key = el.getAttribute("data-i18n-placeholder");
-      if (key) el.setAttribute("placeholder", t(key));
+      if (key && hasKey(key)) el.setAttribute("placeholder", t(key));
     });
     scope.querySelectorAll("[data-i18n-title]").forEach((el) => {
       const key = el.getAttribute("data-i18n-title");
-      if (key) el.setAttribute("title", t(key));
+      if (key && hasKey(key)) el.setAttribute("title", t(key));
     });
     scope.querySelectorAll("[data-i18n-aria]").forEach((el) => {
       const key = el.getAttribute("data-i18n-aria");
-      if (key) el.setAttribute("aria-label", t(key));
+      if (key && hasKey(key)) el.setAttribute("aria-label", t(key));
     });
 
     syncLangToggleButtons();

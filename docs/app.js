@@ -252,6 +252,7 @@ function playDirectFipStream(audioEl, url, fallbackUrl, sessionId, modeLabel) {
   };
 
   audioEl.src = url;
+  applyFipMuteToAudio(audioEl);
   const playPromise = audioEl.play();
   if (playPromise && typeof playPromise.catch === "function") {
     playPromise.catch((err) => {
@@ -291,18 +292,22 @@ function syncFipMuteUI() {
   }
 }
 
+function applyFipMuteToAudio(audioEl) {
+  if (!audioEl) return;
+  audioEl.muted = fipIsMuted;
+  audioEl.volume = fipIsMuted ? 0 : 1;
+}
+
 function setFipMuted(muted) {
   fipIsMuted = Boolean(muted);
   const audioEl = document.getElementById("fip-audio-element");
-  if (audioEl) {
-    audioEl.muted = fipIsMuted;
-  }
+  applyFipMuteToAudio(audioEl);
   syncFipMuteUI();
 }
 
 function startFipAudioStream(audioEl, station) {
   if (!audioEl || !station) return;
-  audioEl.muted = fipIsMuted;
+  applyFipMuteToAudio(audioEl);
   const sessionId = ++fipPlaybackSessionId;
   fipAudioIsPlaying = true;
   fipAudioStarting = true;
@@ -330,6 +335,7 @@ function startFipAudioStream(audioEl, station) {
 
     hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
       if (sessionId !== fipPlaybackSessionId || fipHlsInstance !== hls) return;
+      applyFipMuteToAudio(audioEl);
       const playPromise = audioEl.play();
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch((err) => {
@@ -1488,30 +1494,30 @@ async function setupFipModule() {
     if (artistEl) artistEl.textContent = i18nT("deck.pressPlayToListen");
     if (albumEl) albumEl.textContent = "";
   }
+  syncFipMuteUI();
+  const muteBtn = document.getElementById("fip-mute-btn");
+  const mutedBanner = document.getElementById("fip-muted-banner");
+  const unmuteBannerBtn = document.getElementById("fip-unmute-banner-btn");
+  if (muteBtn) {
+    muteBtn.addEventListener("click", () => {
+      setFipMuted(!fipIsMuted);
+    });
+  }
+  if (unmuteBannerBtn) {
+    unmuteBannerBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFipMuted(false);
+    });
+  }
+  if (mutedBanner) {
+    mutedBanner.addEventListener("click", () => {
+      setFipMuted(false);
+    });
+  }
+
   if (playBtn && audioEl) {
     setFipPlayButtonState(false);
     setFipStoppedState(true);
-    syncFipMuteUI();
-
-    const muteBtn = document.getElementById("fip-mute-btn");
-    const mutedBanner = document.getElementById("fip-muted-banner");
-    const unmuteBannerBtn = document.getElementById("fip-unmute-banner-btn");
-    if (muteBtn) {
-      muteBtn.addEventListener("click", () => {
-        setFipMuted(!fipIsMuted);
-      });
-    }
-    if (unmuteBannerBtn) {
-      unmuteBannerBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        setFipMuted(false);
-      });
-    }
-    if (mutedBanner) {
-      mutedBanner.addEventListener("click", () => {
-        setFipMuted(false);
-      });
-    }
 
     playBtn.addEventListener("click", async () => {
       if (fipPreviewStationKey) {
