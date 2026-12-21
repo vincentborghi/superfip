@@ -346,7 +346,8 @@
       "danger.title": "\ud83e\udd22 Highway to the Danger Zone",
       "danger.body1Html": "You are about to enter <strong>FIP Hip-Hop</strong>, where Anti-Rap First Aid is, let's say, <em>professionally challenged</em>.",
       "danger.body2": "Keep it armed and it will spot rap here and bail you out to a core FIP station (a nice way to test it!), or disarm it just for this visit (it re-arms when you leave).",
-      "danger.keepBtn": "\ud83d\udee1 Keep Anti-Rap armed",
+      "danger.cancelBtn": "\ud83c\udfc3 Nope, save my ears! (Cancel)",
+      "danger.keepBtn": "\ud83d\udee1 Enter with Anti-Rap armed",
       "danger.disarmBtn": "\ud83d\ude08 Disarm this time",
       "danger.confirmFallback": "Welcome to the Danger Zone! Keep Anti-Rap armed? (Cancel = disarm for this time)",
 
@@ -757,7 +758,8 @@
       "danger.title": "\ud83e\udd22 Highway to the Danger Zone",
       "danger.body1Html": "Vous entrez sur <strong>FIP Hip-Hop</strong>, l\u00e0 o\u00f9 le Secours Anti-Rap est, disons, <em>s\u00e9rieusement mis \u00e0 l\u2019\u00e9preuve</em>.",
       "danger.body2": "Gardez-le arm\u00e9 pour qu\u2019il rep\u00e8re le rap ici et vous exfiltre vers une station FIP principale (pratique pour tester !), ou d\u00e9sarmez-le juste pour cette visite (il se r\u00e9arme d\u00e8s que vous quittez).",
-      "danger.keepBtn": "\ud83d\udee1 Garder l\u2019Anti-Rap arm\u00e9",
+      "danger.cancelBtn": "\ud83c\udfc3 Non merci, sauvez mes oreilles ! (Annuler)",
+      "danger.keepBtn": "\ud83d\udee1 Entrer avec Anti-Rap arm\u00e9",
       "danger.disarmBtn": "\ud83d\ude08 D\u00e9sarmer cette fois",
       "danger.confirmFallback": "Bienvenue dans la Zone de Danger ! Garder l\u2019Anti-Rap arm\u00e9 ? (Annuler = d\u00e9sarmer pour cette visite)",
 

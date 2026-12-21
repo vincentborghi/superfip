@@ -1455,10 +1455,14 @@ async function setupFipModule() {
       if (!radio.checked) return;
       const selectedKey = radio.value;
       if (!selectedKey || !FIP_STATIONS[selectedKey]) return;
+      const proceed = await askFipDangerZone(selectedKey);
+      if (!proceed) {
+        updateFipStationButtonsUI();
+        return;
+      }
       const shouldPlay = Boolean(fipPreviewStationKey ? fipPreviewWasPlaying : isFipAudioPlaying(audioEl));
       stopFipPreview(false);
 
-      await askFipDangerZone(selectedKey);
       currentStationKey = selectedKey;
       restoreFipAntiRapAfterDangerZone();
       await chrome.storage.local.set({ selectedFipStation: currentStationKey });
@@ -1628,38 +1632,41 @@ function restoreFipAntiRapAfterDangerZone() {
 
 // Ironic Danger Zone prompt shown when entering FIP Hip-Hop with Anti-Rap armed
 function askFipDangerZone(stationKey) {
-  if (stationKey !== FIP_DANGER_STATION_KEY || !fipAntiRapEnabled) return Promise.resolve();
+  if (stationKey !== FIP_DANGER_STATION_KEY || !fipAntiRapEnabled) return Promise.resolve(true);
   const modalEl = document.getElementById("dangerZoneModal");
   if (!modalEl || !window.bootstrap || !window.bootstrap.Modal) {
-    const keep = window.confirm(i18nT("danger.confirmFallback"));
-    if (!keep) {
-      fipAntiRapEnabled = false;
-      fipDangerZoneDisarmed = true;
-      syncFipAntiRapUI();
-    }
-    return Promise.resolve();
+    const proceed = window.confirm(i18nT("danger.confirmFallback"));
+    return Promise.resolve(proceed);
   }
   return new Promise((resolve) => {
     const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const cancelBtn = document.getElementById("danger-cancel-btn");
     const keepBtn = document.getElementById("danger-keep-btn");
     const disarmBtn = document.getElementById("danger-disarm-btn");
-    let choice = "keep";
+    let choice = "cancel";
+    const onCancel = () => { choice = "cancel"; instance.hide(); };
     const onKeep = () => { choice = "keep"; instance.hide(); };
     const onDisarm = () => { choice = "disarm"; instance.hide(); };
     const onHidden = () => {
-      keepBtn.removeEventListener("click", onKeep);
-      disarmBtn.removeEventListener("click", onDisarm);
+      if (cancelBtn) cancelBtn.removeEventListener("click", onCancel);
+      if (keepBtn) keepBtn.removeEventListener("click", onKeep);
+      if (disarmBtn) disarmBtn.removeEventListener("click", onDisarm);
       modalEl.removeEventListener("hidden.bs.modal", onHidden);
+      if (choice === "cancel") {
+        resolve(false);
+        return;
+      }
       if (choice === "disarm") {
         fipAntiRapEnabled = false;
         fipDangerZoneDisarmed = true;
         syncFipAntiRapUI();
         hideFipAntiRapAlert();
       }
-      resolve();
+      resolve(true);
     };
-    keepBtn.addEventListener("click", onKeep);
-    disarmBtn.addEventListener("click", onDisarm);
+    if (cancelBtn) cancelBtn.addEventListener("click", onCancel);
+    if (keepBtn) keepBtn.addEventListener("click", onKeep);
+    if (disarmBtn) disarmBtn.addEventListener("click", onDisarm);
     modalEl.addEventListener("hidden.bs.modal", onHidden);
     instance.show();
   });
@@ -2374,10 +2381,14 @@ function ensureFipTabActive() {
 async function selectAndPlayFipStation(stationKey) {
   if (!stationKey || !FIP_STATIONS[stationKey]) return;
   hideFipStationPeek(true);
+  const proceed = await askFipDangerZone(stationKey);
+  if (!proceed) {
+    updateFipStationButtonsUI();
+    return;
+  }
   stopFipPreview(false);
   ensureFipTabActive();
 
-  await askFipDangerZone(stationKey);
   currentStationKey = stationKey;
   restoreFipAntiRapAfterDangerZone();
   await chrome.storage.local.set({ selectedFipStation: currentStationKey });
