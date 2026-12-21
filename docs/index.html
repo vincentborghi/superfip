@@ -6,7 +6,7 @@
   <title>Super FIP</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261221e">
+  <link rel="stylesheet" href="./app.css?v=20261221f">
 </head>
 <body class="bg-light">
   <div class="app-workspace" id="app-workspace" data-lyrics-dock="inline">
@@ -504,6 +504,8 @@
                   <button type="button" class="fip-sync-reset-btn" id="fip-lyrics-offset-label" title="Click to reset sync offset to 0s" data-i18n-title="lyrics.offsetResetTitle">0s</button>
                   <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus" title="Advance lyrics by 1 second" data-i18n-title="lyrics.offsetPlus1Title" style="font-size: 0.69rem;">+1s</button>
                   <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="fip-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" data-i18n-title="lyrics.offsetPlus3Title" style="font-size: 0.69rem;">+3s</button>
+                  <button type="button" class="btn btn-sm fip-btn py-0 px-1 fip-autosync-btn is-active" id="fip-lyrics-autosync-btn" aria-pressed="true" title="Automatic non-AI sync: HLS stream clock, station offset memory, acoustic intro detection and vocal envelope alignment" data-i18n-title="lyrics.autoSyncTitle" style="font-size: 0.69rem;">&#9889; <span data-i18n="lyrics.autoSync">Auto-Sync</span></button>
+                  <span id="fip-lyrics-sync-status" class="fip-sync-status-pill d-none"></span>
                 </div>
                 <div class="d-inline-flex align-items-center gap-1 d-none" id="fip-lyrics-speed-controls" title="Adjust lyrics scroll speed or click lines as they are sung to auto-calibrate" data-i18n-title="lyrics.speedTitle">
                   <span class="fip-inline-label me-1" data-i18n="lyrics.speedLabel">Speed:</span>
@@ -1046,10 +1048,11 @@
 
   <script src="./vendor/bootstrap.bundle.min.js"></script>
   <script src="./vendor/hls.light.min.js"></script>
-  <script src="./config.js?v=20261221e"></script>
-  <script src="./web-compat.js?v=20261221e"></script>
-  <script src="./i18n.js?v=20261221e"></script>
-  <script src="./theme-engine.js?v=20261221e"></script>
-  <script src="./app.js?v=20261221e"></script>
+  <script src="./config.js?v=20261221f"></script>
+  <script src="./web-compat.js?v=20261221f"></script>
+  <script src="./i18n.js?v=20261221f"></script>
+  <script src="./theme-engine.js?v=20261221f"></script>
+  <script src="./lyrics-sync-engine.js?v=20261221f"></script>
+  <script src="./app.js?v=20261221f"></script>
 </body>
 </html>

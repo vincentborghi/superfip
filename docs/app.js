@@ -176,6 +176,9 @@ function setupFipAudioLifecycleListeners(audioEl) {
   audioEl.addEventListener("playing", () => {
     fipAudioStarting = false;
     fipAudioIsPlaying = true;
+    if (window.SuperFipSyncEngine) {
+      window.SuperFipSyncEngine.attachAudioAnalyser(audioEl);
+    }
   });
   const onExternalPause = () => {
     if (!fipAudioIsPlaying || fipAudioStarting || fipIsSwitching) return;
@@ -228,6 +231,9 @@ function stopFipAudioStream(audioEl) {
   fipAudioStarting = false;
   fipActiveStreamMode = "";
   destroyFipHlsInstance();
+  if (window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.clearAcousticBuffer();
+  }
   if (!audioEl) return;
   audioEl.onerror = null;
   audioEl.pause();
@@ -252,6 +258,10 @@ function playDirectFipStream(audioEl, url, fallbackUrl, sessionId, modeLabel) {
   };
 
   audioEl.src = url;
+  if (window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.prepareAudioElementForAnalysis(audioEl);
+    window.SuperFipSyncEngine.clearAcousticBuffer();
+  }
   applyFipMuteToAudio(audioEl);
   const playPromise = audioEl.play();
   if (playPromise && typeof playPromise.catch === "function") {
@@ -312,6 +322,10 @@ function startFipAudioStream(audioEl, station) {
   fipAudioIsPlaying = true;
   fipAudioStarting = true;
   destroyFipHlsInstance();
+  if (window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.prepareAudioElementForAnalysis(audioEl);
+    window.SuperFipSyncEngine.clearAcousticBuffer();
+  }
   audioEl.onerror = null;
 
   if (station.hlsUrl && typeof window.Hls === "function" && window.Hls.isSupported()) {
@@ -423,6 +437,9 @@ let fipLyricsParsedLines = [];
 let fipLyricsTrackStartTs = 0;
 let fipLyricsOffsetSec = 0;
 let fipLyricsSpeedRate = 1.0;
+let fipLyricsAutoSyncEnabled = true;
+let fipLastPublishedClockJson = "";
+let fipManualOffsetSaveTimer = null;
 let fipLyricsTapMode = true;
 let fipLyricsTapPoints = [];
 let fipLyricsCurrentCandidates = [];
@@ -616,6 +633,7 @@ function refreshDynamicI18nUI() {
 
   if (typeof refreshGuiTunerI18n === "function") refreshGuiTunerI18n();
   if (typeof refreshSettingsI18n === "function") refreshSettingsI18n();
+  if (typeof updateFipLyricsAutoSyncUI === "function") updateFipLyricsAutoSyncUI();
 }
 
 function setupLanguageToggle() {
@@ -1241,6 +1259,7 @@ async function setupFipModule() {
   const savedFipRes = await chrome.storage.local.get({
     selectedFipStation: "fip",
     fipLyricsOffsetSec: 0,
+    fipLyricsAutoSyncEnabled: true,
     fipLyricsAutoScroll: true,
     fipLyricsSearchMode: "chanson",
     fipLyricsTranslateEnToFr: false,
@@ -1264,6 +1283,16 @@ async function setupFipModule() {
   fipLyricsTapPoints = [];
   chrome.storage.local.set({ fipLyricsOffsetSec: 0, fipLyricsSpeedRate: 1.0 });
   fipLyricsAutoScroll = savedFipRes.fipLyricsAutoScroll !== false;
+  fipLyricsAutoSyncEnabled = savedFipRes.fipLyricsAutoSyncEnabled !== false;
+  if (window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.init({
+      onStateChange: () => {
+        updateFipLyricsAutoSyncUI();
+        updateFipLyricsHighlight();
+      }
+    });
+    window.SuperFipSyncEngine.setEnabled(fipLyricsAutoSyncEnabled);
+  }
   fipLyricsSearchMode = savedFipRes.fipLyricsSearchMode === "always" ? "always" : "chanson";
   fipLyricsTranslateEnToFr = Boolean(savedFipRes.fipLyricsTranslateEnToFr);
   fipLyricsTranslateFrToEn = Boolean(savedFipRes.fipLyricsTranslateFrToEn);
@@ -3086,6 +3115,140 @@ function updateFipLyricsOffsetLabel() {
   }
 }
 
+function formatSyncSignedSec(val) {
+  const num = Math.round((Number(val) || 0) * 2) / 2;
+  const sign = num >= 0 ? "+" : "";
+  return `${sign}${num % 1 === 0 ? num.toFixed(0) : num.toFixed(1)}s`;
+}
+
+function formatFipSyncStatusText(snap) {
+  if (!snap || !snap.enabled) {
+    return { text: i18nT("lyrics.syncStatusOff"), cls: "is-off", tip: i18nT("lyrics.syncStatusTipOff") };
+  }
+  const delayStr = `${Math.round(Number(snap.streamDelaySec) || 0)}s`;
+  const clockStr = snap.clockSource === "hls_pdt" || snap.clockSource === "hls_latency"
+    ? i18nT("lyrics.syncStatusHls", { delay: delayStr })
+    : (snap.clockSource === "stream_est" ? i18nT("lyrics.syncStatusStream", { delay: delayStr }) : "HLS 0s");
+  if (snap.lockedByUser) {
+    return {
+      text: i18nT("lyrics.syncStatusManual"),
+      cls: "is-manual",
+      tip: i18nT("lyrics.syncStatusTipManual", { clock: clockStr })
+    };
+  }
+  const adjStr = formatSyncSignedSec(snap.autoAdjustSec);
+  if (snap.stage === "vocal") {
+    return { text: i18nT("lyrics.syncStatusVocal", { clock: clockStr, adj: adjStr }), cls: "is-locked", tip: i18nT("lyrics.autoSyncTitle") };
+  }
+  if (snap.stage === "intro") {
+    return { text: i18nT("lyrics.syncStatusIntro", { clock: clockStr, adj: adjStr }), cls: "is-locked", tip: i18nT("lyrics.autoSyncTitle") };
+  }
+  if (snap.stage === "memo") {
+    return { text: i18nT("lyrics.syncStatusMemo", { clock: clockStr, adj: adjStr }), cls: "", tip: i18nT("lyrics.autoSyncTitle") };
+  }
+  if (snap.stage === "listening") {
+    return { text: i18nT("lyrics.syncStatusListening", { clock: clockStr }), cls: "", tip: i18nT("lyrics.autoSyncTitle") };
+  }
+  return { text: clockStr, cls: "", tip: i18nT("lyrics.autoSyncTitle") };
+}
+
+function publishFipLyricsClockState(snap) {
+  if (!snap) return;
+  const roundedDelay = Math.round((Number(snap.streamDelaySec) || 0) * 2) / 2;
+  const payload = {
+    enabled: Boolean(snap.enabled),
+    streamDelaySec: roundedDelay,
+    autoAdjustSec: Number(snap.autoAdjustSec) || 0,
+    clockSource: snap.clockSource || "wall",
+    stage: snap.stage || "hls",
+    detail: snap.detail || "",
+    lockedByUser: Boolean(snap.lockedByUser)
+  };
+  const json = JSON.stringify(payload);
+  if (json === fipLastPublishedClockJson) return;
+  fipLastPublishedClockJson = json;
+  chrome.storage.local.set({ fipLyricsClockState: payload });
+}
+
+function updateFipLyricsAutoSyncUI() {
+  const btn = document.getElementById("fip-lyrics-autosync-btn");
+  const statusEl = document.getElementById("fip-lyrics-sync-status");
+  const snap = window.SuperFipSyncEngine
+    ? window.SuperFipSyncEngine.getStatusSnapshot()
+    : {
+      enabled: fipLyricsAutoSyncEnabled,
+      streamDelaySec: 0,
+      autoAdjustSec: 0,
+      clockSource: "wall",
+      stage: fipLyricsAutoSyncEnabled ? "hls" : "off",
+      detail: "",
+      lockedByUser: false
+    };
+
+  if (btn) {
+    btn.classList.toggle("is-active", Boolean(snap.enabled));
+    btn.setAttribute("aria-pressed", snap.enabled ? "true" : "false");
+  }
+  if (statusEl) {
+    const info = formatFipSyncStatusText(snap);
+    statusEl.classList.remove("d-none", "is-locked", "is-manual", "is-off");
+    if (info.cls) statusEl.classList.add(info.cls);
+    statusEl.textContent = info.text;
+    statusEl.title = info.tip;
+  }
+  publishFipLyricsClockState(snap);
+}
+
+function getFipLyricsRealElapsedSec() {
+  const audioEl = document.getElementById("fip-audio-element");
+  const nowSec = Date.now() / 1000;
+  if (window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.updateClock(fipHlsInstance, audioEl, fipActiveStreamMode);
+    return window.SuperFipSyncEngine.getEffectiveTimes(nowSec, fipLyricsTrackStartTs);
+  }
+  return {
+    streamDelaySec: 0,
+    autoAdjustSec: 0,
+    tReal: fipLyricsTrackStartTs > 0 ? nowSec - fipLyricsTrackStartTs : 0
+  };
+}
+
+function clearFipManualOffsetSaveTimer() {
+  if (fipManualOffsetSaveTimer) {
+    clearTimeout(fipManualOffsetSaveTimer);
+    fipManualOffsetSaveTimer = null;
+  }
+}
+
+function scheduleFipManualOffsetSave(residualSec) {
+  clearFipManualOffsetSaveTimer();
+  const trackKeyAtClick = fipLyricsCurrentTrackKey;
+  fipManualOffsetSaveTimer = setTimeout(() => {
+    fipManualOffsetSaveTimer = null;
+    if (!trackKeyAtClick || fipLyricsCurrentTrackKey !== trackKeyAtClick) return;
+    if (window.SuperFipSyncEngine) {
+      window.SuperFipSyncEngine.lockManualOverride(true, residualSec);
+    }
+  }, 5000);
+}
+
+function applyManualLyricsNudge(deltaSec) {
+  let absorbedAuto = 0;
+  if (window.SuperFipSyncEngine) {
+    const snap = window.SuperFipSyncEngine.getStatusSnapshot();
+    if (snap.enabled && !snap.lockedByUser) {
+      absorbedAuto = Number(snap.autoAdjustSec) || 0;
+    }
+  }
+  const nextOffset = fipLyricsOffsetSec + Math.round(absorbedAuto) + deltaSec;
+  setFipLyricsOffset(nextOffset);
+  if (window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.lockManualOverride(false, 0);
+  }
+  scheduleFipManualOffsetSave(fipLyricsOffsetSec);
+  updateFipLyricsAutoSyncUI();
+}
+
 function updateFipLyricsSpeedLabel() {
   const label = document.getElementById("fip-lyrics-speed-label");
   const statusEl = document.getElementById("fip-lyrics-tap-status");
@@ -3181,6 +3344,7 @@ function setFipLyricsSpeedRate(nextRate, clearPoints = true) {
 }
 
 function resetFipLyricsTiming() {
+  clearFipManualOffsetSaveTimer();
   fipLyricsOffsetSec = 0;
   fipLyricsSpeedRate = 1.0;
   fipLyricsTapMode = true;
@@ -4161,6 +4325,7 @@ function setupFipLyricsControls() {
   const offsetResetBtn = document.getElementById("fip-lyrics-offset-label");
   const plusBtn = document.getElementById("fip-lyrics-offset-plus");
   const plus3Btn = document.getElementById("fip-lyrics-offset-plus3");
+  const autoSyncBtn = document.getElementById("fip-lyrics-autosync-btn");
   const speedMinusBtn = document.getElementById("fip-lyrics-speed-minus");
   const speedResetBtn = document.getElementById("fip-lyrics-speed-label");
   const speedPlusBtn = document.getElementById("fip-lyrics-speed-plus");
@@ -4237,30 +4402,49 @@ function setupFipLyricsControls() {
   }
   updateFipLyricsOffsetLabel();
   updateFipLyricsSpeedLabel();
+  updateFipLyricsAutoSyncUI();
+
+  if (autoSyncBtn) {
+    autoSyncBtn.addEventListener("click", () => {
+      fipLyricsAutoSyncEnabled = !fipLyricsAutoSyncEnabled;
+      chrome.storage.local.set({ fipLyricsAutoSyncEnabled });
+      if (window.SuperFipSyncEngine) {
+        window.SuperFipSyncEngine.setEnabled(fipLyricsAutoSyncEnabled);
+      }
+      updateFipLyricsAutoSyncUI();
+      updateFipLyricsHighlight();
+    });
+  }
 
   if (minus3Btn) {
     minus3Btn.addEventListener("click", () => {
-      setFipLyricsOffset(fipLyricsOffsetSec - 3);
+      applyManualLyricsNudge(-3);
     });
   }
   if (minusBtn) {
     minusBtn.addEventListener("click", () => {
-      setFipLyricsOffset(fipLyricsOffsetSec - 1);
+      applyManualLyricsNudge(-1);
     });
   }
   if (offsetResetBtn) {
     offsetResetBtn.addEventListener("click", () => {
+      clearFipManualOffsetSaveTimer();
       setFipLyricsOffset(0);
+      if (window.SuperFipSyncEngine) {
+        window.SuperFipSyncEngine.unlockManualOverride();
+      }
+      updateFipLyricsAutoSyncUI();
+      updateFipLyricsHighlight();
     });
   }
   if (plusBtn) {
     plusBtn.addEventListener("click", () => {
-      setFipLyricsOffset(fipLyricsOffsetSec + 1);
+      applyManualLyricsNudge(1);
     });
   }
   if (plus3Btn) {
     plus3Btn.addEventListener("click", () => {
-      setFipLyricsOffset(fipLyricsOffsetSec + 3);
+      applyManualLyricsNudge(3);
     });
   }
   if (speedMinusBtn) {
@@ -4291,7 +4475,7 @@ function setupFipLyricsControls() {
       if (!lineEl) return;
       const tLyric = Number(lineEl.getAttribute("data-line-time-sec"));
       if (!Number.isFinite(tLyric)) return;
-      const tReal = (Date.now() / 1000) - fipLyricsTrackStartTs;
+      const tReal = getFipLyricsRealElapsedSec().tReal;
       const idx = fipLyricsTapPoints.findIndex((p) => Math.abs(p.tLyric - tLyric) < 0.25);
       if (idx >= 0) {
         fipLyricsTapPoints[idx] = { tReal, tLyric };
@@ -4304,9 +4488,14 @@ function setupFipLyricsControls() {
       const cal = computeLyricsCalibration(fipLyricsTapPoints, fipLyricsSpeedRate);
       fipLyricsSpeedRate = cal.rate;
       fipLyricsOffsetSec = cal.offset;
+      clearFipManualOffsetSaveTimer();
+      if (window.SuperFipSyncEngine) {
+        window.SuperFipSyncEngine.lockManualOverride(true, cal.offset);
+      }
       lineEl.classList.add("is-tap-anchor");
       updateFipLyricsOffsetLabel();
       updateFipLyricsSpeedLabel();
+      updateFipLyricsAutoSyncUI();
       chrome.storage.local.set({ fipLyricsOffsetSec, fipLyricsSpeedRate });
       updateFipLyricsHighlight();
     });
@@ -4457,6 +4646,31 @@ function setupFipLyricsControls() {
       const nextWidth = clampFipSidebarWidth(changes.fipLyricsSidebarWidth.newValue);
       if (nextWidth !== fipLyricsSidebarWidth) {
         applyFipSidebarWidth(nextWidth, true);
+      }
+    }
+    if (changes.fipLyricsAutoSyncEnabled) {
+      fipLyricsAutoSyncEnabled = changes.fipLyricsAutoSyncEnabled.newValue !== false;
+      if (window.SuperFipSyncEngine) {
+        window.SuperFipSyncEngine.setEnabled(fipLyricsAutoSyncEnabled);
+      }
+      updateFipLyricsAutoSyncUI();
+      updateFipLyricsHighlight();
+    }
+    if (changes.fipLyricsManualSyncEvent && changes.fipLyricsManualSyncEvent.newValue) {
+      const ev = changes.fipLyricsManualSyncEvent.newValue;
+      if (window.SuperFipSyncEngine && Number(ev.trackStartTs) === fipLyricsTrackStartTs) {
+        if (ev.action === "unlock") {
+          clearFipManualOffsetSaveTimer();
+          window.SuperFipSyncEngine.unlockManualOverride();
+        } else if (ev.action === "tap") {
+          clearFipManualOffsetSaveTimer();
+          window.SuperFipSyncEngine.lockManualOverride(true, Number(ev.offsetSec));
+        } else if (ev.action === "lock") {
+          window.SuperFipSyncEngine.lockManualOverride(false, 0);
+          scheduleFipManualOffsetSave(Number(ev.offsetSec));
+        }
+        updateFipLyricsAutoSyncUI();
+        updateFipLyricsHighlight();
       }
     }
     if (changes.fipLyricsOffsetSec) {
@@ -5139,7 +5353,11 @@ function scrollLyricLineInsideContainer(containerEl, lineEl) {
 
 function updateFipLyricsHighlight() {
   if (!fipLyricsParsedLines.length || !fipLyricsTrackStartTs) return;
-  const elapsedSec = ((Date.now() / 1000) - fipLyricsTrackStartTs) * fipLyricsSpeedRate + fipLyricsOffsetSec;
+  const timing = getFipLyricsRealElapsedSec();
+  if (window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.evaluateAcousticSync(false);
+  }
+  const elapsedSec = timing.tReal * fipLyricsSpeedRate + timing.autoAdjustSec + fipLyricsOffsetSec;
 
   let activeIdx = -1;
   for (let i = 0; i < fipLyricsParsedLines.length; i++) {
@@ -5239,6 +5457,16 @@ async function applyLyricsCandidate(track, data, options = {}) {
   if (altBtn) altBtn.classList.remove("d-none");
   if (pinBtn) pinBtn.classList.remove("d-none");
   renderInlineLyricsFromState(fipLastLyricsRenderData);
+  if (isSynced && window.SuperFipSyncEngine) {
+    window.SuperFipSyncEngine.setTrackContext({
+      trackKey: nextTrackKey,
+      trackStartTs: fipLyricsTrackStartTs,
+      stationKey: currentStationKey,
+      streamMode: fipActiveStreamMode || "hls",
+      parsedLines: parsed
+    });
+    updateFipLyricsAutoSyncUI();
+  }
   saveFipLyricsCacheAndMarkHistory(fipLastLyricsRenderData);
   if (shouldScroll) {
     scrollExpandedIntoView(document.getElementById("fip-lyrics-card"));

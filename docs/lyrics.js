@@ -12,6 +12,16 @@ let popLines = [];
 let popTrackStartTs = 0;
 let popOffsetSec = 0;
 let popSpeedRate = 1.0;
+let popAutoSyncEnabled = true;
+let popClockState = {
+  enabled: true,
+  streamDelaySec: 0,
+  autoAdjustSec: 0,
+  clockSource: "wall",
+  stage: "hls",
+  detail: "",
+  lockedByUser: false
+};
 let popTapMode = true;
 let popTapPoints = [];
 let popAutoScroll = true;
@@ -48,6 +58,88 @@ function setPopLyricsOffset(nextSec) {
   popOffsetSec = Math.max(-120, Math.min(120, Math.round(Number(nextSec) || 0)));
   updateOffsetLabel();
   chrome.storage.local.set({ fipLyricsOffsetSec: popOffsetSec });
+  updatePopHighlight();
+}
+
+function formatPopSignedSec(val) {
+  const num = Math.round((Number(val) || 0) * 2) / 2;
+  const sign = num >= 0 ? "+" : "";
+  return `${sign}${num % 1 === 0 ? num.toFixed(0) : num.toFixed(1)}s`;
+}
+
+function updatePopAutoSyncUI() {
+  const btn = document.getElementById("pop-lyrics-autosync-btn");
+  const statusEl = document.getElementById("pop-lyrics-sync-status");
+  const enabled = Boolean(popAutoSyncEnabled);
+  if (btn) {
+    btn.classList.toggle("is-active", enabled);
+    btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+  }
+  if (!statusEl) return;
+  statusEl.classList.remove("d-none", "is-locked", "is-manual", "is-off");
+  if (!enabled) {
+    statusEl.classList.add("is-off");
+    statusEl.textContent = i18nT("lyrics.syncStatusOff");
+    statusEl.title = i18nT("lyrics.syncStatusTipOff");
+    return;
+  }
+  const delayStr = `${Math.round(Number(popClockState.streamDelaySec) || 0)}s`;
+  const clockStr = popClockState.clockSource === "hls_pdt" || popClockState.clockSource === "hls_latency"
+    ? i18nT("lyrics.syncStatusHls", { delay: delayStr })
+    : (popClockState.clockSource === "stream_est" ? i18nT("lyrics.syncStatusStream", { delay: delayStr }) : "HLS 0s");
+  if (popClockState.lockedByUser) {
+    statusEl.classList.add("is-manual");
+    statusEl.textContent = i18nT("lyrics.syncStatusManual");
+    statusEl.title = i18nT("lyrics.syncStatusTipManual", { clock: clockStr });
+    return;
+  }
+  const adjStr = formatPopSignedSec(popClockState.autoAdjustSec);
+  if (popClockState.stage === "vocal") {
+    statusEl.classList.add("is-locked");
+    statusEl.textContent = i18nT("lyrics.syncStatusVocal", { clock: clockStr, adj: adjStr });
+  } else if (popClockState.stage === "intro") {
+    statusEl.classList.add("is-locked");
+    statusEl.textContent = i18nT("lyrics.syncStatusIntro", { clock: clockStr, adj: adjStr });
+  } else if (popClockState.stage === "memo") {
+    statusEl.textContent = i18nT("lyrics.syncStatusMemo", { clock: clockStr, adj: adjStr });
+  } else if (popClockState.stage === "listening") {
+    statusEl.textContent = i18nT("lyrics.syncStatusListening", { clock: clockStr });
+  } else {
+    statusEl.textContent = clockStr;
+  }
+  statusEl.title = i18nT("lyrics.autoSyncTitle");
+}
+
+function getPopRealElapsedSec() {
+  const delay = popAutoSyncEnabled ? (Number(popClockState.streamDelaySec) || 0) : 0;
+  const autoAdj = (popAutoSyncEnabled && !popClockState.lockedByUser)
+    ? (Number(popClockState.autoAdjustSec) || 0)
+    : 0;
+  return {
+    streamDelaySec: delay,
+    autoAdjustSec: autoAdj,
+    tReal: popTrackStartTs > 0 ? ((Date.now() / 1000) - delay) - popTrackStartTs : 0
+  };
+}
+
+function applyPopManualNudge(deltaSec) {
+  const absorbedAuto = (popAutoSyncEnabled && !popClockState.lockedByUser)
+    ? (Number(popClockState.autoAdjustSec) || 0)
+    : 0;
+  popClockState = Object.assign({}, popClockState, { lockedByUser: true, autoAdjustSec: 0 });
+  const nextSec = popOffsetSec + Math.round(absorbedAuto) + deltaSec;
+  popOffsetSec = Math.max(-120, Math.min(120, Math.round(Number(nextSec) || 0)));
+  updateOffsetLabel();
+  updatePopAutoSyncUI();
+  chrome.storage.local.set({
+    fipLyricsOffsetSec: popOffsetSec,
+    fipLyricsManualSyncEvent: {
+      action: "lock",
+      offsetSec: popOffsetSec,
+      trackStartTs: popTrackStartTs,
+      ts: Date.now()
+    }
+  });
   updatePopHighlight();
 }
 
@@ -156,7 +248,8 @@ function scrollPopLyricLineInsideContainer(containerEl, lineEl) {
 
 function updatePopHighlight() {
   if (!popLines.length || !popTrackStartTs) return;
-  const elapsedSec = ((Date.now() / 1000) - popTrackStartTs) * popSpeedRate + popOffsetSec;
+  const timing = getPopRealElapsedSec();
+  const elapsedSec = timing.tReal * popSpeedRate + timing.autoAdjustSec + popOffsetSec;
 
   let activeIdx = -1;
   for (let i = 0; i < popLines.length; i++) {
@@ -639,6 +732,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         renderFrozenPinnedState(popCurrentState);
       } else {
         updatePopSpeedLabel();
+        updatePopAutoSyncUI();
         renderPopLyricsState(popCurrentState);
       }
     });
@@ -741,6 +835,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     fipPopoutLyricsState: null,
     fipLyricsOffsetSec: 0,
     fipLyricsSpeedRate: 1.0,
+    fipLyricsAutoSyncEnabled: true,
+    fipLyricsClockState: null,
     fipLyricsAutoScroll: true,
     fipLyricsTranslateEnToFr: false,
     fipLyricsTranslateFrToEn: false,
@@ -750,6 +846,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   popSpeedRate = Number(res.fipLyricsSpeedRate) >= 0.7 && Number(res.fipLyricsSpeedRate) <= 1.4
     ? Number(res.fipLyricsSpeedRate)
     : 1.0;
+  popAutoSyncEnabled = res.fipLyricsAutoSyncEnabled !== false;
+  if (res.fipLyricsClockState && typeof res.fipLyricsClockState === "object") {
+    popClockState = Object.assign({}, popClockState, res.fipLyricsClockState);
+  }
   popAutoScroll = res.fipLyricsAutoScroll !== false;
   popTranslateToFr = Boolean(res.fipLyricsTranslateEnToFr);
   popTranslateFrToEn = Boolean(res.fipLyricsTranslateFrToEn);
@@ -803,6 +903,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   setupPopAltLyrics();
   updateOffsetLabel();
+  updatePopAutoSyncUI();
+  const popAutoSyncBtn = document.getElementById("pop-lyrics-autosync-btn");
+  if (popAutoSyncBtn) {
+    popAutoSyncBtn.addEventListener("click", () => {
+      popAutoSyncEnabled = !popAutoSyncEnabled;
+      updatePopAutoSyncUI();
+      chrome.storage.local.set({ fipLyricsAutoSyncEnabled: popAutoSyncEnabled });
+      updatePopHighlight();
+    });
+  }
   if (autoScrollToggle) {
     autoScrollToggle.checked = popAutoScroll;
     autoScrollToggle.addEventListener("change", (e) => {
@@ -825,27 +935,40 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (minus3Btn) {
     minus3Btn.addEventListener("click", () => {
-      setPopLyricsOffset(popOffsetSec - 3);
+      applyPopManualNudge(-3);
     });
   }
   if (minusBtn) {
     minusBtn.addEventListener("click", () => {
-      setPopLyricsOffset(popOffsetSec - 1);
+      applyPopManualNudge(-1);
     });
   }
   if (offsetResetBtn) {
     offsetResetBtn.addEventListener("click", () => {
-      setPopLyricsOffset(0);
+      popOffsetSec = 0;
+      popClockState = Object.assign({}, popClockState, { lockedByUser: false });
+      updateOffsetLabel();
+      updatePopAutoSyncUI();
+      chrome.storage.local.set({
+        fipLyricsOffsetSec: 0,
+        fipLyricsManualSyncEvent: {
+          action: "unlock",
+          offsetSec: 0,
+          trackStartTs: popTrackStartTs,
+          ts: Date.now()
+        }
+      });
+      updatePopHighlight();
     });
   }
   if (plusBtn) {
     plusBtn.addEventListener("click", () => {
-      setPopLyricsOffset(popOffsetSec + 1);
+      applyPopManualNudge(1);
     });
   }
   if (plus3Btn) {
     plus3Btn.addEventListener("click", () => {
-      setPopLyricsOffset(popOffsetSec + 3);
+      applyPopManualNudge(3);
     });
   }
   const popSpeedMinus = document.getElementById("pop-lyrics-speed-minus");
@@ -870,7 +993,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!lineEl) return;
       const tLyric = Number(lineEl.getAttribute("data-line-time-sec"));
       if (!Number.isFinite(tLyric)) return;
-      const tReal = (Date.now() / 1000) - popTrackStartTs;
+      const tReal = getPopRealElapsedSec().tReal;
       const idx = popTapPoints.findIndex((p) => Math.abs(p.tLyric - tLyric) < 0.25);
       if (idx >= 0) popTapPoints[idx] = { tReal, tLyric };
       else popTapPoints.push({ tReal, tLyric });
@@ -878,10 +1001,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       const cal = computePopLyricsCalibration(popTapPoints, popSpeedRate);
       popSpeedRate = cal.rate;
       popOffsetSec = cal.offset;
+      popClockState = Object.assign({}, popClockState, { lockedByUser: true, autoAdjustSec: 0 });
       lineEl.classList.add("is-tap-anchor");
       updateOffsetLabel();
       updatePopSpeedLabel();
-      chrome.storage.local.set({ fipLyricsOffsetSec: popOffsetSec, fipLyricsSpeedRate: popSpeedRate });
+      updatePopAutoSyncUI();
+      chrome.storage.local.set({
+        fipLyricsOffsetSec: popOffsetSec,
+        fipLyricsSpeedRate: popSpeedRate,
+        fipLyricsManualSyncEvent: {
+          action: "tap",
+          offsetSec: popOffsetSec,
+          trackStartTs: popTrackStartTs,
+          ts: Date.now()
+        }
+      });
       updatePopHighlight();
     });
   }
@@ -893,6 +1027,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;
+    if (changes.fipLyricsAutoSyncEnabled) {
+      popAutoSyncEnabled = changes.fipLyricsAutoSyncEnabled.newValue !== false;
+      updatePopAutoSyncUI();
+      updatePopHighlight();
+    }
+    if (changes.fipLyricsClockState && changes.fipLyricsClockState.newValue) {
+      popClockState = Object.assign({}, popClockState, changes.fipLyricsClockState.newValue);
+      updatePopAutoSyncUI();
+      updatePopHighlight();
+    }
     if (changes.fipLyricsOffsetSec) {
       popOffsetSec = Number(changes.fipLyricsOffsetSec.newValue) || 0;
       updateOffsetLabel();
