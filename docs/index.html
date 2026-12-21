@@ -6,7 +6,7 @@
   <title>Super FIP</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261221b">
+  <link rel="stylesheet" href="./app.css?v=20261221c">
 </head>
 <body class="bg-light">
   <div class="app-workspace" id="app-workspace" data-lyrics-dock="inline">
@@ -30,7 +30,7 @@
             <span class="gui-style-dot dot-b"></span>
             <span class="gui-style-dot dot-c"></span>
           </span>
-          <span data-i18n="header.guiStyle">GUI Style</span>
+          <span data-i18n="header.guiStyle">Style</span>
           <span class="gui-style-caret" aria-hidden="true">&#9662;</span>
         </button>
         <button id="btn-open-parameters" class="btn btn-sm btn-outline-secondary py-0 px-2 d-flex align-items-center gap-1 superfip-settings-btn" title="AI &amp; App Settings" data-i18n-title="header.settingsTitle" aria-label="Settings" data-i18n-aria="header.settings">
@@ -237,8 +237,9 @@
                   </div>
                   <div class="d-inline-flex align-items-center gap-1">
                     <button type="button" id="fip-strike-help-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="How Anti-Rap Bonus &amp; Strike work" data-i18n-title="deck.strikeHelpTitle" aria-label="Strike rules help" data-i18n-aria="deck.strikeHelpAria">?</button>
-                    <button type="button" id="fip-strike-history-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="View Bonus &amp; Strike history and FIP emails" data-i18n-title="deck.strikeHistoryTitle">
-                      &#127923; <span id="fip-strike-history-count">0</span>
+                    <button type="button" id="fip-strike-history-btn" class="btn btn-sm fip-btn fip-strike-mini-btn fip-rap-counter-btn" title="View Bonus &amp; Strike history and FIP emails" data-i18n-title="deck.strikeHistoryTitle">
+                      <span class="fip-rap-counter-emoji" aria-hidden="true">&#129314;</span>
+                      <span id="fip-strike-history-count" class="fip-rap-counter-pill">0</span>
                     </button>
                   </div>
                   <div class="fip-transport-bar" role="group" aria-label="Playback controls">
@@ -978,20 +979,29 @@
     <!-- Modal: Strike & Bonus History -->
     <div class="modal fade" id="strikeHistoryModal" tabindex="-1" aria-labelledby="strikeHistoryModalTitle" aria-hidden="true">
       <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content superfip-overlay-modal">
+        <div class="modal-content superfip-overlay-modal rap-hall-modal">
           <div class="fip-cassette-stripe"></div>
-          <div class="modal-header py-2">
-            <h5 class="modal-title h6 fw-bold mb-0" id="strikeHistoryModalTitle" data-i18n="strikeHist.title">&#127923; Rap Blocked, Bonus &amp; Strike History</h5>
-            <div class="d-flex align-items-center gap-1 ms-auto me-2">
+          <div class="modal-header py-2 flex-wrap gap-2">
+            <h5 class="modal-title h6 fw-bold mb-0 rap-hall-title" id="strikeHistoryModalTitle" data-i18n="strikeHist.title">&#129314; Anti-Rap &amp; Strike Hall of Shame</h5>
+            <div class="d-flex align-items-center gap-1 ms-auto me-1 flex-shrink-0">
               <button type="button" id="strike-history-rules-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Read Strike rules" data-i18n="strikeHist.rulesBtn" data-i18n-title="strikeHist.rulesTitle">? Rules</button>
               <button type="button" id="strike-history-clear-btn" class="btn btn-sm superfip-modal-secondary-btn py-0 px-2" title="Clear Strike history" data-i18n="strikeHist.clear" data-i18n-title="strikeHist.clearTitle">Clear</button>
             </div>
             <button type="button" class="superfip-modal-close-btn" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria="modal.closeAria">&times;</button>
           </div>
           <div class="modal-body p-3">
+            <div id="strike-clear-confirm-box" class="strike-clear-confirm d-none mb-3" role="alert">
+              <div class="fw-bold mb-1" data-i18n="strikeHist.clearConfirmTitle">&#9888;&#65039; Clear Anti-Rap &amp; Strike history?</div>
+              <div id="strike-clear-confirm-text" class="small mb-2"></div>
+              <div class="d-flex justify-content-end gap-2 flex-wrap">
+                <button type="button" id="strike-clear-cancel-btn" class="btn btn-sm superfip-modal-secondary-btn" data-i18n="strikeHist.clearConfirmCancel">Cancel</button>
+                <button type="button" id="strike-clear-confirm-btn" class="btn btn-sm btn-danger fw-semibold" data-i18n="strikeHist.clearConfirmYes">Yes, clear all</button>
+              </div>
+            </div>
             <div id="rap-rejection-summary" class="rap-rejection-summary mb-3"></div>
+            <div class="rap-section-caption mb-2" data-i18n="strikeHist.strikesSection">&#127923; Bonus &amp; Strikes</div>
             <div id="strike-history-list" class="d-flex flex-column gap-2"></div>
-            <div id="strike-history-empty" class="text-center superfip-modal-muted small py-4" data-i18n="strikeHist.empty">No Bonus or Strike recorded yet. Lucky ears!</div>
+            <div id="strike-history-empty" class="text-center superfip-modal-muted small py-3" data-i18n="strikeHist.empty">&#10024; No Bonus or Strike recorded yet &mdash; lucky ears!</div>
           </div>
           <div class="modal-footer py-2">
             <button type="button" class="btn btn-sm superfip-modal-secondary-btn" data-bs-dismiss="modal" data-i18n="settings.close">Close</button>
@@ -1022,10 +1032,10 @@
 
   <script src="./vendor/bootstrap.bundle.min.js"></script>
   <script src="./vendor/hls.light.min.js"></script>
-  <script src="./config.js?v=20261221b"></script>
-  <script src="./web-compat.js?v=20261221b"></script>
-  <script src="./i18n.js?v=20261221b"></script>
-  <script src="./theme-engine.js?v=20261221b"></script>
-  <script src="./app.js?v=20261221b"></script>
+  <script src="./config.js?v=20261221c"></script>
+  <script src="./web-compat.js?v=20261221c"></script>
+  <script src="./i18n.js?v=20261221c"></script>
+  <script src="./theme-engine.js?v=20261221c"></script>
+  <script src="./app.js?v=20261221c"></script>
 </body>
 </html>

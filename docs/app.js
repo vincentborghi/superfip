@@ -1912,28 +1912,53 @@ function renderFipRapRejectionSummary() {
     ? fipRapRejections
     : fipRapRejections.filter((r) => !r.unblocked);
 
-  const header = document.createElement("div");
-  header.className = "d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1";
+  // Row 1: Fun arcade stat cards (adapts cleanly to long FR labels)
+  const statsGrid = document.createElement("div");
+  statsGrid.className = "rap-stats-grid";
 
-  const title = document.createElement("div");
-  title.className = "fw-bold";
-  title.textContent = unblockedCount > 0
-    ? i18nT("strikeHist.blockedCountWithUnblocked", { active: activeCount, unblocked: unblockedCount })
-    : i18nT("strikeHist.blockedCount", { active: activeCount });
-  header.appendChild(title);
+  const makeStatCard = (variantClass, iconText, valueNum, labelText) => {
+    const card = document.createElement("div");
+    card.className = `rap-stat-card ${variantClass}`;
+    const top = document.createElement("div");
+    top.className = "rap-stat-top";
+    const icon = document.createElement("span");
+    icon.className = "rap-stat-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = iconText;
+    const val = document.createElement("span");
+    val.className = "rap-stat-value";
+    val.textContent = String(valueNum);
+    top.appendChild(icon);
+    top.appendChild(val);
+    const lbl = document.createElement("div");
+    lbl.className = "rap-stat-label";
+    lbl.textContent = labelText;
+    card.appendChild(top);
+    card.appendChild(lbl);
+    return card;
+  };
+
+  statsGrid.appendChild(makeStatCard("is-blocked", "\ud83e\udd22", activeCount, i18nT("strikeHist.statBlocked")));
+  if (unblockedCount > 0) {
+    statsGrid.appendChild(makeStatCard("is-unblocked", "\u2713", unblockedCount, i18nT("strikeHist.statUnblocked")));
+  }
+  statsGrid.appendChild(makeStatCard("is-strikes", "\ud83c\udfb3", fipStrikeHistory.length, i18nT("strikeHist.statStrikes")));
+  box.appendChild(statsGrid);
 
   if (fipRapRejections.length === 0) {
-    box.appendChild(header);
     const none = document.createElement("div");
-    none.className = "superfip-modal-muted";
+    none.className = "superfip-modal-muted small text-center py-2";
     none.textContent = i18nT("strikeHist.noneYet");
     box.appendChild(none);
     return;
   }
 
-  const actions = document.createElement("div");
-  actions.className = "d-inline-flex align-items-center flex-wrap gap-2";
+  // Row 2: Dedicated action toolbar (never cramps French labels)
+  const toolbar = document.createElement("div");
+  toolbar.className = "rap-toolbar-row";
 
+  const leftTools = document.createElement("div");
+  leftTools.className = "d-inline-flex align-items-center flex-wrap gap-2";
   if (unblockedCount > 0) {
     const unblockedToggleWrap = document.createElement("div");
     unblockedToggleWrap.className = "form-check form-switch mb-0 d-inline-flex align-items-center gap-1";
@@ -1945,10 +1970,10 @@ function renderFipRapRejectionSummary() {
     unblockedChk.checked = fipRapShowUnblocked;
     unblockedChk.style.cursor = "pointer";
     const unblockedLbl = document.createElement("label");
-    unblockedLbl.className = "form-check-label small";
+    unblockedLbl.className = "form-check-label small fw-semibold";
     unblockedLbl.htmlFor = "rap-rej-show-unblocked-toggle";
     unblockedLbl.style.cursor = "pointer";
-    unblockedLbl.style.fontSize = "0.71rem";
+    unblockedLbl.style.fontSize = "0.74rem";
     unblockedLbl.textContent = i18nT("strikeHist.showUnblocked", { count: unblockedCount });
     unblockedChk.addEventListener("change", () => {
       fipRapShowUnblocked = Boolean(unblockedChk.checked);
@@ -1956,17 +1981,22 @@ function renderFipRapRejectionSummary() {
     });
     unblockedToggleWrap.appendChild(unblockedChk);
     unblockedToggleWrap.appendChild(unblockedLbl);
-    actions.appendChild(unblockedToggleWrap);
+    leftTools.appendChild(unblockedToggleWrap);
   }
+  toolbar.appendChild(leftTools);
+
+  const rightTools = document.createElement("div");
+  rightTools.className = "d-inline-flex align-items-center flex-wrap gap-2";
 
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
-  toggleBtn.className = "btn btn-sm superfip-modal-secondary-btn py-0 px-2";
+  toggleBtn.className = "btn btn-sm superfip-modal-secondary-btn py-1 px-2";
   toggleBtn.textContent = fipRapDetailsExpanded ? i18nT("strikeHist.hideDetails") : i18nT("strikeHist.showDetails");
 
   const copyAllBtn = document.createElement("button");
   copyAllBtn.type = "button";
-  copyAllBtn.className = "btn btn-sm superfip-modal-primary-btn py-0 px-2";
+  copyAllBtn.className = "btn btn-sm superfip-modal-primary-btn py-1 px-2";
+  copyAllBtn.style.fontSize = "0.76rem";
   copyAllBtn.textContent = i18nT("strikeHist.copyAll");
   copyAllBtn.disabled = visibleRejections.length === 0;
   copyAllBtn.addEventListener("click", async () => {
@@ -1979,37 +2009,61 @@ function renderFipRapRejectionSummary() {
     }, 1500);
   });
 
-  actions.appendChild(toggleBtn);
-  actions.appendChild(copyAllBtn);
-  header.appendChild(actions);
-  box.appendChild(header);
+  rightTools.appendChild(toggleBtn);
+  rightTools.appendChild(copyAllBtn);
+  toolbar.appendChild(rightTools);
+  box.appendChild(toolbar);
 
   if (visibleRejections.length === 0 && unblockedCount > 0) {
     const hiddenMsg = document.createElement("div");
-    hiddenMsg.className = "superfip-modal-muted small mt-1";
+    hiddenMsg.className = "superfip-modal-muted small mt-1 text-center py-2";
     hiddenMsg.textContent = i18nT("strikeHist.allUnblockedHidden");
     box.appendChild(hiddenMsg);
     return;
   }
 
+  // Row 3: Proportional bar chart by station
   const counts = {};
   visibleRejections.forEach((r) => {
     counts[r.stationKey] = (counts[r.stationKey] || 0) + 1;
   });
-  Object.keys(counts)
-    .sort((a, b) => counts[b] - counts[a])
-    .forEach((key) => {
-      const row = document.createElement("div");
-      row.className = "rap-rej-row";
-      const name = document.createElement("span");
-      name.textContent = FIP_STATIONS[key] ? FIP_STATIONS[key].name : key;
-      const num = document.createElement("strong");
-      num.textContent = String(counts[key]);
-      row.appendChild(name);
-      row.appendChild(num);
-      box.appendChild(row);
-    });
+  const sortedKeys = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const maxCount = sortedKeys.length > 0 ? counts[sortedKeys[0]] : 1;
 
+  const barsCaption = document.createElement("div");
+  barsCaption.className = "rap-section-caption mb-1";
+  barsCaption.textContent = i18nT("strikeHist.byStation");
+  box.appendChild(barsCaption);
+
+  const barsWrap = document.createElement("div");
+  barsWrap.className = "rap-station-bars";
+  sortedKeys.forEach((key) => {
+    const row = document.createElement("div");
+    row.className = "rap-station-bar-row";
+    const name = document.createElement("span");
+    name.className = "rap-station-bar-name text-truncate";
+    name.textContent = FIP_STATIONS[key] ? FIP_STATIONS[key].name : key;
+
+    const track = document.createElement("div");
+    track.className = "rap-station-bar-track";
+    const fill = document.createElement("div");
+    fill.className = "rap-station-bar-fill";
+    const pct = Math.max(10, Math.round((counts[key] / maxCount) * 100));
+    fill.style.width = `${pct}%`;
+    track.appendChild(fill);
+
+    const num = document.createElement("span");
+    num.className = "rap-station-bar-count";
+    num.textContent = String(counts[key]);
+
+    row.appendChild(name);
+    row.appendChild(track);
+    row.appendChild(num);
+    barsWrap.appendChild(row);
+  });
+  box.appendChild(barsWrap);
+
+  // Row 4: Clean track detail cards
   const detailsList = document.createElement("div");
   detailsList.className = `rap-rej-details-list${fipRapDetailsExpanded ? "" : " d-none"}`;
 
@@ -2021,11 +2075,12 @@ function renderFipRapRejectionSummary() {
     main.className = "rap-rej-detail-main";
 
     const metaLine = document.createElement("div");
+    metaLine.className = "rap-rej-meta-line";
     const timeSpan = document.createElement("span");
-    timeSpan.className = "rap-rej-time me-2";
+    timeSpan.className = "rap-rej-time";
     timeSpan.textContent = formatFullDateTime(r.ts) || i18nT("strikeHist.unknownTime");
     const stationSpan = document.createElement("span");
-    stationSpan.className = "rap-rej-station";
+    stationSpan.className = "rap-rej-station-pill";
     stationSpan.textContent = r.stationName || (FIP_STATIONS[r.stationKey] ? FIP_STATIONS[r.stationKey].name : r.stationKey) || i18nT("deck.unknownTrack");
     metaLine.appendChild(timeSpan);
     metaLine.appendChild(stationSpan);
@@ -2041,14 +2096,28 @@ function renderFipRapRejectionSummary() {
 
     const trackLine = document.createElement("div");
     trackLine.className = "rap-rej-track";
-    const label = r.trackLabel || [r.artist, r.title].filter(Boolean).join(" - ") || i18nT("deck.unknownTrack");
-    const extras = [];
-    if (r.genre) extras.push(r.genre);
-    if (r.switchedTo) extras.push(`-> ${r.switchedTo}`);
-    trackLine.textContent = extras.length > 0 ? `${label} (${extras.join(" ")})` : label;
+    trackLine.textContent = r.trackLabel || [r.artist, r.title].filter(Boolean).join(" - ") || i18nT("deck.unknownTrack");
 
     main.appendChild(metaLine);
     main.appendChild(trackLine);
+
+    if (r.genre || r.switchedTo) {
+      const chipsRow = document.createElement("div");
+      chipsRow.className = "rap-rej-chips-row";
+      if (r.genre) {
+        const gChip = document.createElement("span");
+        gChip.className = "rap-rej-chip";
+        gChip.textContent = r.genre;
+        chipsRow.appendChild(gChip);
+      }
+      if (r.switchedTo) {
+        const sChip = document.createElement("span");
+        sChip.className = "rap-rej-chip is-switch";
+        sChip.textContent = `\u21aa ${r.switchedTo}`;
+        chipsRow.appendChild(sChip);
+      }
+      main.appendChild(chipsRow);
+    }
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
@@ -2080,6 +2149,11 @@ function renderFipRapRejectionSummary() {
 
 function renderFipStrikeHistoryModal() {
   renderFipRapRejectionSummary();
+  const clearBtn = document.getElementById("strike-history-clear-btn");
+  const confirmBox = document.getElementById("strike-clear-confirm-box");
+  const isAllEmpty = fipRapRejections.length === 0 && fipStrikeHistory.length === 0;
+  if (clearBtn) clearBtn.disabled = isAllEmpty;
+  if (isAllEmpty && confirmBox) confirmBox.classList.add("d-none");
   const listEl = document.getElementById("strike-history-list");
   const emptyEl = document.getElementById("strike-history-empty");
   if (!listEl) return;
@@ -2242,10 +2316,43 @@ function setupStrikeHelpAndHistoryModals() {
     });
   }
 
+  const clearConfirmBox = document.getElementById("strike-clear-confirm-box");
+  const clearConfirmText = document.getElementById("strike-clear-confirm-text");
+  const clearConfirmBtn = document.getElementById("strike-clear-confirm-btn");
+  const clearCancelBtn = document.getElementById("strike-clear-cancel-btn");
+
+  const hideClearConfirm = () => {
+    if (clearConfirmBox) clearConfirmBox.classList.add("d-none");
+  };
+
+  if (histEl) {
+    histEl.addEventListener("hidden.bs.modal", hideClearConfirm);
+  }
+
   if (clearHistBtn) {
-    clearHistBtn.addEventListener("click", async () => {
+    clearHistBtn.addEventListener("click", () => {
+      if (fipRapRejections.length === 0 && fipStrikeHistory.length === 0) return;
+      if (clearConfirmText) {
+        clearConfirmText.textContent = i18nT("strikeHist.clearConfirmBody", {
+          blocked: fipRapRejections.length,
+          strikes: fipStrikeHistory.length
+        });
+      }
+      if (clearConfirmBox) {
+        clearConfirmBox.classList.remove("d-none");
+      }
+    });
+  }
+
+  if (clearCancelBtn) {
+    clearCancelBtn.addEventListener("click", hideClearConfirm);
+  }
+
+  if (clearConfirmBtn) {
+    clearConfirmBtn.addEventListener("click", async () => {
       fipStrikeHistory = [];
       fipRapRejections = [];
+      hideClearConfirm();
       updateFipStrikeHistoryBadge();
       renderFipStrikeHistoryModal();
       await chrome.storage.local.set({ fipStrikeHistory: [], fipRapRejections: [] });
