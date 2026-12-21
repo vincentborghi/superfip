@@ -136,6 +136,24 @@ function setPopLyricsSpeedRate(nextRate, clearPoints = true) {
   updatePopHighlight();
 }
 
+function scrollPopLyricLineInsideContainer(containerEl, lineEl) {
+  if (!containerEl || !lineEl) return;
+  const containerRect = containerEl.getBoundingClientRect();
+  const lineRect = lineEl.getBoundingClientRect();
+  if (containerRect.height <= 0 || lineRect.height <= 0) return;
+
+  const lineTopInContent = containerEl.scrollTop + (lineRect.top - containerRect.top);
+  const desiredTop = lineTopInContent - (containerEl.clientHeight / 2) + (lineRect.height / 2);
+  const maxScrollTop = Math.max(0, containerEl.scrollHeight - containerEl.clientHeight);
+  const clampedTop = Math.max(0, Math.min(maxScrollTop, desiredTop));
+
+  if (typeof containerEl.scrollTo === "function") {
+    containerEl.scrollTo({ top: clampedTop, behavior: "smooth" });
+  } else {
+    containerEl.scrollTop = clampedTop;
+  }
+}
+
 function updatePopHighlight() {
   if (!popLines.length || !popTrackStartTs) return;
   const elapsedSec = ((Date.now() / 1000) - popTrackStartTs) * popSpeedRate + popOffsetSec;
@@ -160,7 +178,7 @@ function updatePopHighlight() {
   });
 
   if (popAutoScroll && activeIdx >= 0 && lineEls[activeIdx]) {
-    lineEls[activeIdx].scrollIntoView({ behavior: "smooth", block: "center" });
+    scrollPopLyricLineInsideContainer(bodyEl, lineEls[activeIdx]);
   }
 }
 
