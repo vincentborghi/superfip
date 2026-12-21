@@ -3837,3 +3837,107 @@ body.is-resizing-sidebar {
     display: none !important;
   }
 }
+
+/* ============================================================
+   Mute Key & Prominent Muted Banner (inside radio deck only)
+   ============================================================ */
+#tab-fip .fip-btn-mute.is-muted {
+  background-color: #c92a2a !important;
+  border-color: #a61e1e !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #7f1d1d !important;
+}
+
+#tab-fip .fip-btn-mute.is-muted:hover {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+#tab-fip .fip-deck-card.is-muted {
+  border-color: #e03131 !important;
+  box-shadow: 0 0 0 2px rgba(224, 49, 49, 0.25) !important;
+}
+
+#tab-fip .fip-muted-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #c92a2a 0%, #e03131 55%, #b91c1c 100%) !important;
+  border: 2px solid #ff8787 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 20px rgba(201, 42, 42, 0.42);
+  cursor: pointer;
+  user-select: none;
+  animation: fip-muted-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes fip-muted-glow {
+  0%, 100% {
+    box-shadow: 0 6px 18px rgba(201, 42, 42, 0.38);
+  }
+  50% {
+    box-shadow: 0 6px 26px rgba(255, 80, 80, 0.65);
+  }
+}
+
+#tab-fip .fip-muted-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#tab-fip .fip-muted-banner-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+#tab-fip .fip-muted-banner-title {
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: #ffffff !important;
+  text-transform: uppercase;
+}
+
+#tab-fip .fip-muted-banner-sub {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92) !important;
+  margin-top: 2px;
+}
+
+#tab-fip .fip-unmute-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background-color: #ffffff !important;
+  color: #b91c1c !important;
+  border: 2px solid #ffffff !important;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  transition: transform 0.1s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+#tab-fip .fip-unmute-cta-btn:hover {
+  transform: translateY(-1px);
+  background-color: #fff5f5 !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.3);
+}
+
+#tab-fip .fip-unmute-cta-btn:active {
+  transform: translateY(1px);
+}

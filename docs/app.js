@@ -262,8 +262,47 @@ function playDirectFipStream(audioEl, url, fallbackUrl, sessionId, modeLabel) {
   }
 }
 
+let fipIsMuted = false;
+
+function syncFipMuteUI() {
+  const muteBtn = document.getElementById("fip-mute-btn");
+  const muteIcon = document.getElementById("fip-mute-icon");
+  const muteLabel = document.getElementById("fip-mute-label");
+  const banner = document.getElementById("fip-muted-banner");
+  const deckCard = document.querySelector("#tab-fip .fip-deck-card");
+
+  if (muteBtn) {
+    muteBtn.classList.toggle("is-muted", fipIsMuted);
+    muteBtn.setAttribute("aria-pressed", fipIsMuted ? "true" : "false");
+    muteBtn.setAttribute("aria-label", i18nT(fipIsMuted ? "deck.unmute" : "deck.mute"));
+    muteBtn.title = i18nT(fipIsMuted ? "deck.unmuteTitle" : "deck.muteTitle");
+  }
+  if (muteIcon) {
+    muteIcon.textContent = fipIsMuted ? "\ud83d\udd07" : "\ud83d\udd0a";
+  }
+  if (muteLabel) {
+    muteLabel.textContent = i18nT(fipIsMuted ? "deck.unmute" : "deck.mute");
+  }
+  if (banner) {
+    banner.classList.toggle("d-none", !fipIsMuted);
+  }
+  if (deckCard) {
+    deckCard.classList.toggle("is-muted", fipIsMuted);
+  }
+}
+
+function setFipMuted(muted) {
+  fipIsMuted = Boolean(muted);
+  const audioEl = document.getElementById("fip-audio-element");
+  if (audioEl) {
+    audioEl.muted = fipIsMuted;
+  }
+  syncFipMuteUI();
+}
+
 function startFipAudioStream(audioEl, station) {
   if (!audioEl || !station) return;
+  audioEl.muted = fipIsMuted;
   const sessionId = ++fipPlaybackSessionId;
   fipAudioIsPlaying = true;
   fipAudioStarting = true;
@@ -535,6 +574,7 @@ let fipLastGenreArgs = null;
 function refreshDynamicI18nUI() {
   const audioEl = document.getElementById("fip-audio-element");
   setFipPlayButtonState(isFipAudioPlaying(audioEl));
+  syncFipMuteUI();
 
   if (!currentFipTrack) {
     const titleEl = document.getElementById("fip-title");
@@ -1451,6 +1491,27 @@ async function setupFipModule() {
   if (playBtn && audioEl) {
     setFipPlayButtonState(false);
     setFipStoppedState(true);
+    syncFipMuteUI();
+
+    const muteBtn = document.getElementById("fip-mute-btn");
+    const mutedBanner = document.getElementById("fip-muted-banner");
+    const unmuteBannerBtn = document.getElementById("fip-unmute-banner-btn");
+    if (muteBtn) {
+      muteBtn.addEventListener("click", () => {
+        setFipMuted(!fipIsMuted);
+      });
+    }
+    if (unmuteBannerBtn) {
+      unmuteBannerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setFipMuted(false);
+      });
+    }
+    if (mutedBanner) {
+      mutedBanner.addEventListener("click", () => {
+        setFipMuted(false);
+      });
+    }
 
     playBtn.addEventListener("click", async () => {
       if (fipPreviewStationKey) {

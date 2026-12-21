@@ -245,6 +245,9 @@
                     <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" data-i18n-title="deck.playTitle" aria-label="Play">
                       <span class="fip-key-icon">&#9654;</span><span class="fip-key-label" data-i18n="deck.play">Play</span>
                     </button>
+                    <button type="button" id="fip-mute-btn" class="fip-deck-key fip-btn-mute" title="Mute audio (keep live stream &amp; lyrics running)" data-i18n-title="deck.muteTitle" aria-label="Mute" aria-pressed="false">
+                      <span class="fip-key-icon" id="fip-mute-icon">&#128266;</span><span class="fip-key-label" id="fip-mute-label" data-i18n="deck.mute">Mute</span>
+                    </button>
                     <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" data-i18n-title="deck.refreshTitle" aria-label="Refresh" data-i18n-aria="deck.refreshAria">
                       <span class="fip-key-icon">&#8635;</span>
                     </button>
@@ -354,6 +357,20 @@
                   </div>
                 </div>
               </div>
+            </div>
+
+            <!-- Prominent Muted Banner (inside radio deck only, never covers Lyrics) -->
+            <div id="fip-muted-banner" class="fip-muted-banner mt-3 d-none" role="status" aria-live="polite">
+              <div class="fip-muted-banner-left">
+                <span class="fip-muted-banner-icon" aria-hidden="true">&#128263;</span>
+                <div class="min-w-0">
+                  <div class="fip-muted-banner-title" data-i18n="deck.mutedBannerHeading">MUTED</div>
+                  <div class="fip-muted-banner-sub" data-i18n="deck.mutedBannerSub">Audio is muted &mdash; live track &amp; lyrics keep updating</div>
+                </div>
+              </div>
+              <button type="button" id="fip-unmute-banner-btn" class="fip-unmute-cta-btn" data-i18n="deck.unmuteCta">
+                &#128266; Unmute
+              </button>
             </div>
 
             <!-- Anti-Rap Alert Banner -->
