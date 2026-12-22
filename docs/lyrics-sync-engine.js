@@ -1359,7 +1359,8 @@
       stationSampleCount: baseline ? baseline.sampleCount : 0,
       stationManualCount: baseline ? baseline.manualCount : 0,
       stationAutoCount: baseline ? baseline.autoCount : 0,
-      stationSpreadSec: baseline ? baseline.spreadSec : 0
+      stationSpreadSec: baseline ? baseline.spreadSec : 0,
+      outputSampleRate: state.audioCtx && Number.isFinite(state.audioCtx.sampleRate) ? state.audioCtx.sampleRate : 0
     };
   }
 

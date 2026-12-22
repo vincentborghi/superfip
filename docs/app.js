@@ -225,11 +225,167 @@ function destroyFipHlsInstance() {
   }
 }
 
+const ADTS_SAMPLE_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+
+let fipStreamAudioInfo = {
+  mode: "",
+  codec: "",
+  sampleRateHz: 0,
+  outputSampleRateHz: 0,
+  channels: 0,
+  bitrateKbps: 0,
+  degraded: false
+};
+
+function toUint8View(bufferLike) {
+  if (!bufferLike) return null;
+  if (bufferLike instanceof Uint8Array) return bufferLike;
+  if (bufferLike instanceof ArrayBuffer) return new Uint8Array(bufferLike);
+  if (ArrayBuffer.isView(bufferLike)) {
+    return new Uint8Array(bufferLike.buffer, bufferLike.byteOffset, bufferLike.byteLength);
+  }
+  return null;
+}
+
+function parseAdtsAudioInfo(bufferLike) {
+  const buf = toUint8View(bufferLike);
+  if (!buf || buf.length < 7) return null;
+  for (let i = 0; i <= buf.length - 7; i++) {
+    if (buf[i] === 0xff && (buf[i + 1] & 0xf6) === 0xf0) {
+      const profile = ((buf[i + 2] >> 6) & 3) + 1;
+      const srIdx = (buf[i + 2] >> 2) & 15;
+      const channels = ((buf[i + 2] & 1) << 2) | ((buf[i + 3] >> 6) & 3);
+      const frameLen = ((buf[i + 3] & 3) << 11) | (buf[i + 4] << 3) | ((buf[i + 5] >> 5) & 7);
+      if (srIdx <= 12 && channels >= 1 && channels <= 6 && frameLen >= 7 && frameLen <= 8192) {
+        return {
+          sampleRate: ADTS_SAMPLE_RATES[srIdx],
+          channels,
+          codecLabel: profile === 5 ? "HE-AAC" : "AAC-LC"
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function parseMp4InitAudioInfo(initSegment) {
+  const buf = toUint8View(initSegment);
+  if (!buf || buf.length < 34) return null;
+  for (let i = 0; i <= buf.length - 34; i++) {
+    const isMp4a = buf[i] === 0x6d && buf[i + 1] === 0x70 && buf[i + 2] === 0x34 && buf[i + 3] === 0x61;
+    const isMp3 = buf[i] === 0x2e && buf[i + 1] === 0x6d && buf[i + 2] === 0x70 && buf[i + 3] === 0x33;
+    if (isMp4a || isMp3) {
+      // hls.js audioStsd places channelCount at +17 and 16-bit samplerate at +24 after box payload start (4CC + 4 bytes)
+      const channels = buf[i + 21];
+      const sampleRate = (buf[i + 28] << 8) | buf[i + 29];
+      if (sampleRate >= 7350 && sampleRate <= 65535) {
+        return {
+          sampleRate,
+          channels: channels >= 1 && channels <= 6 ? channels : 2,
+          codecLabel: isMp3 ? "MP3" : "AAC"
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function formatSampleRateKhz(hz) {
+  const num = Number(hz);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  const khz = num / 1000;
+  return Number.isInteger(khz) ? `${khz} kHz` : `${khz.toFixed(1)} kHz`;
+}
+
+function resetFipStreamAudioInfo() {
+  fipStreamAudioInfo = {
+    mode: "",
+    codec: "",
+    sampleRateHz: 0,
+    outputSampleRateHz: 0,
+    channels: 0,
+    bitrateKbps: 0,
+    degraded: false
+  };
+  updateFipStreamQualityUI();
+}
+
+function updateFipStreamQualityUI() {
+  const badgeEl = document.getElementById("fip-stream-quality-badge");
+  if (!badgeEl) return;
+  if (!fipAudioIsPlaying || !fipActiveStreamMode) {
+    badgeEl.classList.add("d-none");
+    badgeEl.classList.remove("is-fallback", "is-degraded");
+    badgeEl.textContent = "";
+    badgeEl.title = "";
+    return;
+  }
+
+  if (window.SuperFipSyncEngine) {
+    const snap = window.SuperFipSyncEngine.getStatusSnapshot();
+    const outSr = Number(snap && snap.outputSampleRate) || 0;
+    if (outSr > 0) {
+      fipStreamAudioInfo.outputSampleRateHz = outSr;
+    }
+  }
+
+  const mode = fipStreamAudioInfo.mode || fipActiveStreamMode;
+  let modeLabel = "HLS AAC";
+  let isFallback = false;
+  let isDegraded = Boolean(fipStreamAudioInfo.degraded);
+  let bitrateStr = "";
+
+  if (mode === "hls") {
+    modeLabel = `HLS ${fipStreamAudioInfo.codec || "AAC"}`;
+    bitrateStr = fipStreamAudioInfo.bitrateKbps > 0 ? `${fipStreamAudioInfo.bitrateKbps} kbps` : "";
+  } else if (mode === "aac") {
+    modeLabel = "Icecast AAC";
+    isFallback = true;
+    bitrateStr = "192 kbps";
+  } else if (mode === "mp3") {
+    modeLabel = "MP3 Mid-Fi";
+    isDegraded = true;
+    bitrateStr = "128 kbps";
+  }
+
+  const streamSr = Number(fipStreamAudioInfo.sampleRateHz) || 0;
+  const outSr = Number(fipStreamAudioInfo.outputSampleRateHz) || 0;
+  if ((streamSr > 0 && streamSr < 44100) || (outSr > 0 && outSr < 44100)) {
+    isDegraded = true;
+  }
+
+  const displaySrHz = streamSr > 0 ? streamSr : outSr;
+  const srStr = formatSampleRateKhz(displaySrHz);
+  const parts = [modeLabel, srStr, bitrateStr].filter(Boolean);
+  const prefix = isDegraded ? "\u26a0 " : "";
+
+  badgeEl.classList.remove("d-none", "is-fallback", "is-degraded");
+  if (isDegraded) badgeEl.classList.add("is-degraded");
+  else if (isFallback) badgeEl.classList.add("is-fallback");
+  badgeEl.textContent = prefix + parts.join(" \u00b7 ");
+
+  const chanLabel = fipStreamAudioInfo.channels === 1
+    ? i18nT("deck.streamChannelsMono")
+    : i18nT("deck.streamChannelsStereo");
+  const tipSr = displaySrHz > 0 ? `${displaySrHz} Hz (${srStr})` : i18nT("deck.streamQualitySrUnknown");
+  let tip = i18nT("deck.streamQualityTip", {
+    mode: modeLabel,
+    sr: tipSr,
+    channels: chanLabel,
+    bitrate: bitrateStr || "?"
+  });
+  if (outSr > 0 && streamSr > 0 && outSr !== streamSr) {
+    tip += `\n${i18nT("deck.streamQualityOutputDiff", { outSr: `${outSr} Hz (${formatSampleRateKhz(outSr)})` })}`;
+  }
+  badgeEl.title = tip;
+}
+
 function stopFipAudioStream(audioEl) {
   fipPlaybackSessionId += 1;
   fipAudioIsPlaying = false;
   fipAudioStarting = false;
   fipActiveStreamMode = "";
+  resetFipStreamAudioInfo();
   clearPendingFipTrack();
   destroyFipHlsInstance();
   if (window.SuperFipSyncEngine) {
@@ -246,6 +402,16 @@ function playDirectFipStream(audioEl, url, fallbackUrl, sessionId, modeLabel) {
   if (!audioEl || !url || sessionId !== fipPlaybackSessionId) return;
   destroyFipHlsInstance();
   fipActiveStreamMode = modeLabel || "aac";
+  fipStreamAudioInfo = {
+    mode: fipActiveStreamMode,
+    codec: fipActiveStreamMode === "mp3" ? "MP3" : "AAC",
+    sampleRateHz: 0,
+    outputSampleRateHz: fipStreamAudioInfo.outputSampleRateHz || 0,
+    channels: 2,
+    bitrateKbps: fipActiveStreamMode === "mp3" ? 128 : 192,
+    degraded: fipActiveStreamMode === "mp3"
+  };
+  updateFipStreamQualityUI();
 
   audioEl.onerror = () => {
     if (sessionId !== fipPlaybackSessionId) return;
@@ -331,6 +497,16 @@ function startFipAudioStream(audioEl, station) {
 
   if (station.hlsUrl && typeof window.Hls === "function" && window.Hls.isSupported()) {
     fipActiveStreamMode = "hls";
+    fipStreamAudioInfo = {
+      mode: "hls",
+      codec: "AAC",
+      sampleRateHz: 0,
+      outputSampleRateHz: fipStreamAudioInfo.outputSampleRateHz || 0,
+      channels: 0,
+      bitrateKbps: 0,
+      degraded: false
+    };
+    updateFipStreamQualityUI();
     const hls = new window.Hls({
       enableWorker: false,
       lowLatencyMode: false,
@@ -358,6 +534,49 @@ function startFipAudioStream(audioEl, station) {
           console.warn("Audio HLS play error:", err);
           if (sessionId === fipPlaybackSessionId) handleExternalFipAudioStop(audioEl);
         });
+      }
+    });
+
+    hls.on(window.Hls.Events.FRAG_LOADED, (_event, data) => {
+      if (sessionId !== fipPlaybackSessionId || fipHlsInstance !== hls) return;
+      let changed = false;
+      if (data && data.payload) {
+        const adts = parseAdtsAudioInfo(data.payload);
+        if (adts) {
+          if (adts.sampleRate !== fipStreamAudioInfo.sampleRateHz || adts.channels !== fipStreamAudioInfo.channels || adts.codecLabel !== fipStreamAudioInfo.codec) {
+            fipStreamAudioInfo.sampleRateHz = adts.sampleRate;
+            fipStreamAudioInfo.channels = adts.channels;
+            fipStreamAudioInfo.codec = adts.codecLabel;
+            changed = true;
+          }
+        }
+        const bytes = Number(data.payload.byteLength) || 0;
+        const dur = Number(data.frag && data.frag.duration) || 0;
+        if (dur >= 1 && dur <= 15 && bytes > 1000) {
+          const rawKbps = (bytes * 8 * 0.94) / (dur * 1000);
+          const prev = Number(fipStreamAudioInfo.bitrateKbps) || 0;
+          const nextKbps = prev > 0 ? Math.round(prev * 0.7 + rawKbps * 0.3) : Math.round(rawKbps);
+          if (Math.abs(nextKbps - prev) >= 1) {
+            fipStreamAudioInfo.bitrateKbps = nextKbps;
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        updateFipStreamQualityUI();
+      }
+    });
+
+    hls.on(window.Hls.Events.FRAG_PARSING_INIT_SEGMENT, (_event, data) => {
+      if (sessionId !== fipPlaybackSessionId || fipHlsInstance !== hls) return;
+      if (!fipStreamAudioInfo.sampleRateHz && data && data.tracks && data.tracks.audio && data.tracks.audio.initSegment) {
+        const info = parseMp4InitAudioInfo(data.tracks.audio.initSegment);
+        if (info) {
+          fipStreamAudioInfo.sampleRateHz = info.sampleRate;
+          fipStreamAudioInfo.channels = info.channels;
+          fipStreamAudioInfo.codec = info.codecLabel;
+          updateFipStreamQualityUI();
+        }
       }
     });
 
@@ -1290,6 +1509,7 @@ async function setupFipModule() {
       onStateChange: () => {
         updateFipLyricsAutoSyncUI();
         updateFipLyricsHighlight();
+        updateFipStreamQualityUI();
       }
     });
     window.SuperFipSyncEngine.setEnabled(fipLyricsAutoSyncEnabled);
