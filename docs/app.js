@@ -1542,6 +1542,7 @@ async function setupFipModule() {
   await loadFipPlayHistoryAndLyricsCache();
   await loadFipStrikeHistory();
   setupFipPlayHistoryControls();
+  setupFipSearchLaunchpad();
 
   const safetyBox = document.getElementById("fip-safety-box");
   const antiRapCluster = document.getElementById("fip-antirap-cluster");
@@ -6970,6 +6971,66 @@ function generateSearchLinks(artist, title) {
     wikipedia: `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(artist)}`,
     bandcamp: `https://bandcamp.com/search?q=${query}`
   };
+}
+
+function setupFipSearchLaunchpad() {
+  const wrap = document.getElementById("fip-links-container");
+  const triggerBtn = document.getElementById("fip-search-trigger-btn");
+  const tray = document.getElementById("fip-search-tray");
+  if (!wrap || !triggerBtn || !tray) return;
+
+  const positionTray = () => {
+    tray.style.setProperty("--fip-tray-shift", "0px");
+    tray.classList.remove("is-flipped-up");
+    const deckCard = tray.closest(".fip-deck-card");
+    const cardRect = deckCard ? deckCard.getBoundingClientRect() : null;
+    const boundLeft = cardRect ? Math.max(8, cardRect.left + 8) : 8;
+    const boundRight = cardRect ? Math.min(window.innerWidth - 8, cardRect.right - 8) : window.innerWidth - 8;
+    const rect = tray.getBoundingClientRect();
+    let dx = 0;
+    if (rect.right > boundRight) dx = boundRight - rect.right;
+    if (rect.left + dx < boundLeft) dx = boundLeft - rect.left;
+    tray.style.setProperty("--fip-tray-shift", `${Math.round(dx)}px`);
+    if (rect.bottom > window.innerHeight - 10 && rect.top > rect.height + 16) {
+      tray.classList.add("is-flipped-up");
+    }
+  };
+
+  const setOpen = (open) => {
+    const isOpen = Boolean(open);
+    tray.classList.toggle("is-open", isOpen);
+    tray.setAttribute("aria-hidden", isOpen ? "false" : "true");
+    triggerBtn.classList.toggle("is-open", isOpen);
+    triggerBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    if (isOpen) {
+      positionTray();
+    }
+  };
+
+  triggerBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen(!tray.classList.contains("is-open"));
+  });
+
+  tray.addEventListener("click", (e) => {
+    if (e.target.closest(".fip-search-tile")) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!tray.classList.contains("is-open")) return;
+    if (!wrap.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && tray.classList.contains("is-open")) {
+      setOpen(false);
+      triggerBtn.focus();
+    }
+  });
 }
 
 function updateSearchLinks(prefix, links) {

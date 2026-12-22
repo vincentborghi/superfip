@@ -6,7 +6,7 @@
   <title>Super FIP</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261222i">
+  <link rel="stylesheet" href="./app.css?v=20261222j">
 </head>
 <body class="bg-light">
   <div class="app-workspace" id="app-workspace" data-lyrics-dock="inline">
@@ -388,21 +388,50 @@
                 </div>
               </div>
               <div class="fip-now-controls-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top fip-divider">
-                <div class="fip-transport-bar" role="group" aria-label="Playback controls">
-                  <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" data-i18n-title="deck.playTitle" aria-label="Play">
-                    <span class="fip-key-icon">&#9654;</span><span class="fip-key-label" data-i18n="deck.play">Play</span>
-                  </button>
-                  <button type="button" id="fip-mute-btn" class="fip-deck-key fip-btn-mute" title="Mute audio (keep live stream &amp; lyrics running)" data-i18n-title="deck.muteTitle" aria-label="Mute" aria-pressed="false">
-                    <span class="fip-key-icon" id="fip-mute-icon">&#128266;</span><span class="fip-key-label" id="fip-mute-label" data-i18n="deck.mute">Mute</span>
-                  </button>
-                  <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" data-i18n-title="deck.refreshTitle" aria-label="Refresh" data-i18n-aria="deck.refreshAria">
-                    <span class="fip-key-icon">&#8635;</span>
-                  </button>
-                  <audio id="fip-audio-element" preload="none"></audio>
+                <div class="d-inline-flex flex-wrap align-items-center gap-2">
+                  <div class="fip-transport-bar" role="group" aria-label="Playback controls">
+                    <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" data-i18n-title="deck.playTitle" aria-label="Play">
+                      <span class="fip-key-icon">&#9654;</span><span class="fip-key-label" data-i18n="deck.play">Play</span>
+                    </button>
+                    <button type="button" id="fip-mute-btn" class="fip-deck-key fip-btn-mute" title="Mute audio (keep live stream &amp; lyrics running)" data-i18n-title="deck.muteTitle" aria-label="Mute" aria-pressed="false">
+                      <span class="fip-key-icon" id="fip-mute-icon">&#128266;</span><span class="fip-key-label" id="fip-mute-label" data-i18n="deck.mute">Mute</span>
+                    </button>
+                    <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" data-i18n-title="deck.refreshTitle" aria-label="Refresh" data-i18n-aria="deck.refreshAria">
+                      <span class="fip-key-icon">&#8635;</span>
+                    </button>
+                    <audio id="fip-audio-element" preload="none"></audio>
+                  </div>
+                  <div class="fip-search-launchpad-wrap" id="fip-links-container">
+                    <button type="button" id="fip-search-trigger-btn" class="fip-search-pill-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="fip-search-tray" title="Search current track on YouTube, Discogs, Spotify, Wikipedia or Bandcamp" data-i18n-title="deck.searchTriggerTitle">
+                      <span class="fip-search-pill-icon" aria-hidden="true">&#128269;</span>
+                      <span data-i18n="deck.searchTrigger">Search...</span>
+                    </button>
+                    <div id="fip-search-tray" class="fip-search-tray" role="menu" aria-hidden="true">
+                      <a id="fip-link-yt" href="#" target="_blank" role="menuitem" class="fip-search-tile is-yt">
+                        <span class="fip-search-tile-badge" aria-hidden="true">&#9654;</span>
+                        <span>YouTube</span>
+                      </a>
+                      <a id="fip-link-discogs" href="#" target="_blank" role="menuitem" class="fip-search-tile is-discogs">
+                        <span class="fip-search-tile-badge" aria-hidden="true">&#9678;</span>
+                        <span>Discogs</span>
+                      </a>
+                      <a id="fip-link-spotify" href="#" target="_blank" role="menuitem" class="fip-search-tile is-spotify">
+                        <span class="fip-search-tile-badge" aria-hidden="true">&#9835;</span>
+                        <span>Spotify</span>
+                      </a>
+                      <a id="fip-link-wiki" href="#" target="_blank" role="menuitem" class="fip-search-tile is-wiki">
+                        <span class="fip-search-tile-badge" aria-hidden="true">W</span>
+                        <span>Wikipedia</span>
+                      </a>
+                      <a id="fip-link-bandcamp" href="#" target="_blank" role="menuitem" class="fip-search-tile is-bandcamp">
+                        <span class="fip-search-tile-badge" aria-hidden="true">&#9670;</span>
+                        <span>Bandcamp</span>
+                      </a>
+                    </div>
+                  </div>
                 </div>
                 <div class="fip-antirap-cluster" id="fip-antirap-cluster" role="group" aria-label="Anti-Rap First Aid controls">
                   <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
-                    <span class="fip-safety-cross" aria-hidden="true">&#10010;</span>
                     <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
                       <input class="form-check-input mt-0" type="checkbox" role="switch" id="fip-antirap-toggle" style="cursor: pointer;">
                       <label class="form-check-label small" for="fip-antirap-toggle" data-i18n="deck.antiRap">
@@ -423,16 +452,6 @@
                   </button>
                 </div>
               </div>
-            </div>
-
-            <!-- Quick external search links -->
-            <div class="mt-3 pt-2 border-top fip-divider d-flex flex-wrap align-items-center gap-1" id="fip-links-container">
-              <span class="fip-search-label me-1" data-i18n="deck.searchLabel">Search:</span>
-              <a id="fip-link-yt" href="#" target="_blank" class="fip-chip-link">YouTube</a>
-              <a id="fip-link-discogs" href="#" target="_blank" class="fip-chip-link">Discogs</a>
-              <a id="fip-link-spotify" href="#" target="_blank" class="fip-chip-link">Spotify</a>
-              <a id="fip-link-wiki" href="#" target="_blank" class="fip-chip-link">Wikipedia</a>
-              <a id="fip-link-bandcamp" href="#" target="_blank" class="fip-chip-link">Bandcamp</a>
             </div>
           </div>
         </div>
@@ -1047,11 +1066,11 @@
 
   <script src="./vendor/bootstrap.bundle.min.js"></script>
   <script src="./vendor/hls.light.min.js"></script>
-  <script src="./config.js?v=20261222i"></script>
-  <script src="./web-compat.js?v=20261222i"></script>
-  <script src="./i18n.js?v=20261222i"></script>
-  <script src="./theme-engine.js?v=20261222i"></script>
-  <script src="./lyrics-sync-engine.js?v=20261222i"></script>
-  <script src="./app.js?v=20261222i"></script>
+  <script src="./config.js?v=20261222j"></script>
+  <script src="./web-compat.js?v=20261222j"></script>
+  <script src="./i18n.js?v=20261222j"></script>
+  <script src="./theme-engine.js?v=20261222j"></script>
+  <script src="./lyrics-sync-engine.js?v=20261222j"></script>
+  <script src="./app.js?v=20261222j"></script>
 </body>
 </html>
