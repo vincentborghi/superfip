@@ -4913,3 +4913,49 @@ html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) mark.fip-lyri
   background-color: var(--ui-accent) !important;
   color: var(--ui-accent-contrast) !important;
 }
+
+/* Allow selecting text inside the Anti-Rap history modal & style retroactive Not-rap button */
+#strikeHistoryModal .modal-body {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#strikeHistoryModal .modal-body button,
+#strikeHistoryModal .modal-body input,
+#strikeHistoryModal .modal-body label {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rap-rej-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.rap-rej-notrap-btn {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  padding: 1px 7px;
+  white-space: nowrap;
+  border-color: rgba(25, 135, 84, 0.45);
+  color: #198754;
+}
+
+.rap-rej-notrap-btn:hover {
+  background-color: rgba(25, 135, 84, 0.14);
+  border-color: #198754;
+  color: #146c43;
+}
+
+html[data-ui-dark="true"] .rap-rej-notrap-btn {
+  color: #6ee7b7;
+  border-color: rgba(110, 231, 183, 0.45);
+}
+
+html[data-ui-dark="true"] .rap-rej-notrap-btn:hover {
+  background-color: rgba(16, 185, 129, 0.18);
+  border-color: #6ee7b7;
+  color: #a7f3d0;
+}

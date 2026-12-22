@@ -2071,6 +2071,43 @@ async function markFipRapRejectionUnblocked(track, stationKey) {
   }
 }
 
+async function whitelistRapRejectionRetroactively(rec) {
+  if (!rec) return;
+  let artist = String(rec.artist || "").trim();
+  let title = String(rec.title || "").trim();
+  if (!artist && !title) {
+    const raw = String(rec.trackLabel || "").trim();
+    const sepIdx = raw.indexOf(" - ");
+    if (sepIdx > 0) {
+      artist = raw.slice(0, sepIdx).trim();
+      title = raw.slice(sepIdx + 3).trim();
+    } else {
+      title = raw;
+    }
+  }
+  const cacheKey = getRapRejectionTrackKey(rec) || getFipTrackCacheKey(artist, title);
+  if (!cacheKey) return;
+
+  const manualGenre = i18nT("antirap.manualNonRapGenre");
+  await saveFipRapCacheEntry(cacheKey, {
+    isRap: false,
+    genre: manualGenre,
+    userOverride: true,
+    ts: Date.now()
+  });
+  await markFipRapRejectionUnblocked(
+    {
+      artist,
+      title,
+      trackLabel: rec.trackLabel || "",
+      genre: rec.genre || "Rap",
+      origin: rec.stationName || ""
+    },
+    rec.stationKey || ""
+  );
+  updateFipPlayHistoryGenre(cacheKey, { isRap: false, genre: manualGenre });
+}
+
 function updateFipStrikeHistoryBadge() {
   const countEl = document.getElementById("fip-strike-history-count");
   const btnEl = document.getElementById("fip-strike-history-btn");
@@ -2424,6 +2461,22 @@ function renderFipRapRejectionSummary() {
       main.appendChild(chipsRow);
     }
 
+    const actionsWrap = document.createElement("div");
+    actionsWrap.className = "rap-rej-actions";
+
+    if (!r.unblocked) {
+      const notRapBtn = document.createElement("button");
+      notRapBtn.type = "button";
+      notRapBtn.className = "btn btn-sm superfip-modal-secondary-btn rap-rej-notrap-btn";
+      notRapBtn.textContent = i18nT("strikeHist.notRapBtn");
+      notRapBtn.title = i18nT("strikeHist.notRapTitle");
+      notRapBtn.addEventListener("click", async () => {
+        notRapBtn.disabled = true;
+        await whitelistRapRejectionRetroactively(r);
+      });
+      actionsWrap.appendChild(notRapBtn);
+    }
+
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "btn btn-sm superfip-modal-secondary-btn rap-rej-copy-btn";
@@ -2438,8 +2491,9 @@ function renderFipRapRejectionSummary() {
       }, 1400);
     });
 
+    actionsWrap.appendChild(copyBtn);
     item.appendChild(main);
-    item.appendChild(copyBtn);
+    item.appendChild(actionsWrap);
     detailsList.appendChild(item);
   });
 
