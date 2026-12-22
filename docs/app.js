@@ -453,7 +453,7 @@ let fipLyricsEffectiveDocked = false;
 let fipLyricsSidebarWidth = 400;
 const FIP_LYRICS_SIDEBAR_DEFAULT_WIDTH = 400;
 const FIP_LYRICS_SIDEBAR_MIN_WIDTH = 240;
-const FIP_LYRICS_SIDEBAR_MAX_WIDTH = 1100;
+const FIP_LYRICS_SIDEBAR_MAX_WIDTH = 1500;
 const FIP_MAIN_PANEL_MIN_WIDTH = 320;
 const FIP_SPLITTER_WIDTH = 14;
 const FIP_LYRICS_SIDEBAR_BREAKPOINT = 600;
@@ -3423,7 +3423,7 @@ function applyFipSidebarWidth(widthPx, updatePreferred = true) {
   const workspace = document.getElementById("app-workspace");
   const sidebar = document.getElementById("fip-lyrics-sidebar");
   const wsWidth = workspace ? workspace.getBoundingClientRect().width : 0;
-  const availableWidth = wsWidth > 0 ? wsWidth : Math.min(window.innerWidth, 1440);
+  const availableWidth = wsWidth > 0 ? wsWidth : Math.min(window.innerWidth, 1840);
   const maxByWorkspace = window.innerWidth >= FIP_LYRICS_SIDEBAR_BREAKPOINT
     ? Math.max(FIP_LYRICS_SIDEBAR_MIN_WIDTH, Math.round(availableWidth - FIP_MAIN_PANEL_MIN_WIDTH - FIP_SPLITTER_WIDTH))
     : clamped;

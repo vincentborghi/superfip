@@ -4011,7 +4011,7 @@ html[data-ui-customized="true"] #tab-fip .fip-lib-track-card .tag-badge {
 }
 
 body.lyrics-docked:not(.lyrics-popout-body) .app-workspace {
-  max-width: 1440px;
+  max-width: 1840px;
   margin: 0 auto;
   align-items: stretch;
 }
@@ -4019,7 +4019,7 @@ body.lyrics-docked:not(.lyrics-popout-body) .app-workspace {
 body.lyrics-docked:not(.lyrics-popout-body) .app-container {
   flex: 1 1 0;
   min-width: 320px;
-  max-width: 860px;
+  max-width: none;
   margin: 0;
 }
 
