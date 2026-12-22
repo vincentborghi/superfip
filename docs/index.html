@@ -6,7 +6,7 @@
   <title>Super FIP</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261222j">
+  <link rel="stylesheet" href="./app.css?v=20261222k">
 </head>
 <body class="bg-light">
   <div class="app-workspace" id="app-workspace" data-lyrics-dock="inline">
@@ -543,6 +543,14 @@
                 </div>
               </div>
               <div class="d-inline-flex align-items-center gap-1 flex-wrap">
+                <div class="fip-lyrics-find-box" id="fip-lyrics-find-box">
+                  <span class="fip-lyrics-find-icon" aria-hidden="true">&#128269;</span>
+                  <input type="text" id="fip-lyrics-find-input" class="fip-lyrics-find-input" placeholder="Find in lyrics..." data-i18n-placeholder="lyrics.findPlaceholder" aria-label="Find in lyrics" data-i18n-aria="lyrics.findPlaceholder" autocomplete="off" spellcheck="false">
+                  <span id="fip-lyrics-find-count" class="fip-lyrics-find-count d-none">0</span>
+                  <button type="button" id="fip-lyrics-find-prev" class="fip-lyrics-find-nav-btn d-none" title="Previous match (Shift+Enter)" data-i18n-title="lyrics.findPrevTitle" aria-label="Previous match">&#9650;</button>
+                  <button type="button" id="fip-lyrics-find-next" class="fip-lyrics-find-nav-btn d-none" title="Next match (Enter)" data-i18n-title="lyrics.findNextTitle" aria-label="Next match">&#9660;</button>
+                  <button type="button" id="fip-lyrics-find-clear" class="fip-lyrics-find-nav-btn d-none" title="Clear search (Esc)" data-i18n-title="lyrics.findClearTitle" aria-label="Clear search">&times;</button>
+                </div>
                 <button type="button" id="fip-lyrics-alt-btn" class="btn btn-sm fip-btn py-0 px-2 d-none" title="Find alternate lyrics versions from LRCLIB &amp; lyrics.ovh (0 tokens)" data-i18n="lyrics.altLyrics" data-i18n-title="lyrics.altLyricsTitle" style="font-size: 0.71rem;">
                   &#8635; Alt lyrics
                 </button>
@@ -1066,11 +1074,11 @@
 
   <script src="./vendor/bootstrap.bundle.min.js"></script>
   <script src="./vendor/hls.light.min.js"></script>
-  <script src="./config.js?v=20261222j"></script>
-  <script src="./web-compat.js?v=20261222j"></script>
-  <script src="./i18n.js?v=20261222j"></script>
-  <script src="./theme-engine.js?v=20261222j"></script>
-  <script src="./lyrics-sync-engine.js?v=20261222j"></script>
-  <script src="./app.js?v=20261222j"></script>
+  <script src="./config.js?v=20261222k"></script>
+  <script src="./web-compat.js?v=20261222k"></script>
+  <script src="./i18n.js?v=20261222k"></script>
+  <script src="./theme-engine.js?v=20261222k"></script>
+  <script src="./lyrics-sync-engine.js?v=20261222k"></script>
+  <script src="./app.js?v=20261222k"></script>
 </body>
 </html>

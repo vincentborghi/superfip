@@ -4770,3 +4770,125 @@ html[data-ui-customized="true"] #tab-fip .fip-saved-tracks-header:hover .fip-che
   border-color: var(--ui-accent) !important;
   color: var(--ui-accent-contrast) !important;
 }
+
+/* Lyrics live substring finder & highlight */
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 5px 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--k7-border-strong);
+  background-color: #ffffff;
+  color: var(--k7-ink);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-box:focus-within {
+  border-color: var(--k7-berry);
+  box-shadow: 0 0 0 2px rgba(214, 51, 108, 0.16);
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-icon {
+  font-size: 0.68rem;
+  opacity: 0.65;
+  line-height: 1;
+  user-select: none;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-input {
+  width: 112px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  padding: 0;
+  transition: width 0.16s ease;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-input:focus {
+  width: 146px;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-count {
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: rgba(214, 51, 108, 0.14);
+  color: var(--k7-berry-dark);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-count.is-empty {
+  background-color: rgba(45, 40, 36, 0.1);
+  color: var(--k7-muted);
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--k7-muted);
+  font-size: 0.62rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-nav-btn:hover {
+  background-color: rgba(45, 40, 36, 0.12);
+  color: var(--k7-ink);
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) mark.fip-lyric-match {
+  background-color: #fde047;
+  color: #1c1917;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.active mark.fip-lyric-match {
+  background-color: #fb923c;
+  color: #ffffff;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) mark.fip-lyric-match.is-current {
+  background-color: #d6336c;
+  color: #ffffff;
+  box-shadow: 0 0 0 1.5px rgba(214, 51, 108, 0.35);
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-box {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-box:focus-within {
+  border-color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-nav-btn {
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyrics-find-count {
+  color: var(--ui-accent) !important;
+  background-color: color-mix(in srgb, var(--ui-accent) 18%, transparent) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) mark.fip-lyric-match.is-current {
+  background-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
+}

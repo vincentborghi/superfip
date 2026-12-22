@@ -4843,6 +4843,7 @@ function setupFipLyricsControls() {
       refreshFipLive();
     });
   }
+  setupFipLyricsFindControls();
 
   if (translateToggle) {
     translateToggle.checked = fipLyricsTranslateEnToFr;
@@ -5400,6 +5401,199 @@ function buildInlineLyricLineEl(origText, frText, showBilingual, options = {}) {
   return div;
 }
 
+let fipLyricsFindState = { query: "", matches: [], activeIndex: -1 };
+
+function findLyricsMatchRanges(text, query) {
+  const foldedQuery = String(query || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  if (!foldedQuery || !text) return [];
+
+  const src = String(text);
+  let foldedText = "";
+  const origStart = [];
+  const origEnd = [];
+  for (let i = 0; i < src.length; i++) {
+    const piece = src[i]
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    for (let j = 0; j < piece.length; j++) {
+      foldedText += piece[j];
+      origStart.push(i);
+      origEnd.push(i + 1);
+    }
+  }
+
+  const ranges = [];
+  let pos = 0;
+  while (pos <= foldedText.length - foldedQuery.length) {
+    const hit = foldedText.indexOf(foldedQuery, pos);
+    if (hit === -1) break;
+    ranges.push({
+      start: origStart[hit],
+      end: origEnd[hit + foldedQuery.length - 1]
+    });
+    pos = hit + foldedQuery.length;
+  }
+  return ranges;
+}
+
+function scrollLyricsMarkIntoView(bodyEl, markEl) {
+  if (!bodyEl || !markEl) return;
+  const containerRect = bodyEl.getBoundingClientRect();
+  const markRect = markEl.getBoundingClientRect();
+  if (containerRect.height <= 0 || markRect.height <= 0) return;
+  const pad = 16;
+  if (markRect.top >= containerRect.top + pad && markRect.bottom <= containerRect.bottom - pad) {
+    return;
+  }
+  const topInContent = bodyEl.scrollTop + (markRect.top - containerRect.top);
+  const desiredTop = topInContent - (bodyEl.clientHeight * 0.35);
+  const maxScrollTop = Math.max(0, bodyEl.scrollHeight - bodyEl.clientHeight);
+  const clampedTop = Math.max(0, Math.min(maxScrollTop, desiredTop));
+  if (typeof bodyEl.scrollTo === "function") {
+    bodyEl.scrollTo({ top: clampedTop, behavior: "smooth" });
+  } else {
+    bodyEl.scrollTop = clampedTop;
+  }
+}
+
+function updateFipLyricsFindControlsUI() {
+  const countEl = document.getElementById("fip-lyrics-find-count");
+  const prevBtn = document.getElementById("fip-lyrics-find-prev");
+  const nextBtn = document.getElementById("fip-lyrics-find-next");
+  const clearBtn = document.getElementById("fip-lyrics-find-clear");
+  const hasQuery = String(fipLyricsFindState.query || "").trim().length > 0;
+  const total = fipLyricsFindState.matches.length;
+
+  if (countEl) {
+    countEl.classList.toggle("d-none", !hasQuery);
+    countEl.classList.toggle("is-empty", hasQuery && total === 0);
+    countEl.textContent = total > 0 ? `${fipLyricsFindState.activeIndex + 1}/${total}` : "0";
+  }
+  if (prevBtn) prevBtn.classList.toggle("d-none", total === 0);
+  if (nextBtn) nextBtn.classList.toggle("d-none", total === 0);
+  if (clearBtn) clearBtn.classList.toggle("d-none", !hasQuery);
+}
+
+function applyFipLyricsFindHighlights(query, options = {}) {
+  const bodyEl = document.getElementById("fip-lyrics-body");
+  const trimmed = String(query || "").trim();
+  const prevIdx = fipLyricsFindState.activeIndex;
+  fipLyricsFindState.query = String(query || "");
+  fipLyricsFindState.matches = [];
+  fipLyricsFindState.activeIndex = -1;
+
+  if (!bodyEl) {
+    updateFipLyricsFindControlsUI();
+    return;
+  }
+
+  const lines = bodyEl.querySelectorAll(".fip-lyric-line");
+  lines.forEach((lineEl) => {
+    const origSpan = lineEl.querySelector(".fip-lyric-orig");
+    const frSpan = lineEl.querySelector(".fip-lyric-fr");
+    const leaves = (origSpan || frSpan) ? [origSpan, frSpan].filter(Boolean) : [lineEl];
+    leaves.forEach((leaf) => {
+      const raw = leaf.dataset.rawText !== undefined
+        ? leaf.dataset.rawText
+        : (leaf.dataset.rawText = leaf.textContent || "");
+      const hasMarks = Boolean(leaf.querySelector("mark.fip-lyric-match"));
+      if (!trimmed) {
+        if (hasMarks) leaf.textContent = raw;
+        return;
+      }
+      const ranges = findLyricsMatchRanges(raw, trimmed);
+      if (ranges.length === 0) {
+        if (hasMarks) leaf.textContent = raw;
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      let cursor = 0;
+      ranges.forEach((r) => {
+        if (r.start > cursor) {
+          frag.appendChild(document.createTextNode(raw.slice(cursor, r.start)));
+        }
+        const mark = document.createElement("mark");
+        mark.className = "fip-lyric-match";
+        mark.textContent = raw.slice(r.start, r.end);
+        frag.appendChild(mark);
+        cursor = r.end;
+      });
+      if (cursor < raw.length) {
+        frag.appendChild(document.createTextNode(raw.slice(cursor)));
+      }
+      leaf.textContent = "";
+      leaf.appendChild(frag);
+    });
+  });
+
+  const marks = Array.from(bodyEl.querySelectorAll("mark.fip-lyric-match"));
+  fipLyricsFindState.matches = marks;
+  if (marks.length > 0) {
+    fipLyricsFindState.activeIndex = (options.preserveIndex && prevIdx >= 0 && prevIdx < marks.length)
+      ? prevIdx
+      : 0;
+    marks[fipLyricsFindState.activeIndex].classList.add("is-current");
+    if (options.scrollToMatch) {
+      scrollLyricsMarkIntoView(bodyEl, marks[fipLyricsFindState.activeIndex]);
+    }
+  }
+  updateFipLyricsFindControlsUI();
+}
+
+function stepFipLyricsFindMatch(delta) {
+  const bodyEl = document.getElementById("fip-lyrics-body");
+  const marks = fipLyricsFindState.matches;
+  if (!bodyEl || marks.length === 0) return;
+  if (fipLyricsFindState.activeIndex >= 0 && marks[fipLyricsFindState.activeIndex]) {
+    marks[fipLyricsFindState.activeIndex].classList.remove("is-current");
+  }
+  fipLyricsFindState.activeIndex = (fipLyricsFindState.activeIndex + delta + marks.length) % marks.length;
+  const activeMark = marks[fipLyricsFindState.activeIndex];
+  activeMark.classList.add("is-current");
+  scrollLyricsMarkIntoView(bodyEl, activeMark);
+  updateFipLyricsFindControlsUI();
+}
+
+function clearFipLyricsFind() {
+  const inputEl = document.getElementById("fip-lyrics-find-input");
+  if (inputEl) inputEl.value = "";
+  applyFipLyricsFindHighlights("", { scrollToMatch: false });
+}
+
+function setupFipLyricsFindControls() {
+  const inputEl = document.getElementById("fip-lyrics-find-input");
+  const prevBtn = document.getElementById("fip-lyrics-find-prev");
+  const nextBtn = document.getElementById("fip-lyrics-find-next");
+  const clearBtn = document.getElementById("fip-lyrics-find-clear");
+  if (!inputEl) return;
+
+  inputEl.addEventListener("input", () => {
+    applyFipLyricsFindHighlights(inputEl.value, { scrollToMatch: true });
+  });
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      stepFipLyricsFindMatch(e.shiftKey ? -1 : 1);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      clearFipLyricsFind();
+    }
+  });
+  if (prevBtn) prevBtn.addEventListener("click", () => stepFipLyricsFindMatch(-1));
+  if (nextBtn) nextBtn.addEventListener("click", () => stepFipLyricsFindMatch(1));
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      clearFipLyricsFind();
+      inputEl.focus();
+    });
+  }
+}
+
 function renderInlineLyricsFromState(state) {
   const bodyEl = document.getElementById("fip-lyrics-body");
   const modeBadge = document.getElementById("fip-lyrics-mode-badge");
@@ -5454,6 +5648,14 @@ function renderInlineLyricsFromState(state) {
     state.plainLines.forEach((line, idx) => {
       bodyEl.appendChild(buildInlineLyricLineEl(line, translations[idx], showBilingual));
     });
+  }
+
+  if (fipLyricsFindState.query.trim()) {
+    applyFipLyricsFindHighlights(fipLyricsFindState.query, { scrollToMatch: false, preserveIndex: true });
+  } else {
+    fipLyricsFindState.matches = [];
+    fipLyricsFindState.activeIndex = -1;
+    updateFipLyricsFindControlsUI();
   }
 
   chrome.storage.local.set({
@@ -6024,6 +6226,10 @@ async function applyLyricsCandidate(track, data, options = {}) {
   if (resetTiming) {
     resetFipLyricsTiming();
   }
+  const prevTrackKey = fipLyricsCurrentTrackKey;
+  if (prevTrackKey && prevTrackKey !== nextTrackKey) {
+    clearFipLyricsFind();
+  }
   fipLyricsSelectedCandidateId = data.id || "";
   fipLyricsTrackStartTs = Number(track.start) || 0;
   fipLyricsCurrentTrackKey = nextTrackKey;
@@ -6128,6 +6334,7 @@ function renderFipLyricsNotFoundState(track, nextTrackKey, shouldScroll) {
   fipLyricsCurrentTrackKey = nextTrackKey;
   fipLyricsStationKey = currentStationKey;
   fipLastLyricsRenderData = null;
+  clearFipLyricsFind();
   updateFipLyricsSidebarTrackMeta(track);
   if (altPanel) altPanel.classList.add("d-none");
   if (altBtn) altBtn.classList.add("d-none");

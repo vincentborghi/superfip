@@ -6,7 +6,7 @@
   <title>Super FIP Lyrics</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261222j">
+  <link rel="stylesheet" href="./app.css?v=20261222k">
   <style>
     body.lyrics-popout-body {
       width: 100vw;
@@ -111,6 +111,14 @@
               <label class="form-check-label small text-secondary" id="pop-lyrics-translate-label" for="pop-lyrics-translate-toggle" style="font-size: 0.74rem;">EN&rarr;FR</label>
               <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-translate-toggle">
             </div>
+            <div class="fip-lyrics-find-box" id="pop-lyrics-find-box">
+              <span class="fip-lyrics-find-icon" aria-hidden="true">&#128269;</span>
+              <input type="text" id="pop-lyrics-find-input" class="fip-lyrics-find-input" placeholder="Find in lyrics..." data-i18n-placeholder="lyrics.findPlaceholder" aria-label="Find in lyrics" data-i18n-aria="lyrics.findPlaceholder" autocomplete="off" spellcheck="false">
+              <span id="pop-lyrics-find-count" class="fip-lyrics-find-count d-none">0</span>
+              <button type="button" id="pop-lyrics-find-prev" class="fip-lyrics-find-nav-btn d-none" title="Previous match (Shift+Enter)" data-i18n-title="lyrics.findPrevTitle" aria-label="Previous match">&#9650;</button>
+              <button type="button" id="pop-lyrics-find-next" class="fip-lyrics-find-nav-btn d-none" title="Next match (Enter)" data-i18n-title="lyrics.findNextTitle" aria-label="Next match">&#9660;</button>
+              <button type="button" id="pop-lyrics-find-clear" class="fip-lyrics-find-nav-btn d-none" title="Clear search (Esc)" data-i18n-title="lyrics.findClearTitle" aria-label="Clear search">&times;</button>
+            </div>
           </div>
           <div id="pop-lyrics-pinned-actions" class="d-inline-flex align-items-center gap-1 d-none">
             <button type="button" id="pop-lyrics-copy-btn" class="btn btn-sm fip-btn py-0 px-2" title="Copy lyrics to clipboard" data-i18n="pop.copy" data-i18n-title="pop.copyTitle" style="font-size: 0.71rem;">
@@ -128,9 +136,9 @@
       </div>
     </div>
   </div>
-  <script src="./web-compat.js?v=20261222j"></script>
-  <script src="./i18n.js?v=20261222j"></script>
-  <script src="./theme-engine.js?v=20261222j"></script>
-  <script src="./lyrics.js?v=20261222j"></script>
+  <script src="./web-compat.js?v=20261222k"></script>
+  <script src="./i18n.js?v=20261222k"></script>
+  <script src="./theme-engine.js?v=20261222k"></script>
+  <script src="./lyrics.js?v=20261222k"></script>
 </body>
 </html>
