@@ -406,7 +406,7 @@ async function handleTranslate(request, env, ctx, corsHeaders) {
   }
 
   const instruction = targetLang === "en"
-    ? "Translate each French song lyric line into natural English."
+    ? "Translate each song lyric line (from French or any other language) into natural English."
     : "Translate each song lyric line (from English or any other language) into natural French.";
 
   const prompt = [

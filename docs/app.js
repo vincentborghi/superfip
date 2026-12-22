@@ -668,6 +668,12 @@ let fipLyricsAutoScroll = true;
 let fipLyricsSearchMode = "chanson";
 let fipLyricsTranslateEnToFr = false;
 let fipLyricsTranslateFrToEn = false;
+let fipLyricsTranslateOther = false;
+let fipLyricsOtherTargetLang = "fr";
+
+function normalizeFipOtherTargetLang(lang) {
+  return lang === "en" ? "en" : "fr";
+}
 let fipLyricsDockMode = "inline";
 let fipLyricsEffectiveDocked = false;
 let fipLyricsSidebarWidth = 400;
@@ -1504,6 +1510,8 @@ async function setupFipModule() {
     fipLyricsSearchMode: "chanson",
     fipLyricsTranslateEnToFr: false,
     fipLyricsTranslateFrToEn: false,
+    fipLyricsTranslateOther: null,
+    fipLyricsOtherTargetLang: "fr",
     fipLyricsDockMode: "inline",
     fipLyricsSidebarWidth: FIP_LYRICS_SIDEBAR_DEFAULT_WIDTH,
     fipSaveCardCollapsed: false,
@@ -1537,6 +1545,10 @@ async function setupFipModule() {
   fipLyricsSearchMode = savedFipRes.fipLyricsSearchMode === "always" ? "always" : "chanson";
   fipLyricsTranslateEnToFr = Boolean(savedFipRes.fipLyricsTranslateEnToFr);
   fipLyricsTranslateFrToEn = Boolean(savedFipRes.fipLyricsTranslateFrToEn);
+  fipLyricsTranslateOther = typeof savedFipRes.fipLyricsTranslateOther === "boolean"
+    ? savedFipRes.fipLyricsTranslateOther
+    : fipLyricsTranslateEnToFr;
+  fipLyricsOtherTargetLang = normalizeFipOtherTargetLang(savedFipRes.fipLyricsOtherTargetLang);
   fipLyricsSidebarWidth = clampFipSidebarWidth(savedFipRes.fipLyricsSidebarWidth);
   applyFipSidebarWidth(fipLyricsSidebarWidth);
   await loadFipPlayHistoryAndLyricsCache();
@@ -4521,7 +4533,13 @@ async function saveFipLyricsCacheAndMarkHistory(renderData) {
   if (!entry || !entry.trackKey || entry.trackKey === "::") return;
 
   const prev = fipLyricsCache[entry.trackKey];
-  if (prev && entry.translations.length === 0 && Array.isArray(prev.translations) && prev.translations.length > 0) {
+  if (
+    prev &&
+    entry.translations.length === 0 &&
+    Array.isArray(prev.translations) &&
+    prev.translations.length > 0 &&
+    (!prev.targetLang || !entry.targetLang || prev.targetLang === entry.targetLang)
+  ) {
     entry.translations = prev.translations.slice();
   }
   entry.cachedAt = Date.now();
@@ -4696,7 +4714,7 @@ async function pinFromHistoryRow(trackKey, broadcastAtMs, btnEl, fetchIfMissing)
       const parsed = data.syncedLyrics ? parseLrcLyrics(data.syncedLyrics, Number(data.duration) || 0) : [];
       const plainText = data.plainLyrics || parsed.map((l) => l.text).join("\n");
       const lang = detectLyricsLanguage(plainText);
-      const transMeta = getLyricsTranslationMeta(lang);
+      const transMeta = getLyricsTranslationMeta(lang, fipLyricsOtherTargetLang);
       let translations = [];
       if (transMeta.canTranslate) {
         const transCacheKey = getLyricsTransCacheKey(trackKey, transMeta.targetLang);
@@ -4984,8 +5002,11 @@ function setupFipLyricsControls() {
     translateToggle.checked = fipLyricsTranslateEnToFr;
     translateToggle.addEventListener("change", async (e) => {
       const checked = Boolean(e.target.checked);
-      const isFrToEn = Boolean(fipLastLyricsRenderData && fipLastLyricsRenderData.targetLang === "en");
-      if (isFrToEn) {
+      const state = fipLastLyricsRenderData;
+      if (state && state.lang === "other") {
+        fipLyricsTranslateOther = checked;
+        await chrome.storage.local.set({ fipLyricsTranslateOther });
+      } else if (state && state.targetLang === "en") {
         fipLyricsTranslateFrToEn = checked;
         await chrome.storage.local.set({ fipLyricsTranslateFrToEn });
       } else {
@@ -4993,6 +5014,15 @@ function setupFipLyricsControls() {
         await chrome.storage.local.set({ fipLyricsTranslateEnToFr });
       }
       await applyCurrentLyricsTranslationAndRender();
+    });
+  }
+
+  const targetWrapEl = document.getElementById("fip-lyrics-target-wrap");
+  if (targetWrapEl) {
+    targetWrapEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-target-lang]");
+      if (!btn) return;
+      await setFipOtherTargetLang(btn.getAttribute("data-target-lang"));
     });
   }
 
@@ -5316,7 +5346,7 @@ function setupFipLyricsControls() {
       const nextVal = Boolean(changes.fipLyricsTranslateEnToFr.newValue);
       if (nextVal !== fipLyricsTranslateEnToFr) {
         fipLyricsTranslateEnToFr = nextVal;
-        if (translateToggle && (!fipLastLyricsRenderData || fipLastLyricsRenderData.targetLang !== "en")) {
+        if (translateToggle && (!fipLastLyricsRenderData || fipLastLyricsRenderData.lang === "en")) {
           translateToggle.checked = fipLyricsTranslateEnToFr;
         }
         applyCurrentLyricsTranslationAndRender();
@@ -5326,10 +5356,27 @@ function setupFipLyricsControls() {
       const nextVal = Boolean(changes.fipLyricsTranslateFrToEn.newValue);
       if (nextVal !== fipLyricsTranslateFrToEn) {
         fipLyricsTranslateFrToEn = nextVal;
-        if (translateToggle && fipLastLyricsRenderData && fipLastLyricsRenderData.targetLang === "en") {
+        if (translateToggle && fipLastLyricsRenderData && fipLastLyricsRenderData.lang === "fr") {
           translateToggle.checked = fipLyricsTranslateFrToEn;
         }
         applyCurrentLyricsTranslationAndRender();
+      }
+    }
+    if (changes.fipLyricsTranslateOther) {
+      const nextVal = Boolean(changes.fipLyricsTranslateOther.newValue);
+      if (nextVal !== fipLyricsTranslateOther) {
+        fipLyricsTranslateOther = nextVal;
+        if (translateToggle && fipLastLyricsRenderData && fipLastLyricsRenderData.lang === "other") {
+          translateToggle.checked = fipLyricsTranslateOther;
+        }
+        applyCurrentLyricsTranslationAndRender();
+      }
+    }
+    if (changes.fipLyricsOtherTargetLang) {
+      const nextTarget = normalizeFipOtherTargetLang(changes.fipLyricsOtherTargetLang.newValue);
+      if (nextTarget !== fipLyricsOtherTargetLang) {
+        fipLyricsOtherTargetLang = nextTarget;
+        applyOtherTargetLangToCurrentState();
       }
     }
   });
@@ -5337,18 +5384,31 @@ function setupFipLyricsControls() {
 
 function detectLyricsLanguage(fullText) {
   if (!fullText || fullText.trim().length < 20) return "unknown";
-  const normalized = fullText.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const allLetters = fullText.match(/\p{L}/gu) || [];
+  const totalLetters = allLetters.length;
+  if (totalLetters < 12) return "unknown";
+  const latinLetters = (fullText.match(/\p{Script=Latin}/gu) || []).length;
+  const nonLatinRatio = (totalLetters - latinLetters) / totalLetters;
+  if (nonLatinRatio >= 0.3) return "other";
+
+  const normalized = fullText
+    .replace(/\u2019/g, "'")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
   const words = normalized.match(/[a-z']+/g) || [];
   if (words.length < 6) {
-    const lettersOnly = fullText.replace(/[\s\p{P}\p{S}\d]+/gu, "");
-    return lettersOnly.length >= 20 ? "other" : "unknown";
+    return totalLetters >= 20 ? "other" : "unknown";
   }
 
   const enStop = new Set([
-    "the", "and", "you", "your", "i", "i'm", "i'll", "don't", "can't", "won't",
-    "that", "this", "with", "from", "have", "what", "when", "where", "they",
-    "love", "like", "know", "just", "all", "are", "was", "were", "for", "not",
-    "but", "out", "my", "me", "we", "our", "she", "he", "his", "her", "there"
+    "the", "and", "you", "your", "i", "i'm", "i'll", "i've", "it's", "you're",
+    "we're", "don't", "can't", "won't", "gonna", "wanna", "that", "this", "with",
+    "from", "have", "what", "when", "where", "they", "love", "like", "know",
+    "just", "all", "are", "was", "were", "for", "not", "but", "out", "my",
+    "we", "our", "she", "he", "his", "her", "there", "never", "always", "heart",
+    "night", "away", "down", "back", "into", "over", "through", "about",
+    "because", "could", "would", "should"
   ]);
   const frStop = new Set([
     "le", "la", "les", "des", "une", "que", "qui", "dans", "pour", "pas", "plus",
@@ -5357,21 +5417,47 @@ function detectLyricsLanguage(fullText) {
     "jamais", "quand", "sans", "comme", "moi", "toi", "lui", "etre", "avoir",
     "et", "ou", "ca", "etait", "tres", "meme", "chez", "suis", "veux", "fais",
     "sais", "dire", "tous", "toute", "encore", "alors", "notre", "votre", "leurs",
-    "aussi", "bien", "fait", "peux", "trop"
+    "aussi", "bien", "fait", "peux", "trop", "c'est", "j'ai", "qu'on", "qu'il",
+    "d'un", "l'amour"
+  ]);
+  const otherStop = new Set([
+    "del", "los", "las", "una", "uno", "para", "pero", "porque", "como", "todo",
+    "todos", "esta", "este", "estas", "estos", "estoy", "eres", "soy", "ella",
+    "ellos", "ellas", "muy", "mas", "nunca", "siempre", "quiero", "tengo",
+    "tienes", "puede", "puedo", "nada", "ahora", "donde", "cuando", "quien",
+    "algo", "alma", "corazon", "amor", "noche", "vida",
+    "sono", "sei", "che", "gli", "delle", "della", "nella", "perche", "sempre",
+    "tutto", "tutti", "voglio", "voglia", "amore", "cuore", "notte", "vita",
+    "mia", "mio", "tuo", "tua", "suo", "sua", "siamo", "hanno", "questa",
+    "questo", "voce",
+    "nao", "voces", "meu", "minha", "seu", "com", "uma", "umas", "uns", "muito",
+    "tudo", "agora", "noite", "coracao", "saudade", "estou", "tenho", "quero",
+    "pode", "posso", "ela", "eles", "elas", "quem", "onde", "quando",
+    "der", "das", "den", "und", "ist", "nicht", "ich", "ein", "eine", "wir",
+    "sie", "auf", "mit", "mir", "dir", "dich", "mich", "sind", "noch", "nach",
+    "bei", "mein", "dein", "sein",
+    "niet", "maar", "voor", "jij", "ik", "wij", "mijn", "zijn", "hebben",
+    "naar", "ook", "nog", "altijd", "nooit", "liefde", "hart", "echt", "geen",
+    "alleen"
   ]);
 
   let enCount = 0;
   let frCount = 0;
+  let otherCount = 0;
   for (const w of words) {
     if (enStop.has(w)) enCount++;
     if (frStop.has(w)) frCount++;
+    if (otherStop.has(w)) otherCount++;
   }
-  if (frCount >= 3 && frCount > enCount * 1.4) return "fr";
-  if (enCount >= 4 && enCount > frCount * 1.4) return "en";
+  const enRatio = enCount / words.length;
+  const frRatio = frCount / words.length;
+  if (otherCount >= 4 && otherCount >= enCount && otherCount >= frCount) return "other";
+  if (frCount >= 4 && frRatio >= 0.06 && frCount > enCount * 1.4 && frCount > otherCount * 1.5) return "fr";
+  if (enCount >= 4 && enRatio >= 0.06 && enCount > frCount * 1.4 && enCount > otherCount * 1.5) return "en";
   return "other";
 }
 
-function getLyricsTranslationMeta(lang) {
+function getLyricsTranslationMeta(lang, preferredOtherTarget) {
   if (lang === "fr") {
     return { canTranslate: true, targetLang: "en", label: "FR\u2192EN" };
   }
@@ -5379,9 +5465,18 @@ function getLyricsTranslationMeta(lang) {
     return { canTranslate: true, targetLang: "fr", label: "EN\u2192FR" };
   }
   if (lang === "other") {
-    return { canTranslate: true, targetLang: "fr", label: "\u2192FR" };
+    const target = normalizeFipOtherTargetLang(preferredOtherTarget || fipLyricsOtherTargetLang);
+    return { canTranslate: true, targetLang: target, label: target === "en" ? "\u2192EN" : "\u2192FR" };
   }
   return { canTranslate: false, targetLang: "", label: "" };
+}
+
+function resolveEffectiveTranslateLabel(state) {
+  if (!state) return "";
+  if (state.translateLabel) return state.translateLabel;
+  const meta = getLyricsTranslationMeta(state.lang, state.targetLang);
+  if (meta.label) return meta.label;
+  return state.targetLang === "en" ? "\u2192EN" : "\u2192FR";
 }
 
 function getLyricsTransCacheKey(trackKey, targetLang) {
@@ -5390,7 +5485,29 @@ function getLyricsTransCacheKey(trackKey, targetLang) {
 
 function isTranslationEnabledForState(state) {
   if (!state || !state.canTranslate) return false;
+  if (state.lang === "other") return fipLyricsTranslateOther;
   return state.targetLang === "en" ? fipLyricsTranslateFrToEn : fipLyricsTranslateEnToFr;
+}
+
+async function applyOtherTargetLangToCurrentState() {
+  const state = fipLastLyricsRenderData;
+  if (!state || state.lang !== "other") return;
+  const transMeta = getLyricsTranslationMeta("other", fipLyricsOtherTargetLang);
+  if (state.targetLang !== transMeta.targetLang) {
+    state.targetLang = transMeta.targetLang;
+    state.translateLabel = transMeta.label;
+    state.translations = [];
+    await applyCurrentLyricsTranslationAndRender();
+    return;
+  }
+  renderInlineLyricsFromState(state);
+}
+
+async function setFipOtherTargetLang(nextTarget) {
+  const normalized = normalizeFipOtherTargetLang(nextTarget);
+  fipLyricsOtherTargetLang = normalized;
+  await chrome.storage.local.set({ fipLyricsOtherTargetLang: normalized });
+  await applyOtherTargetLangToCurrentState();
 }
 
 async function saveFipTransCacheEntry(cacheKey, translations) {
@@ -5445,7 +5562,7 @@ async function translateLyricsLines(trackKey, lineTexts, targetLang = "fr") {
   const candidateModels = [...new Set(preferredCandidates)].slice(0, 3);
 
   const instruction = targetLang === "en"
-    ? "Translate each French song lyric line into natural English."
+    ? "Translate each song lyric line (from French or any other language) into natural English."
     : "Translate each song lyric line (from English or any other language) into natural French.";
 
   const prompt = [
@@ -5744,14 +5861,26 @@ function renderInlineLyricsFromState(state) {
 
   const translateLabel = document.getElementById("fip-lyrics-translate-label");
   const translateToggle = document.getElementById("fip-lyrics-translate-toggle");
+  const targetWrap = document.getElementById("fip-lyrics-target-wrap");
   const canTranslate = Boolean(state.canTranslate);
   const transEnabled = isTranslationEnabledForState(state);
+  const effectiveLabel = resolveEffectiveTranslateLabel(state);
+  const isOtherLang = canTranslate && state.lang === "other";
   if (translateWrap) translateWrap.classList.toggle("d-none", !canTranslate);
-  if (translateLabel && state.translateLabel) translateLabel.textContent = state.translateLabel;
+  if (targetWrap) {
+    targetWrap.classList.toggle("d-none", !isOtherLang);
+    const activeTarget = state.targetLang === "en" ? "en" : "fr";
+    targetWrap.querySelectorAll("[data-target-lang]").forEach((btn) => {
+      const isMatch = btn.getAttribute("data-target-lang") === activeTarget;
+      btn.classList.toggle("is-active", isMatch);
+      btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
+    });
+  }
+  if (translateLabel) translateLabel.textContent = isOtherLang ? "\u2192" : effectiveLabel;
   if (translateToggle) translateToggle.checked = transEnabled;
   const translations = Array.isArray(state.translations) ? state.translations : [];
   const showBilingual = canTranslate && transEnabled && translations.length > 0;
-  const suffix = showBilingual ? ` \u00b7 ${state.translateLabel || "EN\u2192FR"}` : "";
+  const suffix = showBilingual ? ` \u00b7 ${effectiveLabel}` : "";
   if (modeBadge) modeBadge.textContent = `${state.modeLabel}${suffix}`;
 
   bodyEl.innerHTML = "";
@@ -5809,7 +5938,7 @@ function renderInlineLyricsFromState(state) {
       lang: state.lang || "unknown",
       canTranslate,
       targetLang: state.targetLang || "",
-      translateLabel: state.translateLabel || "",
+      translateLabel: effectiveLabel,
       isEnglish: state.lang === "en",
       translations: canTranslate ? translations : []
     }
@@ -5820,10 +5949,11 @@ async function applyCurrentLyricsTranslationAndRender() {
   if (!fipLastLyricsRenderData) return;
   const state = fipLastLyricsRenderData;
   const modeBadge = document.getElementById("fip-lyrics-mode-badge");
-  const transLabel = state.translateLabel || "EN\u2192FR";
+  const transLabel = resolveEffectiveTranslateLabel(state);
+  const requestedTargetLang = state.targetLang || "fr";
 
   if (state.canTranslate && isTranslationEnabledForState(state) && (!state.translations || state.translations.length === 0)) {
-    if (state._translationPromise) {
+    if (state._translationPromise && state._translationTargetLang === requestedTargetLang) {
       if (modeBadge) modeBadge.textContent = `Translating ${transLabel}...`;
       await state._translationPromise;
       if (fipLastLyricsRenderData === state) {
@@ -5837,17 +5967,24 @@ async function applyCurrentLyricsTranslationAndRender() {
       ? state.syncedLines.map((l) => l.text)
       : state.plainLines;
     const trackKey = getFipTrackCacheKey(state.track.artist, state.track.title);
-    const promise = translateLyricsLines(trackKey, sourceLines, state.targetLang || "fr");
+    const promise = translateLyricsLines(trackKey, sourceLines, requestedTargetLang);
     state._translationPromise = promise;
+    state._translationTargetLang = requestedTargetLang;
     try {
       const translated = await promise;
-      if (Array.isArray(translated) && translated.length > 0) {
+      if (
+        Array.isArray(translated) &&
+        translated.length > 0 &&
+        fipLastLyricsRenderData === state &&
+        state.targetLang === requestedTargetLang
+      ) {
         state.translations = translated;
         saveFipLyricsCacheAndMarkHistory(state);
       }
     } finally {
       if (state._translationPromise === promise) {
         state._translationPromise = null;
+        state._translationTargetLang = "";
       }
     }
     if (fipLastLyricsRenderData !== state) return;
@@ -6391,9 +6528,13 @@ async function applyLyricsCandidate(track, data, options = {}) {
   const plainLines = (data.plainLyrics || parseLrcLyrics(data.syncedLyrics || "", totalDurSec).map((l) => l.text).join("\n")).split(/\r?\n/);
   const sampleText = isSynced ? parsed.map((l) => l.text).join(" ") : plainLines.join(" ");
   const lang = detectLyricsLanguage(sampleText);
-  const transMeta = getLyricsTranslationMeta(lang);
+  const transMeta = getLyricsTranslationMeta(lang, fipLyricsOtherTargetLang);
   const sourceLines = isSynced ? parsed.map((l) => l.text) : plainLines;
-  const dirEnabled = transMeta.canTranslate && (transMeta.targetLang === "en" ? fipLyricsTranslateFrToEn : fipLyricsTranslateEnToFr);
+  const dirEnabled = isTranslationEnabledForState({
+    canTranslate: transMeta.canTranslate,
+    lang,
+    targetLang: transMeta.targetLang
+  });
 
   let initialTranslations = [];
   if (dirEnabled) {
@@ -6417,7 +6558,8 @@ async function applyLyricsCandidate(track, data, options = {}) {
     syncedLines: isSynced ? parsed : [],
     plainLines: isSynced ? [] : plainLines,
     translations: initialTranslations,
-    _translationPromise: null
+    _translationPromise: null,
+    _translationTargetLang: ""
   };
 
   bodyEl.classList.remove("fip-lyrics-compact");

@@ -6,7 +6,7 @@
   <title>Super FIP Lyrics</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261222n">
+  <link rel="stylesheet" href="./app.css?v=20261222o">
   <style>
     body.lyrics-popout-body {
       width: 100vw;
@@ -108,7 +108,11 @@
               <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-autoscroll-toggle" checked>
             </div>
             <div class="form-check form-switch fip-switch-item d-none" id="pop-lyrics-translate-wrap" title="Translate lyrics side-by-side" data-i18n-title="lyrics.translateTitle">
-              <label class="form-check-label small text-secondary" id="pop-lyrics-translate-label" for="pop-lyrics-translate-toggle" style="font-size: 0.74rem;">EN&rarr;FR</label>
+              <label class="form-check-label small text-secondary" id="pop-lyrics-translate-label" for="pop-lyrics-translate-toggle" style="font-size: 0.74rem;">&rarr;FR</label>
+              <span class="fip-translate-target-group d-none" id="pop-lyrics-target-wrap" role="group" aria-label="Translation target language" data-i18n-aria="lyrics.targetLangAria">
+                <button type="button" class="fip-translate-target-btn" data-target-lang="fr" title="Translate to French" data-i18n-title="lyrics.targetFrTitle" aria-pressed="true">FR</button>
+                <button type="button" class="fip-translate-target-btn" data-target-lang="en" title="Translate to English" data-i18n-title="lyrics.targetEnTitle" aria-pressed="false">EN</button>
+              </span>
               <input class="form-check-input" type="checkbox" role="switch" id="pop-lyrics-translate-toggle">
             </div>
             <div class="fip-lyrics-find-box" id="pop-lyrics-find-box">
@@ -136,9 +140,9 @@
       </div>
     </div>
   </div>
-  <script src="./web-compat.js?v=20261222n"></script>
-  <script src="./i18n.js?v=20261222n"></script>
-  <script src="./theme-engine.js?v=20261222n"></script>
-  <script src="./lyrics.js?v=20261222n"></script>
+  <script src="./web-compat.js?v=20261222o"></script>
+  <script src="./i18n.js?v=20261222o"></script>
+  <script src="./theme-engine.js?v=20261222o"></script>
+  <script src="./lyrics.js?v=20261222o"></script>
 </body>
 </html>

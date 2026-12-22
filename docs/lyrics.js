@@ -31,13 +31,41 @@ let popTapPoints = [];
 let popAutoScroll = true;
 let popTranslateToFr = false;
 let popTranslateFrToEn = false;
+let popTranslateOther = false;
+let popOtherTargetLang = "fr";
 let popPinnedTranslateEnabled = false;
 let popCurrentState = null;
+
+function normalizePopOtherTargetLang(lang) {
+  return lang === "en" ? "en" : "fr";
+}
 
 function isPopTranslationEnabled(state) {
   if (isPinnedMode) return popPinnedTranslateEnabled;
   if (!state) return false;
+  if (state.lang === "other") return popTranslateOther;
   return state.targetLang === "en" ? popTranslateFrToEn : popTranslateToFr;
+}
+
+function resolvePopTranslateLabel(state) {
+  if (!state) return "";
+  if (state.translateLabel) return state.translateLabel;
+  if (state.lang === "fr") return "FR\u2192EN";
+  if (state.lang === "en") return "EN\u2192FR";
+  return state.targetLang === "en" ? "\u2192EN" : "\u2192FR";
+}
+
+function updatePopTargetButtonsUI(isVisible, activeTarget) {
+  const targetWrap = document.getElementById("pop-lyrics-target-wrap");
+  if (!targetWrap) return;
+  targetWrap.classList.toggle("d-none", !isVisible);
+  if (!isVisible) return;
+  const normTarget = normalizePopOtherTargetLang(activeTarget);
+  targetWrap.querySelectorAll("[data-target-lang]").forEach((btn) => {
+    const isMatch = btn.getAttribute("data-target-lang") === normTarget;
+    btn.classList.toggle("is-active", isMatch);
+    btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
+  });
 }
 let popActiveIdx = -1;
 let popSyncInterval = null;
@@ -515,6 +543,7 @@ function renderFrozenPinnedState(snap) {
     }
     if (badgeEl) badgeEl.textContent = "";
     if (translateWrap) translateWrap.classList.add("d-none");
+    updatePopTargetButtonsUI(false, "");
     if (pinnedActions) pinnedActions.classList.add("d-none");
     bodyEl.innerHTML = `<div class="text-center text-muted py-4">${escapePopHtml(i18nT("pop.pinnedUnavailable"))}</div>`;
     return;
@@ -535,7 +564,8 @@ function renderFrozenPinnedState(snap) {
   const hasTranslations = Boolean((snap.canTranslate || snap.isEnglish) && hasNonEmptyTranslations(snap));
   const translateLabel = document.getElementById("pop-lyrics-translate-label");
   if (translateWrap) translateWrap.classList.toggle("d-none", !hasTranslations);
-  if (translateLabel && snap.translateLabel) translateLabel.textContent = snap.translateLabel;
+  updatePopTargetButtonsUI(false, "");
+  if (translateLabel) translateLabel.textContent = resolvePopTranslateLabel(snap);
 
   const showBilingual = hasTranslations && popPinnedTranslateEnabled;
   bodyEl.innerHTML = "";
@@ -767,6 +797,7 @@ function renderPopLyricsState(state) {
     if (speedControls) speedControls.classList.add("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.add("d-none");
     if (translateWrap) translateWrap.classList.add("d-none");
+    updatePopTargetButtonsUI(false, "");
     bodyEl.innerHTML = `<div class="text-center text-muted py-4">${escapePopHtml(i18nT("pop.noLyricsLoaded"))}</div>`;
     return;
   }
@@ -781,8 +812,13 @@ function renderPopLyricsState(state) {
   const translateLabel = document.getElementById("pop-lyrics-translate-label");
   const translateToggle = document.getElementById("pop-lyrics-translate-toggle");
   const transEnabled = isPopTranslationEnabled(state);
+  const isOther = canTranslate && state.lang === "other";
+  const effectiveTarget = isOther
+    ? normalizePopOtherTargetLang(state.targetLang || popOtherTargetLang)
+    : (state.targetLang || "");
   if (translateWrap) translateWrap.classList.toggle("d-none", !canTranslate);
-  if (translateLabel && state.translateLabel) translateLabel.textContent = state.translateLabel;
+  updatePopTargetButtonsUI(isOther, effectiveTarget);
+  if (translateLabel) translateLabel.textContent = isOther ? "\u2192" : resolvePopTranslateLabel(state);
   if (translateToggle) translateToggle.checked = transEnabled;
 
   const translations = Array.isArray(state.translations) ? state.translations : [];
@@ -1094,6 +1130,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     fipLyricsAutoScroll: true,
     fipLyricsTranslateEnToFr: false,
     fipLyricsTranslateFrToEn: false,
+    fipLyricsTranslateOther: null,
+    fipLyricsOtherTargetLang: "fr",
     fipIsStopped: false
   });
   popOffsetSec = Number(res.fipLyricsOffsetSec) || 0;
@@ -1107,6 +1145,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   popAutoScroll = res.fipLyricsAutoScroll !== false;
   popTranslateToFr = Boolean(res.fipLyricsTranslateEnToFr);
   popTranslateFrToEn = Boolean(res.fipLyricsTranslateFrToEn);
+  popTranslateOther = typeof res.fipLyricsTranslateOther === "boolean"
+    ? res.fipLyricsTranslateOther
+    : popTranslateToFr;
+  popOtherTargetLang = normalizePopOtherTargetLang(res.fipLyricsOtherTargetLang);
   const initialStopped = Boolean(res.fipIsStopped);
 
   let popExplicitReturn = false;
@@ -1203,13 +1245,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (translateToggle) {
     translateToggle.addEventListener("change", (e) => {
       const checked = Boolean(e.target.checked);
-      if (popCurrentState && popCurrentState.targetLang === "en") {
+      if (popCurrentState && popCurrentState.lang === "other") {
+        popTranslateOther = checked;
+        chrome.storage.local.set({ fipLyricsTranslateOther: checked });
+      } else if (popCurrentState && popCurrentState.targetLang === "en") {
         popTranslateFrToEn = checked;
         chrome.storage.local.set({ fipLyricsTranslateFrToEn: checked });
       } else {
         popTranslateToFr = checked;
         chrome.storage.local.set({ fipLyricsTranslateEnToFr: checked });
       }
+    });
+  }
+
+  const popTargetWrap = document.getElementById("pop-lyrics-target-wrap");
+  if (popTargetWrap) {
+    popTargetWrap.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-target-lang]");
+      if (!btn) return;
+      popOtherTargetLang = normalizePopOtherTargetLang(btn.getAttribute("data-target-lang"));
+      chrome.storage.local.set({ fipLyricsOtherTargetLang: popOtherTargetLang });
+      updatePopTargetButtonsUI(true, popOtherTargetLang);
     });
   }
 
@@ -1341,6 +1397,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     if (changes.fipLyricsTranslateFrToEn) {
       popTranslateFrToEn = Boolean(changes.fipLyricsTranslateFrToEn.newValue);
+      renderPopLyricsState(popCurrentState);
+    }
+    if (changes.fipLyricsTranslateOther) {
+      popTranslateOther = Boolean(changes.fipLyricsTranslateOther.newValue);
+      renderPopLyricsState(popCurrentState);
+    }
+    if (changes.fipLyricsOtherTargetLang) {
+      popOtherTargetLang = normalizePopOtherTargetLang(changes.fipLyricsOtherTargetLang.newValue);
       renderPopLyricsState(popCurrentState);
     }
     if (changes.fipIsStopped) {

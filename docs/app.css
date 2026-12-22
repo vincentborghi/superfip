@@ -4987,3 +4987,56 @@ html[data-ui-dark="true"] .strike-forget-btn:hover {
   border-color: rgba(248, 113, 113, 0.55) !important;
   background-color: rgba(239, 68, 68, 0.18) !important;
 }
+
+/* Translation target language selector for non-FR / non-EN lyrics */
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px;
+  border-radius: 999px;
+  border: 1px solid var(--k7-border-strong);
+  background-color: #ffffff;
+  line-height: 1;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-btn {
+  border: none;
+  background: transparent;
+  color: var(--k7-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-btn:hover {
+  color: var(--k7-ink);
+  background-color: rgba(45, 40, 36, 0.08);
+}
+
+:is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-btn.is-active {
+  background-color: var(--k7-berry);
+  color: #ffffff;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-group {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border-strong) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-btn {
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-btn:hover {
+  color: var(--ui-text) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-translate-target-btn.is-active {
+  background-color: var(--ui-accent) !important;
+  color: var(--ui-accent-contrast) !important;
+}
