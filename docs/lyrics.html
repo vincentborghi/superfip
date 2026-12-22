@@ -6,7 +6,7 @@
   <title>Super FIP Lyrics</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261221f">
+  <link rel="stylesheet" href="./app.css?v=20261222a">
   <style>
     body.lyrics-popout-body {
       width: 100vw;
@@ -93,6 +93,7 @@
               <button type="button" class="btn btn-sm fip-btn py-0 px-1" id="pop-lyrics-offset-plus3" title="Advance lyrics by 3 seconds" data-i18n-title="lyrics.offsetPlus3Title" style="font-size: 0.69rem;">+3s</button>
               <button type="button" class="btn btn-sm fip-btn py-0 px-1 fip-autosync-btn is-active" id="pop-lyrics-autosync-btn" aria-pressed="true" title="Automatic non-AI sync: HLS stream clock, station offset memory, acoustic intro detection and vocal envelope alignment" data-i18n-title="lyrics.autoSyncTitle" style="font-size: 0.69rem;">&#9889; <span data-i18n="lyrics.autoSync">Auto-Sync</span></button>
               <span id="pop-lyrics-sync-status" class="fip-sync-status-pill d-none"></span>
+              <button type="button" class="btn btn-sm fip-btn py-0 px-1 fip-sync-bias-reset-btn d-none" id="pop-lyrics-bias-reset-btn" title="Reset learned stream bias for this station" data-i18n-title="lyrics.resetBiasTitle" style="font-size: 0.65rem;"></button>
             </div>
             <div class="d-inline-flex align-items-center gap-1 d-none" id="pop-lyrics-speed-controls" title="Adjust lyrics scroll speed or click lines as they are sung to auto-calibrate" data-i18n-title="lyrics.speedTitle">
               <span class="fip-inline-label me-1" data-i18n="lyrics.speedLabel">Speed:</span>
@@ -127,9 +128,9 @@
       </div>
     </div>
   </div>
-  <script src="./web-compat.js?v=20261221f"></script>
-  <script src="./i18n.js?v=20261221f"></script>
-  <script src="./theme-engine.js?v=20261221f"></script>
-  <script src="./lyrics.js?v=20261221f"></script>
+  <script src="./web-compat.js?v=20261222a"></script>
+  <script src="./i18n.js?v=20261222a"></script>
+  <script src="./theme-engine.js?v=20261222a"></script>
+  <script src="./lyrics.js?v=20261222a"></script>
 </body>
 </html>

@@ -20,7 +20,11 @@ let popClockState = {
   clockSource: "wall",
   stage: "hls",
   detail: "",
-  lockedByUser: false
+  lockedByUser: false,
+  stationBiasSec: null,
+  stationSampleCount: 0,
+  stationManualCount: 0,
+  stationAutoCount: 0
 };
 let popTapMode = true;
 let popTapPoints = [];
@@ -70,10 +74,28 @@ function formatPopSignedSec(val) {
 function updatePopAutoSyncUI() {
   const btn = document.getElementById("pop-lyrics-autosync-btn");
   const statusEl = document.getElementById("pop-lyrics-sync-status");
+  const biasResetBtn = document.getElementById("pop-lyrics-bias-reset-btn");
   const enabled = Boolean(popAutoSyncEnabled);
   if (btn) {
     btn.classList.toggle("is-active", enabled);
     btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+  }
+  const hasBias = Number(popClockState.stationSampleCount) > 0 &&
+    popClockState.stationBiasSec !== null &&
+    Number.isFinite(Number(popClockState.stationBiasSec));
+  if (biasResetBtn) {
+    const showBiasReset = enabled && hasBias;
+    biasResetBtn.classList.toggle("d-none", !showBiasReset);
+    if (showBiasReset) {
+      const biasStr = formatPopSignedSec(popClockState.stationBiasSec);
+      biasResetBtn.textContent = `\u21ba ${i18nT("lyrics.resetBiasBtn", { bias: biasStr })}`;
+      biasResetBtn.title = i18nT("lyrics.resetBiasTitle", {
+        bias: biasStr,
+        n: popClockState.stationSampleCount,
+        manual: popClockState.stationManualCount || 0,
+        auto: popClockState.stationAutoCount || 0
+      });
+    }
   }
   if (!statusEl) return;
   statusEl.classList.remove("d-none", "is-locked", "is-manual", "is-off");
@@ -83,6 +105,9 @@ function updatePopAutoSyncUI() {
     statusEl.title = i18nT("lyrics.syncStatusTipOff");
     return;
   }
+  const biasTipSuffix = hasBias
+    ? `\n${i18nT("lyrics.syncStatusBiasTip", { bias: formatPopSignedSec(popClockState.stationBiasSec), n: popClockState.stationSampleCount })}`
+    : "";
   const delayStr = `${Math.round(Number(popClockState.streamDelaySec) || 0)}s`;
   const clockStr = popClockState.clockSource === "hls_pdt" || popClockState.clockSource === "hls_latency"
     ? i18nT("lyrics.syncStatusHls", { delay: delayStr })
@@ -90,7 +115,7 @@ function updatePopAutoSyncUI() {
   if (popClockState.lockedByUser) {
     statusEl.classList.add("is-manual");
     statusEl.textContent = i18nT("lyrics.syncStatusManual");
-    statusEl.title = i18nT("lyrics.syncStatusTipManual", { clock: clockStr });
+    statusEl.title = i18nT("lyrics.syncStatusTipManual", { clock: clockStr }) + biasTipSuffix;
     return;
   }
   const adjStr = formatPopSignedSec(popClockState.autoAdjustSec);
@@ -107,7 +132,7 @@ function updatePopAutoSyncUI() {
   } else {
     statusEl.textContent = clockStr;
   }
-  statusEl.title = i18nT("lyrics.autoSyncTitle");
+  statusEl.title = i18nT("lyrics.autoSyncTitle") + biasTipSuffix;
 }
 
 function getPopRealElapsedSec() {
@@ -136,6 +161,7 @@ function applyPopManualNudge(deltaSec) {
     fipLyricsManualSyncEvent: {
       action: "lock",
       offsetSec: popOffsetSec,
+      speedRate: popSpeedRate,
       trackStartTs: popTrackStartTs,
       ts: Date.now()
     }
@@ -913,6 +939,31 @@ document.addEventListener("DOMContentLoaded", async () => {
       updatePopHighlight();
     });
   }
+  const popBiasResetBtn = document.getElementById("pop-lyrics-bias-reset-btn");
+  if (popBiasResetBtn) {
+    popBiasResetBtn.addEventListener("click", () => {
+      const nextPatch = {
+        stationBiasSec: null,
+        stationSampleCount: 0,
+        stationManualCount: 0,
+        stationAutoCount: 0
+      };
+      if (popClockState.stage === "memo") {
+        nextPatch.autoAdjustSec = 0;
+        nextPatch.stage = "hls";
+      }
+      popClockState = Object.assign({}, popClockState, nextPatch);
+      updatePopAutoSyncUI();
+      updatePopHighlight();
+      chrome.storage.local.set({
+        fipLyricsManualSyncEvent: {
+          action: "reset_bias",
+          trackStartTs: popTrackStartTs,
+          ts: Date.now()
+        }
+      });
+    });
+  }
   if (autoScrollToggle) {
     autoScrollToggle.checked = popAutoScroll;
     autoScrollToggle.addEventListener("change", (e) => {
@@ -1012,6 +1063,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         fipLyricsManualSyncEvent: {
           action: "tap",
           offsetSec: popOffsetSec,
+          speedRate: popSpeedRate,
           trackStartTs: popTrackStartTs,
           ts: Date.now()
         }

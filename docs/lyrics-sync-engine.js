@@ -9,7 +9,16 @@
   "use strict";
 
   const STATION_OFFSETS_KEY = "fipLyricsStationOffsets";
-  const MAX_STATION_SAMPLES = 12;
+  const MAX_STATION_SAMPLES = 20;
+  const MIN_SAMPLE_OFFSET_SEC = -45;
+  const MAX_SAMPLE_OFFSET_SEC = 45;
+  const RECENCY_HALF_LIFE_HOURS = 6.0;
+  const RECENCY_FLOOR = 0.25;
+  const SOURCE_RANKS = { intro: 1, vocal: 2, manual: 3 };
+  const INTRO_LEARN_MIN_CONF = 0.55;
+  const VOCAL_LEARN_MIN_CORR = 0.38;
+  const VOCAL_LEARN_MIN_MARGIN = 0.06;
+  const VOCAL_LEARN_HIGH_CORR = 0.48;
   const SAMPLE_INTERVAL_MS = 100;
   const MAX_ROLLING_FRAMES = 900;
   const BIN_SEC = 0.5;
@@ -269,8 +278,12 @@
     const opts = options || {};
     const searchBefore = Number.isFinite(opts.searchBeforeSec) ? opts.searchBeforeSec : 12;
     const searchAfter = Number.isFinite(opts.searchAfterSec) ? opts.searchAfterSec : 15;
-    const minAdjust = -12;
-    const maxAdjust = 12;
+    const priorAdjustSec = Number.isFinite(opts.priorAdjustSec)
+      ? clamp(opts.priorAdjustSec, MIN_SAMPLE_OFFSET_SEC, MAX_SAMPLE_OFFSET_SEC)
+      : 0;
+    const centerTs = expectedStartSec - priorAdjustSec;
+    const minAdjust = clamp(priorAdjustSec - 14, MIN_SAMPLE_OFFSET_SEC, MAX_SAMPLE_OFFSET_SEC);
+    const maxAdjust = clamp(priorAdjustSec + 14, MIN_SAMPLE_OFFSET_SEC, MAX_SAMPLE_OFFSET_SEC);
 
     if (!Array.isArray(frames) || frames.length < 25 || !Number.isFinite(expectedStartSec)) {
       return { detected: false, method: "none", detectedStartTs: 0, adjustSec: 0, confidence: 0 };
@@ -287,7 +300,7 @@
 
     const firstTs = sorted[0].streamTs;
     const lastTs = sorted[sorted.length - 1].streamTs;
-    if (firstTs > expectedStartSec - 3 || lastTs < expectedStartSec + 3) {
+    if (firstTs > centerTs - 3 || lastTs < centerTs + 3) {
       return { detected: false, method: "none", detectedStartTs: 0, adjustSec: 0, confidence: 0 };
     }
 
@@ -305,8 +318,8 @@
       smoothDb[i] = s / c;
     }
 
-    const winStart = expectedStartSec - searchBefore;
-    const winEnd = expectedStartSec + searchAfter;
+    const winStart = centerTs - searchBefore;
+    const winEnd = centerTs + searchAfter;
 
     // Strategy A: Dip-then-Attack detector
     let bestDip = null;
@@ -359,7 +372,7 @@
       const depthNorm = clamp(depth / 18, 0, 1);
       const riseNorm = clamp(rise / 16, 0, 1);
       const silenceBonus = cur < -52 ? 0.15 : 0;
-      const distFromExpected = onsetTs - expectedStartSec;
+      const distFromExpected = onsetTs - centerTs;
       const prior = Math.exp(-0.5 * Math.pow(distFromExpected / 8.5, 2));
       const score = (0.45 * depthNorm + 0.40 * riseNorm + silenceBonus + 0.15) * (0.55 + 0.45 * prior);
 
@@ -404,7 +417,7 @@
           const p = spectralPoints[i];
           const prom = p.dist - medianDist;
           if (p.dist < 0.18 || prom < 0.06) continue;
-          const prior = Math.exp(-0.5 * Math.pow((p.t - expectedStartSec) / 8.5, 2));
+          const prior = Math.exp(-0.5 * Math.pow((p.t - centerTs) / 8.5, 2));
           const score = clamp((p.dist * 1.4 + prom * 1.8) * (0.55 + 0.45 * prior), 0, 1);
           if (!bestSpec || score > bestSpec.score) {
             bestSpec = { t: p.t, dist: p.dist, prom, score };
@@ -604,22 +617,127 @@
     };
   }
 
-  function computeStationBaseline(samples) {
+  function normalizeSampleEntry(entry) {
+    if (typeof entry === "number") {
+      if (!Number.isFinite(entry) || entry < MIN_SAMPLE_OFFSET_SEC || entry > MAX_SAMPLE_OFFSET_SEC) {
+        return null;
+      }
+      return {
+        offsetSec: roundHalf(entry),
+        source: "manual",
+        weight: 0.7,
+        trackKey: "",
+        ts: 0
+      };
+    }
+    if (!entry || typeof entry !== "object") return null;
+    const offsetSec = Number(entry.offsetSec);
+    if (!Number.isFinite(offsetSec) || offsetSec < MIN_SAMPLE_OFFSET_SEC || offsetSec > MAX_SAMPLE_OFFSET_SEC) {
+      return null;
+    }
+    const source = SOURCE_RANKS[entry.source] ? entry.source : "manual";
+    const rawWeight = Number(entry.weight);
+    const weight = Number.isFinite(rawWeight) ? clamp(rawWeight, 0.1, 1.5) : 0.7;
+    const trackKey = typeof entry.trackKey === "string" ? entry.trackKey.trim() : "";
+    const rawTs = Number(entry.ts);
+    const ts = Number.isFinite(rawTs) && rawTs >= 0 ? rawTs : 0;
+    return {
+      offsetSec: roundHalf(offsetSec),
+      source,
+      weight,
+      trackKey,
+      ts
+    };
+  }
+
+  function computeWeightedMedian(weightedItems) {
+    if (!Array.isArray(weightedItems) || weightedItems.length === 0) return 0;
+    const valid = weightedItems
+      .filter((it) => it && Number.isFinite(it.value) && Number.isFinite(it.weight) && it.weight > 0)
+      .slice()
+      .sort((a, b) => a.value - b.value);
+    if (valid.length === 0) return 0;
+    let totalW = 0;
+    for (let i = 0; i < valid.length; i++) totalW += valid[i].weight;
+    const half = totalW * 0.5;
+    let cumW = 0;
+    for (let i = 0; i < valid.length; i++) {
+      cumW += valid[i].weight;
+      if (cumW >= half) {
+        if (cumW === half && i + 1 < valid.length) {
+          return (valid[i].value + valid[i + 1].value) / 2;
+        }
+        return valid[i].value;
+      }
+    }
+    return valid[valid.length - 1].value;
+  }
+
+  function computeStationBaseline(samples, nowMs) {
+    const empty = {
+      hasBaseline: false,
+      offsetSec: 0,
+      sampleCount: 0,
+      manualCount: 0,
+      autoCount: 0,
+      spreadSec: 0
+    };
     if (!Array.isArray(samples) || samples.length === 0) {
-      return { hasBaseline: false, offsetSec: 0, sampleCount: 0 };
+      return empty;
     }
-    const clean = samples
-      .map((v) => Number(v))
-      .filter((v) => Number.isFinite(v) && v >= -25 && v <= 25);
+    const refNow = Number.isFinite(nowMs) && nowMs > 0 ? nowMs : Date.now();
+    const clean = [];
+    for (let i = 0; i < samples.length; i++) {
+      const norm = normalizeSampleEntry(samples[i]);
+      if (norm) clean.push(norm);
+    }
     if (clean.length === 0) {
-      return { hasBaseline: false, offsetSec: 0, sampleCount: 0 };
+      return empty;
     }
-    const med = computeMedian(clean);
-    const damped = clean.length === 1 ? med * 0.65 : med;
+
+    let manualCount = 0;
+    let autoCount = 0;
+    const weightedItems = [];
+    for (let i = 0; i < clean.length; i++) {
+      const e = clean[i];
+      if (e.source === "manual") manualCount += 1;
+      else autoCount += 1;
+
+      let recency = RECENCY_FLOOR;
+      if (e.ts > 0) {
+        const ageHours = Math.max(0, (refNow - e.ts) / 3600000);
+        recency = RECENCY_FLOOR + (1 - RECENCY_FLOOR) * Math.pow(0.5, ageHours / RECENCY_HALF_LIFE_HOURS);
+      }
+      weightedItems.push({
+        value: e.offsetSec,
+        weight: e.weight * recency
+      });
+    }
+
+    let med = computeWeightedMedian(weightedItems);
+    const deviations = clean.map((e) => Math.abs(e.offsetSec - med));
+    const mad = computeMedian(deviations);
+
+    if (clean.length >= 4) {
+      const threshold = Math.max(3.5, 2.5 * mad);
+      const inliers = weightedItems.filter((it) => Math.abs(it.value - med) <= threshold);
+      if (inliers.length >= 2) {
+        med = computeWeightedMedian(inliers);
+      }
+    }
+
+    let damped = med;
+    if (clean.length === 1) {
+      damped = clean[0].source === "manual" ? med * 0.85 : med * 0.75;
+    }
+
     return {
       hasBaseline: true,
       offsetSec: roundHalf(damped),
-      sampleCount: clean.length
+      sampleCount: clean.length,
+      manualCount,
+      autoCount,
+      spreadSec: roundHalf(mad)
     };
   }
 
@@ -689,6 +807,7 @@
     streamMode: "",
     trackKey: "",
     trackStartTs: 0,
+    learnable: true,
     parsedLines: [],
     lockedByUser: false,
     autoAdjustSec: 0,
@@ -724,9 +843,12 @@
     }
   }
 
-  function getStationBucketKey(stationKey, streamMode) {
+  function getStationBucketKey(stationKey, streamMode, clockSource) {
     const st = String(stationKey || "fip").trim() || "fip";
     const mode = String(streamMode || "hls").trim() || "hls";
+    if (mode === "hls" && clockSource === "wall") {
+      return `${st}:hls:wall`;
+    }
     return `${st}:${mode}`;
   }
 
@@ -784,23 +906,76 @@
   }
 
   function applyStationBaselineForCurrent() {
-    const key = getStationBucketKey(state.stationKey, state.streamMode);
+    const key = getStationBucketKey(state.stationKey, state.streamMode, state.clockSource);
     const samples = Array.isArray(state.stationOffsets[key]) ? state.stationOffsets[key] : [];
     const baseline = computeStationBaseline(samples);
     state.memoResult = baseline.hasBaseline ? baseline : null;
     recomputeAutoAdjust();
   }
 
-  function saveStationSample(residualSec) {
-    if (!Number.isFinite(residualSec) || residualSec < -25 || residualSec > 25) return;
-    const key = getStationBucketKey(state.stationKey, state.streamMode);
-    const prev = Array.isArray(state.stationOffsets[key]) ? state.stationOffsets[key].slice() : [];
-    prev.push(roundHalf(residualSec));
-    while (prev.length > MAX_STATION_SAMPLES) prev.shift();
-    state.stationOffsets[key] = prev;
+  function saveStationSample(residualSec, meta) {
+    if (!state.learnable) return false;
+    if (!Number.isFinite(residualSec) || residualSec < MIN_SAMPLE_OFFSET_SEC || residualSec > MAX_SAMPLE_OFFSET_SEC) {
+      return false;
+    }
+    const opts = meta && typeof meta === "object" ? meta : {};
+    if (Number.isFinite(opts.speedRate) && Math.abs(opts.speedRate - 1.0) > 0.015) {
+      return false;
+    }
+
+    const source = SOURCE_RANKS[opts.source] ? opts.source : "manual";
+    const rank = SOURCE_RANKS[source];
+    const weight = Number.isFinite(opts.weight)
+      ? clamp(opts.weight, 0.1, 1.5)
+      : (source === "manual" ? 1.0 : 0.6);
+    const trackKey = String(opts.trackKey !== undefined ? opts.trackKey : state.trackKey || "").trim();
+    const ts = Number.isFinite(opts.nowMs) && opts.nowMs > 0 ? opts.nowMs : Date.now();
+
+    const key = getStationBucketKey(state.stationKey, state.streamMode, state.clockSource);
+    const rawPrev = Array.isArray(state.stationOffsets[key]) ? state.stationOffsets[key] : [];
+    const list = [];
+    for (let i = 0; i < rawPrev.length; i++) {
+      const norm = normalizeSampleEntry(rawPrev[i]);
+      if (!norm) continue;
+      if (trackKey && norm.trackKey === trackKey) {
+        if (SOURCE_RANKS[norm.source] > rank) {
+          return false;
+        }
+        continue;
+      }
+      list.push(norm);
+    }
+
+    list.push({
+      offsetSec: roundHalf(residualSec),
+      source,
+      weight,
+      trackKey,
+      ts
+    });
+    while (list.length > MAX_STATION_SAMPLES) list.shift();
+    state.stationOffsets[key] = list;
     if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
       chrome.storage.local.set({ [STATION_OFFSETS_KEY]: state.stationOffsets });
     }
+    const baseline = computeStationBaseline(list, ts);
+    state.memoResult = baseline.hasBaseline ? baseline : null;
+    recomputeAutoAdjust();
+    return true;
+  }
+
+  function resetStationBias(stationKey, streamMode) {
+    const st = String(stationKey || state.stationKey || "fip").trim() || "fip";
+    const mode = String(streamMode || state.streamMode || "hls").trim() || "hls";
+    delete state.stationOffsets[`${st}:${mode}`];
+    if (mode === "hls") {
+      delete state.stationOffsets[`${st}:hls:wall`];
+    }
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ [STATION_OFFSETS_KEY]: state.stationOffsets });
+    }
+    applyStationBaselineForCurrent();
+    emitStateChange();
   }
 
   function init(callbacks) {
@@ -1012,6 +1187,9 @@
     const prevSource = state.clockSource;
     state.streamDelaySec = next.streamDelaySec;
     state.clockSource = next.clockSource;
+    if (prevSource !== next.clockSource && state.stationKey) {
+      applyStationBaselineForCurrent();
+    }
     if (prevSource !== next.clockSource || Math.abs(prevDelay - next.streamDelaySec) >= 0.4) {
       emitStateChange();
     }
@@ -1024,6 +1202,7 @@
     state.trackStartTs = Number(c.trackStartTs) || 0;
     state.stationKey = String(c.stationKey || state.stationKey || "fip");
     state.streamMode = String(c.streamMode || state.streamMode || "hls");
+    state.learnable = !Boolean(c.isOtherArtist);
     state.parsedLines = Array.isArray(c.parsedLines) ? c.parsedLines.slice() : [];
     state.lockedByUser = false;
     state.introResult = null;
@@ -1043,42 +1222,69 @@
 
     const nowMs = Date.now();
     const tReal = (nowMs / 1000) - (Number(state.streamDelaySec) || 0) - state.trackStartTs;
+    const priorBias = (state.memoResult && state.memoResult.hasBaseline) ? state.memoResult.offsetSec : 0;
+    const effectiveElapsed = tReal + priorBias;
     let updated = false;
 
-    // Layer 3: Acoustic intro / transition detector
+    // Layer 3: Acoustic intro / transition detector (prior-guided)
     if (
       !state.vocalResult &&
       !state.introResult &&
-      tReal >= 2 &&
-      tReal <= 25 &&
+      effectiveElapsed >= 2 &&
+      effectiveElapsed <= 25 &&
       (force || nowMs - state.lastIntroEvalAt >= INTRO_EVAL_THROTTLE_MS)
     ) {
       state.lastIntroEvalAt = nowMs;
-      const intro = detectTrackTransition(state.rollingFrames, state.trackStartTs);
+      const intro = detectTrackTransition(state.rollingFrames, state.trackStartTs, {
+        priorAdjustSec: priorBias
+      });
       if (intro.detected) {
         state.introResult = intro;
         updated = true;
+        if (intro.confidence >= INTRO_LEARN_MIN_CONF) {
+          saveStationSample(intro.adjustSec, {
+            source: "intro",
+            weight: clamp(intro.confidence * 0.65, 0.35, 0.60),
+            trackKey: state.trackKey,
+            nowMs
+          });
+        }
       }
     }
 
-    // Layer 4: Vocal envelope vs LRC barcode correlation
+    // Layer 4: Vocal envelope vs LRC barcode correlation (prior-guided)
     if (
-      tReal >= 18 &&
-      tReal <= 90 &&
+      effectiveElapsed >= 18 &&
+      effectiveElapsed <= 95 &&
       (force || nowMs - state.lastVocalEvalAt >= VOCAL_EVAL_THROTTLE_MS)
     ) {
       state.lastVocalEvalAt = nowMs;
       const priorLag = state.introResult && state.introResult.detected
         ? state.introResult.adjustSec
-        : (state.memoResult && state.memoResult.hasBaseline ? state.memoResult.offsetSec : 0);
+        : priorBias;
+      const minLagSec = clamp(Math.floor(priorLag) - 18, MIN_SAMPLE_OFFSET_SEC, MAX_SAMPLE_OFFSET_SEC);
+      const maxLagSec = clamp(Math.ceil(priorLag) + 18, MIN_SAMPLE_OFFSET_SEC, MAX_SAMPLE_OFFSET_SEC);
       const corr = correlateVocalEnvelope(state.rollingFrames, state.trackStartTs, state.parsedLines, {
-        priorLagSec: priorLag
+        priorLagSec: priorLag,
+        minLagSec,
+        maxLagSec
       });
       if (corr.matched) {
         const prevConf = state.vocalResult ? state.vocalResult.confidence : 0;
         if (!state.vocalResult || corr.confidence >= prevConf) {
           state.vocalResult = corr;
           updated = true;
+          const learnableVocal =
+            (corr.correlation >= VOCAL_LEARN_MIN_CORR && corr.margin >= VOCAL_LEARN_MIN_MARGIN) ||
+            corr.correlation >= VOCAL_LEARN_HIGH_CORR;
+          if (learnableVocal) {
+            saveStationSample(corr.lagSec, {
+              source: "vocal",
+              weight: clamp(0.45 + corr.correlation * 0.6, 0.60, 0.90),
+              trackKey: state.trackKey,
+              nowMs
+            });
+          }
         }
       }
     }
@@ -1090,11 +1296,17 @@
     return updated;
   }
 
-  function lockManualOverride(recordSample, residualSec) {
+  function lockManualOverride(recordSample, residualSec, opts) {
     state.lockedByUser = true;
     state.autoAdjustSec = 0;
     if (recordSample && Number.isFinite(residualSec)) {
-      saveStationSample(residualSec);
+      const options = opts && typeof opts === "object" ? opts : {};
+      saveStationSample(residualSec, {
+        source: "manual",
+        weight: 1.0,
+        trackKey: state.trackKey,
+        speedRate: options.speedRate
+      });
     }
     recomputeAutoAdjust();
     emitStateChange();
@@ -1127,8 +1339,9 @@
   }
 
   function getStatusSnapshot() {
-    const key = getStationBucketKey(state.stationKey, state.streamMode);
+    const key = getStationBucketKey(state.stationKey, state.streamMode, state.clockSource);
     const samples = Array.isArray(state.stationOffsets[key]) ? state.stationOffsets[key] : [];
+    const baseline = state.memoResult || computeStationBaseline(samples);
     return {
       enabled: state.enabled,
       streamDelaySec: Number(state.streamDelaySec) || 0,
@@ -1140,13 +1353,21 @@
       acousticActive: state.acousticActive,
       introConfidence: state.introResult ? state.introResult.confidence : 0,
       vocalCorrelation: state.vocalResult ? state.vocalResult.correlation : 0,
-      stationSampleCount: samples.length
+      stationKey: state.stationKey,
+      streamMode: state.streamMode,
+      stationBiasSec: baseline && baseline.hasBaseline ? baseline.offsetSec : null,
+      stationSampleCount: baseline ? baseline.sampleCount : 0,
+      stationManualCount: baseline ? baseline.manualCount : 0,
+      stationAutoCount: baseline ? baseline.autoCount : 0,
+      stationSpreadSec: baseline ? baseline.spreadSec : 0
     };
   }
 
   window.SuperFipSyncEngine = {
     STATION_OFFSETS_KEY,
     MAX_STATION_SAMPLES,
+    MIN_SAMPLE_OFFSET_SEC,
+    MAX_SAMPLE_OFFSET_SEC,
     SAMPLE_INTERVAL_MS,
     MAX_ROLLING_FRAMES,
     BIN_SEC,
@@ -1156,6 +1377,8 @@
     computeSpectrumFeatures,
     detectTrackTransition,
     correlateVocalEnvelope,
+    normalizeSampleEntry,
+    computeWeightedMedian,
     computeStationBaseline,
     readHlsClock,
     init,
@@ -1170,6 +1393,7 @@
     evaluateAcousticSync,
     lockManualOverride,
     unlockManualOverride,
+    resetStationBias,
     getEffectiveTimes,
     getStatusSnapshot
   };

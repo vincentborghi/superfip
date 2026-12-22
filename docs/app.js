@@ -3129,27 +3129,31 @@ function formatFipSyncStatusText(snap) {
   const clockStr = snap.clockSource === "hls_pdt" || snap.clockSource === "hls_latency"
     ? i18nT("lyrics.syncStatusHls", { delay: delayStr })
     : (snap.clockSource === "stream_est" ? i18nT("lyrics.syncStatusStream", { delay: delayStr }) : "HLS 0s");
+  const hasBias = Number(snap.stationSampleCount) > 0 && snap.stationBiasSec !== null && Number.isFinite(Number(snap.stationBiasSec));
+  const biasTipSuffix = hasBias
+    ? `\n${i18nT("lyrics.syncStatusBiasTip", { bias: formatSyncSignedSec(snap.stationBiasSec), n: snap.stationSampleCount })}`
+    : "";
   if (snap.lockedByUser) {
     return {
       text: i18nT("lyrics.syncStatusManual"),
       cls: "is-manual",
-      tip: i18nT("lyrics.syncStatusTipManual", { clock: clockStr })
+      tip: i18nT("lyrics.syncStatusTipManual", { clock: clockStr }) + biasTipSuffix
     };
   }
   const adjStr = formatSyncSignedSec(snap.autoAdjustSec);
   if (snap.stage === "vocal") {
-    return { text: i18nT("lyrics.syncStatusVocal", { clock: clockStr, adj: adjStr }), cls: "is-locked", tip: i18nT("lyrics.autoSyncTitle") };
+    return { text: i18nT("lyrics.syncStatusVocal", { clock: clockStr, adj: adjStr }), cls: "is-locked", tip: i18nT("lyrics.autoSyncTitle") + biasTipSuffix };
   }
   if (snap.stage === "intro") {
-    return { text: i18nT("lyrics.syncStatusIntro", { clock: clockStr, adj: adjStr }), cls: "is-locked", tip: i18nT("lyrics.autoSyncTitle") };
+    return { text: i18nT("lyrics.syncStatusIntro", { clock: clockStr, adj: adjStr }), cls: "is-locked", tip: i18nT("lyrics.autoSyncTitle") + biasTipSuffix };
   }
   if (snap.stage === "memo") {
-    return { text: i18nT("lyrics.syncStatusMemo", { clock: clockStr, adj: adjStr }), cls: "", tip: i18nT("lyrics.autoSyncTitle") };
+    return { text: i18nT("lyrics.syncStatusMemo", { clock: clockStr, adj: adjStr }), cls: "", tip: i18nT("lyrics.autoSyncTitle") + biasTipSuffix };
   }
   if (snap.stage === "listening") {
-    return { text: i18nT("lyrics.syncStatusListening", { clock: clockStr }), cls: "", tip: i18nT("lyrics.autoSyncTitle") };
+    return { text: i18nT("lyrics.syncStatusListening", { clock: clockStr }), cls: "", tip: i18nT("lyrics.autoSyncTitle") + biasTipSuffix };
   }
-  return { text: clockStr, cls: "", tip: i18nT("lyrics.autoSyncTitle") };
+  return { text: clockStr, cls: "", tip: i18nT("lyrics.autoSyncTitle") + biasTipSuffix };
 }
 
 function publishFipLyricsClockState(snap) {
@@ -3162,7 +3166,13 @@ function publishFipLyricsClockState(snap) {
     clockSource: snap.clockSource || "wall",
     stage: snap.stage || "hls",
     detail: snap.detail || "",
-    lockedByUser: Boolean(snap.lockedByUser)
+    lockedByUser: Boolean(snap.lockedByUser),
+    stationBiasSec: snap.stationBiasSec !== null && Number.isFinite(Number(snap.stationBiasSec))
+      ? Number(snap.stationBiasSec)
+      : null,
+    stationSampleCount: Number(snap.stationSampleCount) || 0,
+    stationManualCount: Number(snap.stationManualCount) || 0,
+    stationAutoCount: Number(snap.stationAutoCount) || 0
   };
   const json = JSON.stringify(payload);
   if (json === fipLastPublishedClockJson) return;
@@ -3173,6 +3183,7 @@ function publishFipLyricsClockState(snap) {
 function updateFipLyricsAutoSyncUI() {
   const btn = document.getElementById("fip-lyrics-autosync-btn");
   const statusEl = document.getElementById("fip-lyrics-sync-status");
+  const biasResetBtn = document.getElementById("fip-lyrics-bias-reset-btn");
   const snap = window.SuperFipSyncEngine
     ? window.SuperFipSyncEngine.getStatusSnapshot()
     : {
@@ -3182,7 +3193,11 @@ function updateFipLyricsAutoSyncUI() {
       clockSource: "wall",
       stage: fipLyricsAutoSyncEnabled ? "hls" : "off",
       detail: "",
-      lockedByUser: false
+      lockedByUser: false,
+      stationBiasSec: null,
+      stationSampleCount: 0,
+      stationManualCount: 0,
+      stationAutoCount: 0
     };
 
   if (btn) {
@@ -3195,6 +3210,25 @@ function updateFipLyricsAutoSyncUI() {
     if (info.cls) statusEl.classList.add(info.cls);
     statusEl.textContent = info.text;
     statusEl.title = info.tip;
+  }
+  if (biasResetBtn) {
+    const showBiasReset = Boolean(
+      snap.enabled &&
+      Number(snap.stationSampleCount) > 0 &&
+      snap.stationBiasSec !== null &&
+      Number.isFinite(Number(snap.stationBiasSec))
+    );
+    biasResetBtn.classList.toggle("d-none", !showBiasReset);
+    if (showBiasReset) {
+      const biasStr = formatSyncSignedSec(snap.stationBiasSec);
+      biasResetBtn.textContent = `\u21ba ${i18nT("lyrics.resetBiasBtn", { bias: biasStr })}`;
+      biasResetBtn.title = i18nT("lyrics.resetBiasTitle", {
+        bias: biasStr,
+        n: snap.stationSampleCount,
+        manual: snap.stationManualCount || 0,
+        auto: snap.stationAutoCount || 0
+      });
+    }
   }
   publishFipLyricsClockState(snap);
 }
@@ -3220,14 +3254,14 @@ function clearFipManualOffsetSaveTimer() {
   }
 }
 
-function scheduleFipManualOffsetSave(residualSec) {
+function scheduleFipManualOffsetSave(residualSec, speedRate = 1.0) {
   clearFipManualOffsetSaveTimer();
   const trackKeyAtClick = fipLyricsCurrentTrackKey;
   fipManualOffsetSaveTimer = setTimeout(() => {
     fipManualOffsetSaveTimer = null;
     if (!trackKeyAtClick || fipLyricsCurrentTrackKey !== trackKeyAtClick) return;
     if (window.SuperFipSyncEngine) {
-      window.SuperFipSyncEngine.lockManualOverride(true, residualSec);
+      window.SuperFipSyncEngine.lockManualOverride(true, residualSec, { speedRate });
     }
   }, 5000);
 }
@@ -3245,7 +3279,7 @@ function applyManualLyricsNudge(deltaSec) {
   if (window.SuperFipSyncEngine) {
     window.SuperFipSyncEngine.lockManualOverride(false, 0);
   }
-  scheduleFipManualOffsetSave(fipLyricsOffsetSec);
+  scheduleFipManualOffsetSave(fipLyricsOffsetSec, fipLyricsSpeedRate);
   updateFipLyricsAutoSyncUI();
 }
 
@@ -4416,6 +4450,18 @@ function setupFipLyricsControls() {
     });
   }
 
+  const biasResetBtn = document.getElementById("fip-lyrics-bias-reset-btn");
+  if (biasResetBtn) {
+    biasResetBtn.addEventListener("click", () => {
+      clearFipManualOffsetSaveTimer();
+      if (window.SuperFipSyncEngine) {
+        window.SuperFipSyncEngine.resetStationBias();
+      }
+      updateFipLyricsAutoSyncUI();
+      updateFipLyricsHighlight();
+    });
+  }
+
   if (minus3Btn) {
     minus3Btn.addEventListener("click", () => {
       applyManualLyricsNudge(-3);
@@ -4490,7 +4536,7 @@ function setupFipLyricsControls() {
       fipLyricsOffsetSec = cal.offset;
       clearFipManualOffsetSaveTimer();
       if (window.SuperFipSyncEngine) {
-        window.SuperFipSyncEngine.lockManualOverride(true, cal.offset);
+        window.SuperFipSyncEngine.lockManualOverride(true, cal.offset, { speedRate: cal.rate });
       }
       lineEl.classList.add("is-tap-anchor");
       updateFipLyricsOffsetLabel();
@@ -4658,16 +4704,23 @@ function setupFipLyricsControls() {
     }
     if (changes.fipLyricsManualSyncEvent && changes.fipLyricsManualSyncEvent.newValue) {
       const ev = changes.fipLyricsManualSyncEvent.newValue;
-      if (window.SuperFipSyncEngine && Number(ev.trackStartTs) === fipLyricsTrackStartTs) {
+      if (window.SuperFipSyncEngine && ev.action === "reset_bias") {
+        clearFipManualOffsetSaveTimer();
+        window.SuperFipSyncEngine.resetStationBias();
+        updateFipLyricsAutoSyncUI();
+        updateFipLyricsHighlight();
+      } else if (window.SuperFipSyncEngine && Number(ev.trackStartTs) === fipLyricsTrackStartTs) {
         if (ev.action === "unlock") {
           clearFipManualOffsetSaveTimer();
           window.SuperFipSyncEngine.unlockManualOverride();
         } else if (ev.action === "tap") {
           clearFipManualOffsetSaveTimer();
-          window.SuperFipSyncEngine.lockManualOverride(true, Number(ev.offsetSec));
+          window.SuperFipSyncEngine.lockManualOverride(true, Number(ev.offsetSec), {
+            speedRate: Number(ev.speedRate) || 1.0
+          });
         } else if (ev.action === "lock") {
           window.SuperFipSyncEngine.lockManualOverride(false, 0);
-          scheduleFipManualOffsetSave(Number(ev.offsetSec));
+          scheduleFipManualOffsetSave(Number(ev.offsetSec), Number(ev.speedRate) || 1.0);
         }
         updateFipLyricsAutoSyncUI();
         updateFipLyricsHighlight();
@@ -5463,6 +5516,7 @@ async function applyLyricsCandidate(track, data, options = {}) {
       trackStartTs: fipLyricsTrackStartTs,
       stationKey: currentStationKey,
       streamMode: fipActiveStreamMode || "hls",
+      isOtherArtist: Boolean(data.isOtherArtist),
       parsedLines: parsed
     });
     updateFipLyricsAutoSyncUI();
