@@ -782,16 +782,22 @@ body.standalone-window .app-container {
   opacity: 0.55;
 }
 
+.fip-station-btn .fip-station-emoji {
+  font-size: 0.88em;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
 #tab-fip .fip-track-title {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 500;
   color: var(--k7-ink);
   line-height: 1.3;
 }
 
 #tab-fip .fip-track-artist {
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 700;
   color: #554c44;
 }
 
@@ -2667,7 +2673,7 @@ html[data-ui-customized="true"] #tab-fip .fip-history-meta-row {
 }
 
 #tab-fip .fip-station-meta-row {
-  margin-top: 3px;
+  margin-top: 0;
 }
 
 #tab-fip .fip-station-meta-row .fip-now-station-name {
