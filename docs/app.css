@@ -3234,43 +3234,49 @@ html[data-ui-customized="true"] .superfip-lang-btn.is-active {
 #tab-fip .fip-preview-all-side-btn {
   flex: 0 0 auto;
   align-self: stretch;
-  min-width: 78px;
+  min-width: 82px;
   min-height: 60px;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 6px 10px;
-  font-size: 0.72rem;
-  font-weight: 700;
+  gap: 3px;
+  padding: 8px 11px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   line-height: 1.15;
   text-align: center;
-  color: var(--k7-ink);
-  background-color: var(--k7-key);
-  border: 1.5px solid var(--k7-border-strong);
-  border-radius: 10px;
+  color: #ffffff;
+  background: linear-gradient(155deg, #115e59 0%, #0f766e 55%, #0d9488 100%);
+  border: 1.5px solid #0b4f4a;
+  border-radius: 12px;
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--k7-border-strong);
-  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
 
 #tab-fip .fip-preview-all-side-btn:hover {
-  background-color: var(--k7-key-hover);
-  border-color: var(--k7-berry);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 0 var(--k7-border-strong);
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(13, 148, 136, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 #tab-fip .fip-preview-all-side-btn:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--k7-border-strong);
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.3);
 }
 
 #tab-fip .fip-preview-all-icon {
-  font-size: 1.05rem;
+  font-size: 1.25rem;
   line-height: 1;
-  color: var(--k7-berry);
+  color: #fde047;
+  transition: transform 0.16s ease;
+}
+
+#tab-fip .fip-preview-all-side-btn:hover .fip-preview-all-icon {
+  transform: scale(1.12) rotate(-6deg);
 }
 
 #tab-fip .fip-strike-mini-btn {
@@ -3729,14 +3735,29 @@ html[data-ui-customized="true"] #tab-fip .fip-search-tile:hover {
 }
 
 html[data-ui-customized="true"] #tab-fip .fip-preview-all-side-btn {
-  background-color: var(--ui-surface-alt) !important;
-  border-color: var(--ui-border-strong) !important;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--ui-accent) 20%, var(--ui-surface)) 0%,
+    color-mix(in srgb, var(--ui-accent) 34%, var(--ui-surface-alt)) 100%
+  ) !important;
+  border: 1.5px dashed var(--ui-accent) !important;
   color: var(--ui-text) !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ui-accent) 22%, transparent) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-preview-all-side-btn:hover {
+  background: var(--ui-accent) !important;
+  border-style: solid !important;
+  color: var(--ui-accent-contrast) !important;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ui-accent) 36%, transparent) !important;
 }
 
 html[data-ui-customized="true"] #tab-fip .fip-preview-all-icon {
   color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-preview-all-side-btn:hover .fip-preview-all-icon {
+  color: var(--ui-accent-contrast) !important;
 }
 
 html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-tap-sync-btn.is-active {
