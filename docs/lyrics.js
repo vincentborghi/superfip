@@ -301,21 +301,32 @@ function updatePopHighlight() {
   }
 }
 
-function buildLyricLineEl(origText, frText, showBilingual) {
+function isPopInstrumentalText(text) {
+  const s = String(text || "").trim();
+  if (!s) return true;
+  return /^[\u266a\u266b\u2669\u266c\s.,;:!?\-_*~]+$/.test(s);
+}
+
+function buildLyricLineEl(origText, frText, showBilingual, options = {}) {
   const div = document.createElement("div");
+  const isInst = Boolean(options && options.isInstrumental) || isPopInstrumentalText(origText);
+  const instDur = Number(options && options.durationSec) || 0;
   if (showBilingual && frText !== null && frText !== undefined) {
-    div.className = "fip-lyric-line bilingual";
+    div.className = isInst ? "fip-lyric-line bilingual fip-lyric-instrumental" : "fip-lyric-line bilingual";
     const origSpan = document.createElement("span");
     origSpan.className = "fip-lyric-orig";
     origSpan.textContent = origText || "\u266a";
     const frSpan = document.createElement("span");
     frSpan.className = "fip-lyric-fr";
-    frSpan.textContent = frText || "";
+    frSpan.textContent = isInst ? "" : (frText || "");
     div.appendChild(origSpan);
     div.appendChild(frSpan);
   } else {
-    div.className = "fip-lyric-line";
+    div.className = isInst ? "fip-lyric-line fip-lyric-instrumental" : "fip-lyric-line";
     div.textContent = origText || " ";
+  }
+  if (isInst && instDur >= 1) {
+    div.title = i18nT("lyrics.instrumentalTip", { sec: Math.round(instDur) });
   }
   return div;
 }
@@ -582,9 +593,14 @@ function renderPopLyricsState(state) {
     if (autoScrollWrap) autoScrollWrap.classList.remove("d-none");
 
     syncedLines.forEach((line, idx) => {
-      const el = buildLyricLineEl(line.text || "\u266a", translations[idx], showBilingual);
-      el.setAttribute("data-line-time-sec", String(line.timeSec));
-      if (popTapPoints.some((p) => Math.abs(p.tLyric - line.timeSec) < 0.25)) {
+      const el = buildLyricLineEl(line.text || "\u266a", translations[idx], showBilingual, {
+        isInstrumental: Boolean(line.isInstrumental),
+        durationSec: Number(line.durationSec) || 0
+      });
+      if (!line.isSynthetic) {
+        el.setAttribute("data-line-time-sec", String(line.timeSec));
+      }
+      if (!line.isSynthetic && popTapPoints.some((p) => Math.abs(p.tLyric - line.timeSec) < 0.25)) {
         el.classList.add("is-tap-anchor");
       }
       bodyEl.appendChild(el);

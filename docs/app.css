@@ -1015,6 +1015,17 @@ body.standalone-window .app-container {
   color: #9b8f82;
 }
 
+.fip-lyric-line.fip-lyric-instrumental {
+  letter-spacing: 0.08em;
+  color: #8c7f72;
+  font-size: 0.92em;
+}
+
+.fip-lyric-line.fip-lyric-instrumental.active {
+  color: var(--k7-ink);
+  font-size: 0.96em;
+}
+
 .fip-lyric-line.bilingual {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1192,6 +1203,14 @@ html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-li
 html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.past {
   color: var(--ui-text-muted);
   opacity: 0.72;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.fip-lyric-instrumental {
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.fip-lyric-instrumental.active {
+  color: var(--ui-accent) !important;
 }
 
 html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-lyric-line.active {

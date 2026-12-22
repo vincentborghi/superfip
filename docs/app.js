@@ -4125,7 +4125,7 @@ async function pinFromHistoryRow(trackKey, broadcastAtMs, btnEl, fetchIfMissing)
         markFipPlayHistoryLyricsNotFound(trackKey);
         return;
       }
-      const parsed = data.syncedLyrics ? parseLrcLyrics(data.syncedLyrics) : [];
+      const parsed = data.syncedLyrics ? parseLrcLyrics(data.syncedLyrics, Number(data.duration) || 0) : [];
       const plainText = data.plainLyrics || parsed.map((l) => l.text).join("\n");
       const lang = detectLyricsLanguage(plainText);
       const transMeta = getLyricsTranslationMeta(lang);
@@ -4881,7 +4881,7 @@ async function translateLyricsLines(trackKey, lineTexts, targetLang = "fr") {
 
   const prompt = [
     instruction,
-    `Return ONLY a JSON array of strings with EXACTLY ${lineTexts.length} items, keeping the same order and leaving empty or symbol-only lines (like "\u266a") unchanged.`,
+    `Return ONLY a JSON array of strings with EXACTLY ${lineTexts.length} items, keeping the same order and leaving empty or symbol-only lines (like "\u266a" or "\u266a \u266a \u266a") unchanged.`,
     "Input JSON array:",
     JSON.stringify(lineTexts)
   ].join("\n");
@@ -4943,21 +4943,26 @@ async function translateLyricsLines(trackKey, lineTexts, targetLang = "fr") {
   return [];
 }
 
-function buildInlineLyricLineEl(origText, frText, showBilingual) {
+function buildInlineLyricLineEl(origText, frText, showBilingual, options = {}) {
   const div = document.createElement("div");
+  const isInst = Boolean(options && options.isInstrumental) || isInstrumentalLrcText(origText);
+  const instDur = Number(options && options.durationSec) || 0;
   if (showBilingual && frText !== null && frText !== undefined) {
-    div.className = "fip-lyric-line bilingual";
+    div.className = isInst ? "fip-lyric-line bilingual fip-lyric-instrumental" : "fip-lyric-line bilingual";
     const origSpan = document.createElement("span");
     origSpan.className = "fip-lyric-orig";
     origSpan.textContent = origText || "\u266a";
     const frSpan = document.createElement("span");
     frSpan.className = "fip-lyric-fr";
-    frSpan.textContent = frText || "";
+    frSpan.textContent = isInst ? "" : (frText || "");
     div.appendChild(origSpan);
     div.appendChild(frSpan);
   } else {
-    div.className = "fip-lyric-line";
+    div.className = isInst ? "fip-lyric-line fip-lyric-instrumental" : "fip-lyric-line";
     div.textContent = origText || " ";
+  }
+  if (isInst && instDur >= 1) {
+    div.title = i18nT("lyrics.instrumentalTip", { sec: Math.round(instDur) });
   }
   return div;
 }
@@ -4994,9 +4999,14 @@ function renderInlineLyricsFromState(state) {
     if (speedControls) speedControls.classList.remove("d-none");
     if (autoScrollWrap) autoScrollWrap.classList.remove("d-none");
     state.syncedLines.forEach((line, idx) => {
-      const el = buildInlineLyricLineEl(line.text, translations[idx], showBilingual);
-      el.setAttribute("data-line-time-sec", String(line.timeSec));
-      if (fipLyricsTapPoints.some((p) => Math.abs(p.tLyric - line.timeSec) < 0.25)) {
+      const el = buildInlineLyricLineEl(line.text, translations[idx], showBilingual, {
+        isInstrumental: Boolean(line.isInstrumental),
+        durationSec: Number(line.durationSec) || 0
+      });
+      if (!line.isSynthetic) {
+        el.setAttribute("data-line-time-sec", String(line.timeSec));
+      }
+      if (!line.isSynthetic && fipLyricsTapPoints.some((p) => Math.abs(p.tLyric - line.timeSec) < 0.25)) {
         el.classList.add("is-tap-anchor");
       }
       bodyEl.appendChild(el);
@@ -5075,9 +5085,49 @@ async function applyCurrentLyricsTranslationAndRender() {
   renderInlineLyricsFromState(state);
 }
 
-function parseLrcLyrics(lrcText) {
+function isInstrumentalLrcText(text) {
+  const s = String(text || "").trim();
+  if (!s) return true;
+  return /^[\u266a\u266b\u2669\u266c\s.,;:!?\-_*~]+$/.test(s);
+}
+
+function estimateSungLineDurationSec(text) {
+  const nonSpaceChars = String(text || "").replace(/\s+/g, "").length;
+  return Math.max(1.5, Math.min(6.5, nonSpaceChars / 13.0));
+}
+
+function computeInstrumentalNoteCount(durationSec, allDurations) {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) return 1;
+  const toBaseCount = (d) => Math.max(1, Math.min(7, Math.round(1 + Math.log(Math.max(d, 4.0) / 4.0) / Math.log(1.6))));
+  let count = toBaseCount(durationSec);
+  if (Array.isArray(allDurations) && allDurations.length >= 2) {
+    const valid = allDurations.filter((d) => Number.isFinite(d) && d > 0);
+    if (valid.length >= 2) {
+      const minD = Math.min(...valid);
+      const maxD = Math.max(...valid);
+      if (maxD >= 6 && maxD >= minD * 1.4) {
+        const firstBase = toBaseCount(valid[0]);
+        const allSameBase = valid.every((d) => toBaseCount(d) === firstBase);
+        if (allSameBase) {
+          const rel = (durationSec - minD) / (maxD - minD);
+          if (rel >= 0.65 && count < 7) {
+            count += 1;
+          }
+        }
+      }
+    }
+  }
+  return count;
+}
+
+function formatInstrumentalNotes(count) {
+  const n = Math.max(1, Math.min(7, Math.round(Number(count) || 1)));
+  return Array(n).fill("\u266a").join(" ");
+}
+
+function parseLrcLyrics(lrcText, totalDurationSec = 0) {
   if (!lrcText) return [];
-  const lines = [];
+  const rawEntries = [];
   const lineRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/;
   for (const rawLine of lrcText.split(/\r?\n/)) {
     const match = rawLine.match(lineRegex);
@@ -5086,14 +5136,96 @@ function parseLrcLyrics(lrcText) {
     const secs = parseInt(match[2], 10) || 0;
     const fracStr = match[3] || "0";
     const frac = parseInt(fracStr, 10) / Math.pow(10, fracStr.length);
-    const text = (match[4] || "").trim();
-    lines.push({
+    const rawText = (match[4] || "").trim();
+    rawEntries.push({
       timeSec: mins * 60 + secs + frac,
-      text: text || "\u266a"
+      rawText,
+      isInstrumental: isInstrumentalLrcText(rawText),
+      isSynthetic: false
     });
   }
-  lines.sort((a, b) => a.timeSec - b.timeSec);
-  return lines;
+  rawEntries.sort((a, b) => a.timeSec - b.timeSec);
+
+  const enriched = [];
+  if (rawEntries.length > 0 && !rawEntries[0].isInstrumental && rawEntries[0].timeSec >= 8) {
+    enriched.push({
+      timeSec: 0,
+      rawText: "",
+      isInstrumental: true,
+      isSynthetic: true
+    });
+  }
+
+  for (let i = 0; i < rawEntries.length; i++) {
+    const cur = rawEntries[i];
+    enriched.push(cur);
+    if (i + 1 < rawEntries.length) {
+      const next = rawEntries[i + 1];
+      if (!cur.isInstrumental && !next.isInstrumental) {
+        const estSing = estimateSungLineDurationSec(cur.rawText);
+        const silentGap = (next.timeSec - cur.timeSec) - estSing;
+        if (silentGap >= 10) {
+          enriched.push({
+            timeSec: Math.round((cur.timeSec + estSing) * 100) / 100,
+            rawText: "",
+            isInstrumental: true,
+            isSynthetic: true
+          });
+        }
+      }
+    }
+  }
+
+  if (rawEntries.length > 0 && Number.isFinite(totalDurationSec) && totalDurationSec > 0) {
+    const last = rawEntries[rawEntries.length - 1];
+    if (!last.isInstrumental) {
+      const estSing = estimateSungLineDurationSec(last.rawText);
+      const outroStart = last.timeSec + estSing;
+      if (totalDurationSec - outroStart >= 12) {
+        enriched.push({
+          timeSec: Math.round(outroStart * 100) / 100,
+          rawText: "",
+          isInstrumental: true,
+          isSynthetic: true
+        });
+      }
+    }
+  }
+
+  for (let i = 0; i < enriched.length; i++) {
+    const entry = enriched[i];
+    if (!entry.isInstrumental) continue;
+    let dur = 0;
+    if (i + 1 < enriched.length) {
+      dur = Math.max(0, enriched[i + 1].timeSec - entry.timeSec);
+    } else if (Number.isFinite(totalDurationSec) && totalDurationSec > entry.timeSec) {
+      dur = totalDurationSec - entry.timeSec;
+    }
+    entry.durationSec = Math.round(dur * 10) / 10;
+  }
+
+  const allInstDurs = enriched
+    .filter((entry) => entry.isInstrumental && entry.durationSec > 0)
+    .map((entry) => entry.durationSec);
+
+  return enriched.map((entry) => {
+    if (entry.isInstrumental) {
+      const noteCount = computeInstrumentalNoteCount(entry.durationSec, allInstDurs);
+      return {
+        timeSec: entry.timeSec,
+        text: formatInstrumentalNotes(noteCount),
+        isInstrumental: true,
+        durationSec: entry.durationSec,
+        noteCount,
+        isSynthetic: Boolean(entry.isSynthetic)
+      };
+    }
+    return {
+      timeSec: entry.timeSec,
+      text: entry.rawText,
+      isInstrumental: false
+    };
+  });
 }
 
 async function fetchJsonWithTimeout(url, timeoutMs = 5000) {
@@ -5463,7 +5595,8 @@ async function applyLyricsCandidate(track, data, options = {}) {
   const trackDurSec = (Number(track.end) > Number(track.start)) ? Number(track.end) - Number(track.start) : 0;
   const durationClose = data.duration > 0 && trackDurSec > 0 && Math.abs(data.duration - trackDurSec) <= 8;
   const downgradeToText = Boolean(data.isOtherArtist && autoPick && !durationClose);
-  const parsed = (data.syncedLyrics && !downgradeToText) ? parseLrcLyrics(data.syncedLyrics) : [];
+  const totalDurSec = Number(data.duration) > 0 ? Number(data.duration) : trackDurSec;
+  const parsed = (data.syncedLyrics && !downgradeToText) ? parseLrcLyrics(data.syncedLyrics, totalDurSec) : [];
   const sourceLabelBase = data.source || "LRCLIB";
   const versionIdx = fipLyricsCurrentCandidates.findIndex((c) => c.id && c.id === data.id);
   const sourceLabel = [
@@ -5473,7 +5606,7 @@ async function applyLyricsCandidate(track, data, options = {}) {
     data.duration > 0 ? formatDurationShort(data.duration) : ""
   ].filter(Boolean).join(" \u00b7 ");
   const isSynced = parsed.length > 0 && fipLyricsTrackStartTs > 0;
-  const plainLines = (data.plainLyrics || parseLrcLyrics(data.syncedLyrics || "").map((l) => l.text).join("\n")).split(/\r?\n/);
+  const plainLines = (data.plainLyrics || parseLrcLyrics(data.syncedLyrics || "", totalDurSec).map((l) => l.text).join("\n")).split(/\r?\n/);
   const sampleText = isSynced ? parsed.map((l) => l.text).join(" ") : plainLines.join(" ");
   const lang = detectLyricsLanguage(sampleText);
   const transMeta = getLyricsTranslationMeta(lang);
