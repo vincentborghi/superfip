@@ -928,31 +928,46 @@ document.addEventListener("DOMContentLoaded", async () => {
 function scrollExpandedIntoView(targetEl) {
   if (!targetEl || targetEl.closest("#fip-lyrics-sidebar")) return;
   requestAnimationFrame(() => {
-    const container = targetEl.closest(".main-view") || document.querySelector(".main-view");
-    if (!container) {
-      targetEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      return;
-    }
-
-    const containerRect = container.getBoundingClientRect();
     const elRect = targetEl.getBoundingClientRect();
     if (elRect.height === 0) return;
 
-    const pad = 12;
+    const mainView = targetEl.closest(".main-view") || document.querySelector(".main-view");
+    const mainViewScrolls = Boolean(
+      mainView &&
+      typeof window.getComputedStyle === "function" &&
+      window.getComputedStyle(mainView).overflowY !== "visible" &&
+      mainView.scrollHeight > mainView.clientHeight + 2
+    );
+
+    const viewTop = mainViewScrolls ? mainView.getBoundingClientRect().top : 0;
+    const viewBottom = mainViewScrolls ? mainView.getBoundingClientRect().bottom : window.innerHeight;
+    const viewHeight = mainViewScrolls ? mainView.clientHeight : window.innerHeight;
+    const curScrollTop = mainViewScrolls
+      ? mainView.scrollTop
+      : (window.scrollY || document.documentElement.scrollTop || 0);
+
+    const pad = 16;
+    const desiredVisibleHeight = Math.min(elRect.height, Math.round(viewHeight * 0.72));
+    const neededBottom = elRect.top + desiredVisibleHeight + pad;
     let targetTop = null;
 
-    if (elRect.height + pad * 2 >= containerRect.height) {
-      targetTop = container.scrollTop + (elRect.top - containerRect.top) - pad;
-    } else if (elRect.bottom + pad > containerRect.bottom) {
-      const bottomAlignedTop = container.scrollTop + (elRect.bottom - containerRect.bottom) + pad;
-      const topAlignedTop = container.scrollTop + (elRect.top - containerRect.top) - pad;
-      targetTop = Math.min(bottomAlignedTop, topAlignedTop);
-    } else if (elRect.top - pad < containerRect.top) {
-      targetTop = container.scrollTop + (elRect.top - containerRect.top) - pad;
+    if (neededBottom > viewBottom) {
+      const shiftDown = neededBottom - viewBottom;
+      const maxShiftKeepTop = Math.max(0, (elRect.top - viewTop) - pad);
+      const shift = Math.min(shiftDown, maxShiftKeepTop);
+      if (shift > 4) {
+        targetTop = curScrollTop + shift;
+      }
+    } else if (elRect.top - pad < viewTop) {
+      targetTop = curScrollTop + (elRect.top - viewTop) - pad;
     }
 
-    if (targetTop !== null) {
-      container.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+    if (targetTop === null) return;
+    const nextTop = Math.max(0, targetTop);
+    if (mainViewScrolls) {
+      mainView.scrollTo({ top: nextTop, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: nextTop, behavior: "smooth" });
     }
   });
 }
@@ -5941,8 +5956,15 @@ function scrollLyricLineInsideContainer(containerEl, lineEl) {
   const lineRect = lineEl.getBoundingClientRect();
   if (containerRect.height <= 0 || lineRect.height <= 0) return;
 
+  const pad = 4;
+  const isAlreadyVisible =
+    lineRect.top >= containerRect.top + pad &&
+    lineRect.bottom <= containerRect.bottom - pad;
+  if (isAlreadyVisible) return;
+
   const lineTopInContent = containerEl.scrollTop + (lineRect.top - containerRect.top);
-  const desiredTop = lineTopInContent - (containerEl.clientHeight / 2) + (lineRect.height / 2);
+  const anchorRatio = lineRect.bottom > containerRect.bottom - pad ? 0.28 : 0.35;
+  const desiredTop = lineTopInContent - (containerEl.clientHeight * anchorRatio);
   const maxScrollTop = Math.max(0, containerEl.scrollHeight - containerEl.clientHeight);
   const clampedTop = Math.max(0, Math.min(maxScrollTop, desiredTop));
 
@@ -7080,7 +7102,7 @@ function setFipSavedTracksExpanded(expanded, options = {}) {
     collapseBtn.setAttribute("aria-expanded", fipSavedTracksExpanded ? "true" : "false");
   }
   if (fipSavedTracksExpanded && bodyEl) {
-    scrollExpandedIntoView(bodyEl);
+    scrollExpandedIntoView(bodyEl.closest(".card") || bodyEl);
   }
 }
 

@@ -260,8 +260,15 @@ function scrollPopLyricLineInsideContainer(containerEl, lineEl) {
   const lineRect = lineEl.getBoundingClientRect();
   if (containerRect.height <= 0 || lineRect.height <= 0) return;
 
+  const pad = 4;
+  const isAlreadyVisible =
+    lineRect.top >= containerRect.top + pad &&
+    lineRect.bottom <= containerRect.bottom - pad;
+  if (isAlreadyVisible) return;
+
   const lineTopInContent = containerEl.scrollTop + (lineRect.top - containerRect.top);
-  const desiredTop = lineTopInContent - (containerEl.clientHeight / 2) + (lineRect.height / 2);
+  const anchorRatio = lineRect.bottom > containerRect.bottom - pad ? 0.28 : 0.35;
+  const desiredTop = lineTopInContent - (containerEl.clientHeight * anchorRatio);
   const maxScrollTop = Math.max(0, containerEl.scrollHeight - containerEl.clientHeight);
   const clampedTop = Math.max(0, Math.min(maxScrollTop, desiredTop));
 
