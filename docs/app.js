@@ -5870,6 +5870,52 @@ async function classifyFipTrackWithGemini(track) {
   }
 }
 
+function normalizeFipStationLabel(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function sanitizeFipAlbumName(rawAlbum, station) {
+  const str = typeof rawAlbum === "string" ? rawAlbum.trim() : "";
+  if (!str) return "";
+  const norm = normalizeFipStationLabel(str);
+  if (!norm) return "";
+
+  const blocked = new Set([
+    "fip",
+    "fip direct",
+    "fip live",
+    "fip radio",
+    "fip world",
+    "fip monde",
+    "fip electro",
+    "fip nouveautes",
+    "fip culte",
+    "fip cultes",
+    "fip sacre francais",
+    "fip hip hop",
+    "fip hiphop",
+    "radio france"
+  ]);
+  const addStationLabels = (st) => {
+    if (!st) return;
+    if (st.name) blocked.add(normalizeFipStationLabel(st.name));
+    if (st.tag) blocked.add(normalizeFipStationLabel(st.tag));
+    if (st.id) blocked.add(normalizeFipStationLabel(st.id));
+  };
+  if (typeof FIP_STATIONS === "object" && FIP_STATIONS) {
+    Object.values(FIP_STATIONS).forEach(addStationLabels);
+  }
+  addStationLabels(station);
+
+  if (blocked.has(norm)) return "";
+  return str;
+}
+
 async function fetchStationLiveTrack(station) {
   let title = "";
   let artist = "";
@@ -5937,10 +5983,6 @@ async function fetchStationLiveTrack(station) {
         artist = now.firstLine || station.name;
       }
 
-      if (!album && now.firstLine) {
-        album = now.firstLine;
-      }
-
       if (!cover && now.cover) {
         cover = "https://www.radiofrance.fr/pikapi/images/" + now.cover + "/400x400";
       }
@@ -5957,6 +5999,7 @@ async function fetchStationLiveTrack(station) {
 
   title = title || "Unknown Track";
   artist = artist || "Unknown Artist";
+  album = sanitizeFipAlbumName(album, station);
   cover = cover || "./icons/superfip-logo.svg";
 
   const resultTrack = {
@@ -5986,7 +6029,8 @@ function renderFipTrackUI(track, station) {
   currentFipTrack = track;
   titleEl.textContent = track.title;
   artistEl.textContent = track.artist;
-  const albumText = [track.album, track.year].filter(Boolean).join(" - ");
+  const cleanAlbum = sanitizeFipAlbumName(track.album, station);
+  const albumText = [cleanAlbum, track.year].filter(Boolean).join(" - ");
   if (albumEl) {
     albumEl.textContent = albumText;
     albumEl.classList.toggle("d-none", !albumText);
