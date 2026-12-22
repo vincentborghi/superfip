@@ -6,7 +6,7 @@
   <title>Super FIP</title>
   <link rel="icon" type="image/svg+xml" href="./icons/superfip-logo.svg">
   <link rel="stylesheet" href="./vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="./app.css?v=20261222g">
+  <link rel="stylesheet" href="./app.css?v=20261222h">
 </head>
 <body class="bg-light">
   <div class="app-workspace" id="app-workspace" data-lyrics-dock="inline">
@@ -18,6 +18,7 @@
           <img src="./icons/superfip-logo.svg" alt="FIP logo" width="30" height="30" class="superfip-logo-img">
           <h1 class="superfip-wordmark mb-0">Super <span class="superfip-wordmark-accent">FIP</span></h1>
         </div>
+        <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="superfip-web-link" title="Open current station on Radio France website" data-i18n-title="deck.fipWebTitle">FIP Web &#8599;</a>
       </div>
       <div class="superfip-header-right">
         <div class="superfip-lang-toggle" role="group" aria-label="Language" data-i18n-aria="header.langGroupAria">
@@ -213,52 +214,10 @@
           <div class="fip-cassette-stripe"></div>
           <div class="card-body p-3">
             <!-- Tuner Block -->
-            <div class="fip-tuner-section pb-3 border-bottom fip-divider">
-              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <div class="d-flex align-items-center flex-wrap gap-2">
-                  <span class="fip-label fip-deck-title">&#128251; <span id="fip-active-station-name">FIP Direct</span></span>
-                  <a id="fip-link-website" href="https://www.radiofrance.fr/fip" target="_blank" class="fip-ghost-link" title="Open current station on Radio France website" data-i18n-title="deck.fipWebTitle">FIP Web &#8599;</a>
-                  <span class="fip-peek-hint-label" data-i18n="deck.hoverPeek">&middot; Hover station to peek</span>
-                </div>
-                <div class="d-flex align-items-center flex-wrap gap-2">
-                  <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
-                    <span class="fip-safety-cross" aria-hidden="true">&#10010;</span>
-                    <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
-                      <input class="form-check-input mt-0" type="checkbox" role="switch" id="fip-antirap-toggle" style="cursor: pointer;">
-                      <label class="form-check-label small" for="fip-antirap-toggle" data-i18n="deck.antiRap">
-                        Anti-Rap First Aid
-                      </label>
-                    </div>
-                    <div class="fip-safety-tooltip" role="tooltip" data-i18n-html="deck.antiRapTooltipHtml">
-                      <strong>Anti-Rap Safety &amp; Strike Scope</strong><br>
-                      Monitors the <strong>5 core FIP stations</strong>: Direct, Nouveautes, Sacre Francais, Cultes, and Monde.<br>
-                      <strong>2/5</strong> Double Bonus &middot; <strong>3/5</strong> Triple &middot; <strong>4/5</strong> Quadruple &middot; <strong>5/5 STRIKE!</strong> (pauses audio).
-                    </div>
-                  </div>
-                  <div class="d-inline-flex align-items-center gap-1">
-                    <button type="button" id="fip-strike-help-btn" class="btn btn-sm fip-btn fip-strike-mini-btn" title="How Anti-Rap Bonus &amp; Strike work" data-i18n-title="deck.strikeHelpTitle" aria-label="Strike rules help" data-i18n-aria="deck.strikeHelpAria">?</button>
-                    <button type="button" id="fip-strike-history-btn" class="btn btn-sm fip-btn fip-strike-mini-btn fip-rap-counter-btn" title="View Bonus &amp; Strike history and FIP emails" data-i18n-title="deck.strikeHistoryTitle">
-                      <span class="fip-rap-counter-emoji" aria-hidden="true">&#129314;</span>
-                      <span id="fip-strike-history-count" class="fip-rap-counter-pill">0</span>
-                    </button>
-                  </div>
-                  <div class="fip-transport-bar" role="group" aria-label="Playback controls">
-                    <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" data-i18n-title="deck.playTitle" aria-label="Play">
-                      <span class="fip-key-icon">&#9654;</span><span class="fip-key-label" data-i18n="deck.play">Play</span>
-                    </button>
-                    <button type="button" id="fip-mute-btn" class="fip-deck-key fip-btn-mute" title="Mute audio (keep live stream &amp; lyrics running)" data-i18n-title="deck.muteTitle" aria-label="Mute" aria-pressed="false">
-                      <span class="fip-key-icon" id="fip-mute-icon">&#128266;</span><span class="fip-key-label" id="fip-mute-label" data-i18n="deck.mute">Mute</span>
-                    </button>
-                    <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" data-i18n-title="deck.refreshTitle" aria-label="Refresh" data-i18n-aria="deck.refreshAria">
-                      <span class="fip-key-icon">&#8635;</span>
-                    </button>
-                    <audio id="fip-audio-element" preload="none"></audio>
-                  </div>
-                </div>
-              </div>
+            <div class="fip-tuner-section pb-2 border-bottom fip-divider">
               <div class="fip-tuner-deck">
                 <div class="fip-tuner-deck-row">
-                <div id="fip-station-selector" class="fip-station-grid" role="radiogroup" aria-label="FIP Stations">
+                <div id="fip-station-selector" class="fip-station-grid" role="radiogroup" aria-label="FIP Stations" title="Hover to peek current track · Click to listen" data-i18n-title="deck.stationHoverPeekTitle">
                   <div>
                     <input type="radio" class="fip-radio-input" name="fip-station" id="fip-radio-fip" value="fip" checked>
                     <label class="fip-station-btn active" for="fip-radio-fip" data-station="fip">
@@ -426,6 +385,42 @@
                     <span id="fip-genre-prefix" class="fip-genre-prefix"></span>
                     <span id="fip-genre-badge" class="badge fip-genre-pill bg-light text-secondary border fw-normal"></span>
                   </div>
+                </div>
+              </div>
+              <div class="fip-now-controls-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top fip-divider">
+                <div class="fip-transport-bar" role="group" aria-label="Playback controls">
+                  <button id="fip-play-btn" class="fip-deck-key fip-btn-play" title="Play or stop radio stream" data-i18n-title="deck.playTitle" aria-label="Play">
+                    <span class="fip-key-icon">&#9654;</span><span class="fip-key-label" data-i18n="deck.play">Play</span>
+                  </button>
+                  <button type="button" id="fip-mute-btn" class="fip-deck-key fip-btn-mute" title="Mute audio (keep live stream &amp; lyrics running)" data-i18n-title="deck.muteTitle" aria-label="Mute" aria-pressed="false">
+                    <span class="fip-key-icon" id="fip-mute-icon">&#128266;</span><span class="fip-key-label" id="fip-mute-label" data-i18n="deck.mute">Mute</span>
+                  </button>
+                  <button id="fip-refresh-btn" class="fip-deck-key fip-deck-key-icon-only" title="Refresh live song" data-i18n-title="deck.refreshTitle" aria-label="Refresh" data-i18n-aria="deck.refreshAria">
+                    <span class="fip-key-icon">&#8635;</span>
+                  </button>
+                  <audio id="fip-audio-element" preload="none"></audio>
+                </div>
+                <div class="fip-antirap-cluster" id="fip-antirap-cluster" role="group" aria-label="Anti-Rap First Aid controls">
+                  <div class="fip-safety-box" id="fip-safety-box" tabindex="0">
+                    <span class="fip-safety-cross" aria-hidden="true">&#10010;</span>
+                    <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
+                      <input class="form-check-input mt-0" type="checkbox" role="switch" id="fip-antirap-toggle" style="cursor: pointer;">
+                      <label class="form-check-label small" for="fip-antirap-toggle" data-i18n="deck.antiRap">
+                        Anti-Rap First Aid
+                      </label>
+                    </div>
+                    <div class="fip-safety-tooltip" id="fip-safety-tooltip" role="tooltip" data-i18n-html="deck.antiRapTooltipHtml">
+                      <strong>Anti-Rap Safety &amp; Strike Scope</strong><br>
+                      Monitors the <strong>5 core FIP stations</strong>: Direct, Nouveautes, Sacre Francais, Cultes, and Monde.<br>
+                      <strong>2/5</strong> Double Bonus &middot; <strong>3/5</strong> Triple &middot; <strong>4/5</strong> Quadruple &middot; <strong>5/5 STRIKE!</strong> (pauses audio).
+                    </div>
+                  </div>
+                  <span class="fip-antirap-sep" aria-hidden="true"></span>
+                  <button type="button" id="fip-strike-help-btn" class="btn btn-sm fip-btn fip-strike-mini-btn fip-antirap-help-btn" title="How Anti-Rap Bonus &amp; Strike work" data-i18n-title="deck.strikeHelpTitle" aria-label="Strike rules help" data-i18n-aria="deck.strikeHelpAria">?</button>
+                  <button type="button" id="fip-strike-history-btn" class="btn btn-sm fip-btn fip-strike-mini-btn fip-rap-counter-btn" title="View Bonus &amp; Strike history and FIP emails" data-i18n-title="deck.strikeHistoryTitle">
+                    <span class="fip-rap-counter-emoji" aria-hidden="true">&#129314;</span>
+                    <span id="fip-strike-history-count" class="fip-rap-counter-pill">0</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1052,11 +1047,11 @@
 
   <script src="./vendor/bootstrap.bundle.min.js"></script>
   <script src="./vendor/hls.light.min.js"></script>
-  <script src="./config.js?v=20261222g"></script>
-  <script src="./web-compat.js?v=20261222g"></script>
-  <script src="./i18n.js?v=20261222g"></script>
-  <script src="./theme-engine.js?v=20261222g"></script>
-  <script src="./lyrics-sync-engine.js?v=20261222g"></script>
-  <script src="./app.js?v=20261222g"></script>
+  <script src="./config.js?v=20261222h"></script>
+  <script src="./web-compat.js?v=20261222h"></script>
+  <script src="./i18n.js?v=20261222h"></script>
+  <script src="./theme-engine.js?v=20261222h"></script>
+  <script src="./lyrics-sync-engine.js?v=20261222h"></script>
+  <script src="./app.js?v=20261222h"></script>
 </body>
 </html>

@@ -831,6 +831,8 @@ function refreshDynamicI18nUI() {
   syncFipLyricsPlacementUI();
   syncFipLibraryPopoutUI();
   updateFipPreviewButtonsUI();
+  updateFipStationButtonsUI();
+  updateFipStreamQualityUI();
   updateFipStrikeHistoryBadge();
 
   if (fipLastGenreArgs) {
@@ -1344,6 +1346,9 @@ function updateFipStationButtonsUI() {
     btn.classList.toggle("active", key === currentStationKey);
     btn.classList.toggle("is-playing", key === currentStationKey && isPlaying && !fipPreviewStationKey);
     btn.classList.toggle("previewing", key === fipPreviewStationKey);
+    btn.title = key === currentStationKey
+      ? (FIP_STATIONS[key] ? FIP_STATIONS[key].name : "")
+      : i18nT("deck.stationHoverPeekTitle");
   });
 }
 
@@ -1524,9 +1529,39 @@ async function setupFipModule() {
   setupFipPlayHistoryControls();
 
   const safetyBox = document.getElementById("fip-safety-box");
+  const antiRapCluster = document.getElementById("fip-antirap-cluster");
+  const positionFipSafetyTooltip = () => {
+    const tooltip = document.getElementById("fip-safety-tooltip");
+    if (!tooltip) return;
+    tooltip.style.setProperty("--fip-tip-shift", "0px");
+    tooltip.classList.remove("is-flipped-up");
+    const deckCard = tooltip.closest(".fip-deck-card");
+    const cardRect = deckCard ? deckCard.getBoundingClientRect() : null;
+    const boundLeft = cardRect ? Math.max(8, cardRect.left + 8) : 8;
+    const boundRight = cardRect ? Math.min(window.innerWidth - 8, cardRect.right - 8) : window.innerWidth - 8;
+    const tipRect = tooltip.getBoundingClientRect();
+    let dx = 0;
+    if (tipRect.right > boundRight) {
+      dx = boundRight - tipRect.right;
+    }
+    if (tipRect.left + dx < boundLeft) {
+      dx = boundLeft - tipRect.left;
+    }
+    tooltip.style.setProperty("--fip-tip-shift", `${Math.round(dx)}px`);
+    if (tipRect.bottom > window.innerHeight - 10 && tipRect.top > tipRect.height + 16) {
+      tooltip.classList.add("is-flipped-up");
+    }
+  };
+  if (safetyBox) {
+    safetyBox.addEventListener("mouseenter", positionFipSafetyTooltip);
+    safetyBox.addEventListener("focusin", positionFipSafetyTooltip);
+  }
   const updateAntiRapBoxUI = (enabled) => {
     if (safetyBox) {
       safetyBox.classList.toggle("is-active", Boolean(enabled));
+    }
+    if (antiRapCluster) {
+      antiRapCluster.classList.toggle("is-active", Boolean(enabled));
     }
   };
   if (antiRapToggle) {
@@ -1872,6 +1907,8 @@ function syncFipAntiRapUI() {
   if (toggle) toggle.checked = fipAntiRapEnabled;
   const box = document.getElementById("fip-safety-box");
   if (box) box.classList.toggle("is-active", Boolean(fipAntiRapEnabled));
+  const cluster = document.getElementById("fip-antirap-cluster");
+  if (cluster) cluster.classList.toggle("is-active", Boolean(fipAntiRapEnabled));
 }
 
 // Re-arm Anti-Rap after a one-time Danger Zone disarm, once we left the Hip-Hop station

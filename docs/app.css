@@ -677,17 +677,50 @@ body.standalone-window .app-container {
 }
 
 /* Anti-Rap First Aid Switch: calm when OFF, alert coral when ON */
+#tab-fip .fip-antirap-cluster {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--k7-border-strong);
+  background-color: var(--k7-surface);
+  overflow: visible;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#tab-fip .fip-antirap-cluster.is-active,
+#tab-fip .fip-antirap-cluster:has(#fip-antirap-toggle:checked) {
+  background-color: #fff1f2;
+  border-color: var(--k7-coral);
+  box-shadow: 0 1px 4px rgba(220, 76, 76, 0.2);
+}
+
+#tab-fip .fip-antirap-sep {
+  width: 1px;
+  height: 16px;
+  background-color: var(--k7-border-strong);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+#tab-fip .fip-antirap-cluster.is-active .fip-antirap-sep,
+#tab-fip .fip-antirap-cluster:has(#fip-antirap-toggle:checked) .fip-antirap-sep {
+  background-color: var(--k7-coral);
+  opacity: 0.4;
+}
+
 #tab-fip .fip-safety-box {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 9px 3px 5px;
-  background-color: var(--k7-surface);
-  border: 1px solid var(--k7-border-strong);
+  padding: 2px 4px 2px 2px;
+  background-color: transparent;
+  border: none;
   border-radius: 999px;
   cursor: help;
-  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 #tab-fip .fip-safety-cross {
@@ -718,9 +751,8 @@ body.standalone-window .app-container {
 
 #tab-fip .fip-safety-box.is-active,
 #tab-fip .fip-safety-box:has(#fip-antirap-toggle:checked) {
-  background-color: #fff1f2;
-  border-color: var(--k7-coral);
-  box-shadow: 0 1px 4px rgba(220, 76, 76, 0.2);
+  background-color: transparent;
+  box-shadow: none;
 }
 
 #tab-fip .fip-safety-box.is-active .fip-safety-cross,
@@ -743,8 +775,11 @@ body.standalone-window .app-container {
   opacity: 0;
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  left: 0;
+  right: auto;
   width: 260px;
+  max-width: calc(100vw - 32px);
+  transform: translateX(var(--fip-tip-shift, 0px));
   padding: 10px 12px;
   background-color: var(--k7-paper);
   color: var(--k7-ink);
@@ -757,6 +792,11 @@ body.standalone-window .app-container {
   z-index: 1050;
   pointer-events: none;
   transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+
+#tab-fip .fip-safety-tooltip.is-flipped-up {
+  top: auto;
+  bottom: calc(100% + 8px);
 }
 
 #tab-fip .fip-safety-box:hover .fip-safety-tooltip,
@@ -3062,6 +3102,36 @@ html[data-ui-customized="true"] .gui-style-trigger-btn:not(.is-open) {
   color: #149688;
 }
 
+.superfip-web-link {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #6e6257;
+  text-decoration: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(45, 40, 36, 0.14);
+  background-color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.superfip-web-link:hover {
+  color: var(--k7-berry);
+  border-color: var(--k7-berry);
+  background-color: #ffffff;
+}
+
+html[data-ui-customized="true"] .superfip-web-link {
+  color: var(--ui-text-muted);
+  border-color: var(--ui-border-strong);
+  background-color: var(--ui-surface-alt);
+}
+
+html[data-ui-customized="true"] .superfip-web-link:hover {
+  color: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+
 .superfip-settings-btn {
   height: 28px;
 }
@@ -3294,6 +3364,33 @@ html[data-ui-customized="true"] #tab-fip .fip-rap-counter-btn.has-strikes {
 html[data-ui-customized="true"] #tab-fip .fip-rap-counter-btn.has-strikes .fip-rap-counter-pill {
   background-color: #ffffff !important;
   color: #9b1c1c !important;
+}
+
+#tab-fip .fip-antirap-cluster .fip-antirap-help-btn {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+#tab-fip .fip-antirap-cluster .fip-rap-counter-btn {
+  height: 24px;
+  padding: 0 4px 0 6px;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-antirap-cluster {
+  background-color: var(--ui-surface-alt) !important;
+  border-color: var(--ui-border-strong) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-antirap-cluster.is-active,
+html[data-ui-customized="true"] #tab-fip .fip-antirap-cluster:has(#fip-antirap-toggle:checked) {
+  border-color: var(--ui-accent) !important;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-antirap-sep {
+  background-color: var(--ui-border-strong) !important;
 }
 
 :is(#tab-fip, #fip-lyrics-sidebar) .fip-tap-sync-btn.is-active {
