@@ -2170,6 +2170,42 @@ async function recordFipStrikeEvent(tierInfo, skippedEntries, safeStationName, e
   await chrome.storage.local.set({ fipStrikeHistory });
 }
 
+async function deleteFipStrikeHistoryEvent(ev) {
+  if (!ev) return;
+  let idx = -1;
+  if (ev.id) {
+    idx = fipStrikeHistory.findIndex((item) => item && item.id === ev.id);
+  }
+  if (idx === -1) {
+    idx = fipStrikeHistory.indexOf(ev);
+  }
+  if (idx === -1) {
+    idx = fipStrikeHistory.findIndex(
+      (item) => item && item.ts === ev.ts && item.signature === ev.signature
+    );
+  }
+  if (idx === -1) return;
+  fipStrikeHistory.splice(idx, 1);
+  updateFipStrikeHistoryBadge();
+  await chrome.storage.local.set({ fipStrikeHistory });
+  renderFipStrikeHistoryModal();
+}
+
+async function deleteFipRapRejectionEntry(rec) {
+  if (!rec) return;
+  let idx = fipRapRejections.indexOf(rec);
+  if (idx === -1) {
+    idx = fipRapRejections.findIndex(
+      (item) => item && item.ts === rec.ts && item.stationKey === rec.stationKey && item.trackLabel === rec.trackLabel
+    );
+  }
+  if (idx === -1) return;
+  fipRapRejections.splice(idx, 1);
+  updateFipStrikeHistoryBadge();
+  await chrome.storage.local.set({ fipRapRejections });
+  renderFipStrikeHistoryModal();
+}
+
 async function copyTextToClipboard(text) {
   const value = String(text || "");
   if (!value) return false;
@@ -2492,6 +2528,19 @@ function renderFipRapRejectionSummary() {
     });
 
     actionsWrap.appendChild(copyBtn);
+
+    const forgetBtn = document.createElement("button");
+    forgetBtn.type = "button";
+    forgetBtn.className = "btn btn-sm superfip-modal-secondary-btn rap-rej-forget-btn";
+    forgetBtn.textContent = "\u00d7";
+    forgetBtn.title = i18nT("strikeHist.forgetEntryTitle");
+    forgetBtn.setAttribute("aria-label", i18nT("strikeHist.forgetEntryTitle"));
+    forgetBtn.addEventListener("click", async () => {
+      forgetBtn.disabled = true;
+      await deleteFipRapRejectionEntry(r);
+    });
+    actionsWrap.appendChild(forgetBtn);
+
     item.appendChild(main);
     item.appendChild(actionsWrap);
     detailsList.appendChild(item);
@@ -2520,6 +2569,15 @@ function renderFipStrikeHistoryModal() {
   listEl.innerHTML = "";
   if (emptyEl) emptyEl.classList.toggle("d-none", fipStrikeHistory.length > 0);
 
+  const unblockedKeys = new Set();
+  const unblockedLabels = new Set();
+  fipRapRejections.forEach((r) => {
+    if (!r || !r.unblocked) return;
+    const k = getRapRejectionTrackKey(r);
+    if (k) unblockedKeys.add(k);
+    if (r.trackLabel) unblockedLabels.add(r.trackLabel);
+  });
+
   fipStrikeHistory.forEach((ev) => {
     const card = document.createElement("div");
     card.className = `strike-history-card${ev.isStrike ? " is-strike" : ""}`;
@@ -2542,18 +2600,41 @@ function renderFipStrikeHistoryModal() {
     timeEl.textContent = formatHistoryTime(ev.ts);
     left.appendChild(timeEl);
 
+    const rightActions = document.createElement("div");
+    rightActions.className = "d-inline-flex align-items-center gap-1";
+
     const emailToggleBtn = document.createElement("button");
     emailToggleBtn.type = "button";
     emailToggleBtn.className = "btn btn-sm superfip-modal-secondary-btn py-0 px-2";
     emailToggleBtn.textContent = i18nT("strikeHist.showEmail");
+    rightActions.appendChild(emailToggleBtn);
+
+    const forgetStrikeBtn = document.createElement("button");
+    forgetStrikeBtn.type = "button";
+    forgetStrikeBtn.className = "btn btn-sm superfip-modal-secondary-btn py-0 px-2 strike-forget-btn";
+    forgetStrikeBtn.textContent = `\u00d7 ${i18nT("strikeHist.forgetBtn")}`;
+    forgetStrikeBtn.title = i18nT("strikeHist.forgetStrikeTitle");
+    forgetStrikeBtn.addEventListener("click", async () => {
+      forgetStrikeBtn.disabled = true;
+      await deleteFipStrikeHistoryEvent(ev);
+    });
+    rightActions.appendChild(forgetStrikeBtn);
+
     header.appendChild(left);
-    header.appendChild(emailToggleBtn);
+    header.appendChild(rightActions);
 
     const ul = document.createElement("div");
     ul.className = "small";
     (ev.entries || []).forEach((item) => {
       const line = document.createElement("div");
       line.textContent = `\u2022 ${item.stationName}: ${item.trackLabel}`;
+      const itemKey = getRapRejectionTrackKey({ trackLabel: item.trackLabel });
+      if ((itemKey && unblockedKeys.has(itemKey)) || (item.trackLabel && unblockedLabels.has(item.trackLabel))) {
+        const uBadge = document.createElement("span");
+        uBadge.className = "rap-rej-unblocked-badge ms-1";
+        uBadge.textContent = i18nT("strikeHist.unblockedShort");
+        line.appendChild(uBadge);
+      }
       ul.appendChild(line);
     });
 
