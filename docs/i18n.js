@@ -127,6 +127,7 @@
       "deck.streamChannelsStereo": "Stereo",
       "deck.streamChannelsMono": "Mono",
       "deck.stationHoverPeekTitle": "Hover to peek current track \u00b7 Click to listen",
+      "deck.coreStationTitle": "Core FIP station (Anti-Rap Bonus & Strike) \u00b7 Hover to peek",
       "deck.switched": "Switched",
       "deck.cachedClassification": "Cached classification",
       "deck.checkingStation": "Checking {station}...",
@@ -394,6 +395,14 @@
       "danger.disarmBtn": "\ud83d\ude08 Disarm this time",
       "danger.confirmFallback": "Welcome to the Danger Zone! Keep Anti-Rap armed? (Cancel = disarm for this time)",
 
+      // Anti-Rap Disable Confirmation Modal
+      "antiRapOff.title": "\u26a0\ufe0f Disable Anti-Rap First Aid?",
+      "antiRapOff.body1Html": "You are about to drop the <strong>Anti-Rap shield</strong>. Your eardrums will be left completely defenseless against surprise bars and wild auto-tune.",
+      "antiRapOff.body2": "Without protection, Super FIP will not auto-rescue you to a safe station or track Bonus/Strike events (it will re-arm on next launch).",
+      "antiRapOff.cancelBtn": "\ud83d\udee1 Oops, keep my ears safe! (Cancel)",
+      "antiRapOff.confirmBtn": "\ud83d\ude08 Yes, I live dangerously (Disable)",
+      "antiRapOff.confirmFallback": "Are you sure you want to disable the Anti-Rap shield and leave your eardrums defenseless?",
+
       // Preview All Modal
       "preview.title": "\ud83d\udcfb Preview All \u2014 13 FIP stations",
       "preview.refresh": "\u21bb Refresh",
@@ -597,6 +606,7 @@
       "deck.streamChannelsStereo": "St\u00e9r\u00e9o",
       "deck.streamChannelsMono": "Mono",
       "deck.stationHoverPeekTitle": "Survoler pour voir le titre en cours \u00b7 Cliquer pour \u00e9couter",
+      "deck.coreStationTitle": "Station FIP principale (Bonus & Strike Anti-Rap) \u00b7 Survoler pour aper\u00e7u",
       "deck.switched": "Bascul\u00e9",
       "deck.cachedClassification": "Classification en cache",
       "deck.checkingStation": "V\u00e9rification de {station}...",
@@ -863,6 +873,14 @@
       "danger.keepBtn": "\ud83d\udee1 Entrer avec Anti-Rap arm\u00e9",
       "danger.disarmBtn": "\ud83d\ude08 D\u00e9sarmer cette fois",
       "danger.confirmFallback": "Bienvenue dans la Zone de Danger ! Garder l\u2019Anti-Rap arm\u00e9 ? (Annuler = d\u00e9sarmer pour cette visite)",
+
+      // Anti-Rap Disable Confirmation Modal
+      "antiRapOff.title": "\u26a0\ufe0f D\u00e9sactiver le Secours Anti-Rap ?",
+      "antiRapOff.body1Html": "Vous \u00eates sur le point de couper le <strong>bouclier Anti-Rap</strong>. Vos tympans seront livr\u00e9s \u00e0 eux-m\u00eames face aux flows non sollicit\u00e9s et \u00e0 l\u2019auto-tune sauvage.",
+      "antiRapOff.body2": "Sans protection, aucun changement automatique de station ni comptage de Bonus/Strike ne pourra vous secourir (la protection se r\u00e9armera au prochain lancement).",
+      "antiRapOff.cancelBtn": "\ud83d\udee1 Oups, gardez le bouclier actif ! (Annuler)",
+      "antiRapOff.confirmBtn": "\ud83d\ude08 Oui, je vis dangereusement (D\u00e9sactiver)",
+      "antiRapOff.confirmFallback": "Voulez-vous vraiment couper le bouclier Anti-Rap et livrer vos tympans \u00e0 eux-m\u00eames ?",
 
       // Preview All Modal
       "preview.title": "\ud83d\udcfb Aper\u00e7u Global \u2014 13 stations FIP",

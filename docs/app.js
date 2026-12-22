@@ -43,17 +43,6 @@ const FIP_STATIONS = {
     tag: 'fip-sacre-francais',
     webUrl: 'https://www.radiofrance.fr/fip/radio-sacre-francais'
   },
-  fip_jazz: {
-    id: 'fip_jazz',
-    name: 'FIP Jazz',
-    stationId: 65,
-    hlsUrl: 'https://stream.radiofrance.fr/fipjazz/fipjazz_hifi.m3u8',
-    streamUrl: 'https://icecast.radiofrance.fr/fipjazz-hifi.aac',
-    fallbackStreamUrl: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3',
-    pullId: 65,
-    tag: 'fip-jazz',
-    webUrl: 'https://www.radiofrance.fr/fip/radio-jazz'
-  },
   fip_monde: {
     id: 'fip_monde',
     name: 'FIP Monde',
@@ -64,6 +53,17 @@ const FIP_STATIONS = {
     pullId: 69,
     tag: 'fip-monde',
     webUrl: 'https://www.radiofrance.fr/fip/radio-monde'
+  },
+  fip_jazz: {
+    id: 'fip_jazz',
+    name: 'FIP Jazz',
+    stationId: 65,
+    hlsUrl: 'https://stream.radiofrance.fr/fipjazz/fipjazz_hifi.m3u8',
+    streamUrl: 'https://icecast.radiofrance.fr/fipjazz-hifi.aac',
+    fallbackStreamUrl: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3',
+    pullId: 65,
+    tag: 'fip-jazz',
+    webUrl: 'https://www.radiofrance.fr/fip/radio-jazz'
   },
   fip_latines: {
     id: 'fip_latines',
@@ -699,8 +699,8 @@ let fipHistoryLyricsOnly = false;
 const FIP_STRIKE_STATIONS = [
   "fip",
   "fip_nouveautes",
-  "fip_sacre_francais",
   "fip_cultes",
+  "fip_sacre_francais",
   "fip_monde"
 ];
 const FIP_STRIKE_HISTORY_LIMIT = 50;
@@ -1656,17 +1656,27 @@ async function setupFipModule() {
 
   if (antiRapToggle) {
     antiRapToggle.addEventListener("change", async (e) => {
-      fipAntiRapEnabled = e.target.checked;
-      fipDangerZoneDisarmed = false;
-      updateAntiRapBoxUI(fipAntiRapEnabled);
-      await chrome.storage.local.set({ fipAntiRapEnabled });
-      if (fipAntiRapEnabled) {
-        if (isFipAudioPlaying(audioEl)) {
-          await refreshFipLive();
+      if (!e.target.checked) {
+        antiRapToggle.checked = true;
+        const confirmed = await askFipDisableAntiRap();
+        if (!confirmed) {
+          syncFipAntiRapUI();
+          return;
         }
-      } else {
+        fipAntiRapEnabled = false;
+        fipDangerZoneDisarmed = false;
+        syncFipAntiRapUI();
+        await chrome.storage.local.set({ fipAntiRapEnabled: false });
         stopFipPreview(true);
         hideFipAntiRapAlert();
+        return;
+      }
+      fipAntiRapEnabled = true;
+      fipDangerZoneDisarmed = false;
+      updateAntiRapBoxUI(true);
+      await chrome.storage.local.set({ fipAntiRapEnabled: true });
+      if (isFipAudioPlaying(audioEl)) {
+        await refreshFipLive();
       }
     });
   }
@@ -1984,6 +1994,37 @@ function askFipDangerZone(stationKey) {
     if (cancelBtn) cancelBtn.addEventListener("click", onCancel);
     if (keepBtn) keepBtn.addEventListener("click", onKeep);
     if (disarmBtn) disarmBtn.addEventListener("click", onDisarm);
+    modalEl.addEventListener("hidden.bs.modal", onHidden);
+    instance.show();
+  });
+}
+
+let fipAntiRapDisablePromptOpen = false;
+
+// Humorous confirmation modal shown when the user switches Anti-Rap First Aid off
+function askFipDisableAntiRap() {
+  if (fipAntiRapDisablePromptOpen) return Promise.resolve(false);
+  const modalEl = document.getElementById("antiRapDisableModal");
+  if (!modalEl || !window.bootstrap || !window.bootstrap.Modal) {
+    return Promise.resolve(window.confirm(i18nT("antiRapOff.confirmFallback")));
+  }
+  fipAntiRapDisablePromptOpen = true;
+  return new Promise((resolve) => {
+    const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const cancelBtn = document.getElementById("antirap-disable-cancel-btn");
+    const confirmBtn = document.getElementById("antirap-disable-confirm-btn");
+    let confirmed = false;
+    const onCancel = () => { confirmed = false; instance.hide(); };
+    const onConfirm = () => { confirmed = true; instance.hide(); };
+    const onHidden = () => {
+      if (cancelBtn) cancelBtn.removeEventListener("click", onCancel);
+      if (confirmBtn) confirmBtn.removeEventListener("click", onConfirm);
+      modalEl.removeEventListener("hidden.bs.modal", onHidden);
+      fipAntiRapDisablePromptOpen = false;
+      resolve(confirmed);
+    };
+    if (cancelBtn) cancelBtn.addEventListener("click", onCancel);
+    if (confirmBtn) confirmBtn.addEventListener("click", onConfirm);
     modalEl.addEventListener("hidden.bs.modal", onHidden);
     instance.show();
   });

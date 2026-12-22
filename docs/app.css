@@ -5040,3 +5040,59 @@ html[data-ui-customized="true"] :is(#tab-fip, #fip-lyrics-sidebar) .fip-translat
   background-color: var(--ui-accent) !important;
   color: var(--ui-accent-contrast) !important;
 }
+
+/* Visually distinguish the 5 core Anti-Rap Bonus/Strike stations */
+#tab-fip .fip-station-btn.fip-station-core {
+  background: linear-gradient(180deg, #fffdf9 0%, #f8ede0 100%);
+  border-color: rgba(214, 51, 108, 0.44);
+  box-shadow: inset 0 2px 0 rgba(214, 51, 108, 0.5), 0 2px 0 rgba(214, 51, 108, 0.3);
+}
+
+#tab-fip .fip-station-btn.fip-station-core:hover {
+  border-color: rgba(214, 51, 108, 0.68);
+  box-shadow: inset 0 2px 0 rgba(214, 51, 108, 0.68), 0 3px 0 rgba(214, 51, 108, 0.38);
+}
+
+#tab-fip .fip-radio-input:checked + .fip-station-btn.fip-station-core,
+#tab-fip .fip-station-btn.fip-station-core.active {
+  background: var(--k7-berry);
+  border-color: var(--k7-berry-dark);
+  color: #ffffff;
+  box-shadow: 0 1px 0 var(--k7-berry-dark);
+}
+
+#tab-fip .fip-station-btn.fip-station-core.previewing {
+  background: var(--k7-amber);
+  border-color: var(--k7-amber-dark);
+  color: var(--k7-ink);
+  box-shadow: 0 1px 0 var(--k7-amber-dark);
+}
+
+#tab-fip .fip-station-group-sep {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background-color: var(--k7-border-strong);
+  opacity: 0.65;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-station-btn.fip-station-core {
+  background: var(--ui-surface-alt);
+  border-color: color-mix(in srgb, var(--ui-accent) 55%, var(--ui-border-strong));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ui-accent) 65%, transparent), 0 2px 0 var(--ui-border-strong);
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-radio-input:checked + .fip-station-btn.fip-station-core,
+html[data-ui-customized="true"] #tab-fip .fip-station-btn.fip-station-core.active {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent-hover);
+  color: var(--ui-accent-contrast);
+  box-shadow: 0 1px 0 var(--ui-accent-hover);
+}
+
+html[data-ui-customized="true"] #tab-fip .fip-station-group-sep {
+  background-color: var(--ui-border-strong);
+}
